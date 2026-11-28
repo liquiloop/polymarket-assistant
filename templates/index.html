@@ -31,7 +31,7 @@
             </span>
           </div>
           <p class="text-xs text-gray-400">
-            <b>UNDER:</b> ((Q1 + Q2) × 2) + 4 &nbsp;·&nbsp; <b>OVER:</b> ((Q1 + Q2) × 2) − 12 &nbsp;·&nbsp; Si BC no se ajusta, se descarta automáticamente
+            <b>UNDER:</b> ((Q1 + Q2) × 2) + (Q1 ÷ 3.2) &nbsp;·&nbsp; <b>OVER:</b> ((Q1 + Q2) × 2) − 12 &nbsp;·&nbsp; Si BC no se ajusta, se descarta
           </p>
         </div>
       </div>
@@ -357,7 +357,8 @@
 
       const sumaQ1Q2 = q1Pts + q2Pts;
       const baseX2 = sumaQ1Q2 * 2;
-      const metaUnder = baseX2 + 4;
+      const divQ1 = parseFloat((q1Pts / 3.2).toFixed(2));
+      const metaUnder = parseFloat((baseX2 + divQ1).toFixed(2));
       const metaOver = baseX2 - 12;
 
       const opcionesBC = p.opcionesTotales || [];
@@ -422,6 +423,7 @@
         q4Pts,
         sumaQ1Q2,
         baseX2,
+        divQ1,
         metaUnder,
         metaOver,
         mejorUnder,
@@ -842,8 +844,12 @@
                 <span class="text-gray-400">Q1 (${f.q1Pts}) + Q2 (${f.q2Pts}):</span>
                 <span class="font-bold text-white">${f.sumaQ1Q2} pts &nbsp;➔&nbsp; ×2 = <b>${f.baseX2}</b></span>
               </div>
+              <div class="flex justify-between text-[11px]">
+                <span class="text-gray-400">Q1 ÷ 3.2 (${f.q1Pts} ÷ 3.2):</span>
+                <span class="font-bold text-amber-300">+${(f.divQ1 !== undefined ? f.divQ1 : (f.q1Pts / 3.2)).toFixed(2)}</span>
+              </div>
               <div class="grid grid-cols-2 gap-2 pt-1 border-t border-gray-800 text-[11px]">
-                <div>Meta UNDER (+4): <b class="text-amber-300">≥ ${f.metaUnder}</b></div>
+                <div>Meta UNDER: <b class="text-amber-300">≥ ${Number(f.metaUnder).toFixed(2)}</b></div>
                 <div>Meta OVER (−12): <b class="text-emerald-300">≤ ${f.metaOver}</b></div>
               </div>
               <div class="pt-1.5 border-t border-gray-800 flex justify-between items-center">
@@ -963,18 +969,22 @@
             <!-- DESGLOSE MATEMÁTICO DE LA ESTRATEGIA EN CADA CUADRO -->
             <div class="p-3.5 rounded-xl bg-gray-900/95 border border-gray-800 space-y-2 text-xs">
               <div class="flex justify-between items-center">
-                <span class="text-gray-400">1) Suma 2 primeros (Q1 + Q2):</span>
+                <span class="text-gray-400">1) Suma Q1 + Q2:</span>
                 <span class="font-black text-white">${p.q1Pts} + ${p.q2Pts} = <span class="text-cyan-300 text-sm">${p.sumaQ1Q2}</span></span>
               </div>
               <div class="flex justify-between items-center">
                 <span class="text-gray-400">2) Multiplicado ×2:</span>
                 <span class="font-black text-white">${p.sumaQ1Q2} × 2 = <span class="text-white text-sm">${p.baseX2}</span></span>
               </div>
+              <div class="flex justify-between items-center">
+                <span class="text-gray-400">3) 1er Cuarto ÷ 3.2 (${p.q1Pts} ÷ 3.2):</span>
+                <span class="font-black text-amber-300">+${p.divQ1.toFixed(2)}</span>
+              </div>
 
               <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-800">
                 <div class="p-2 rounded-lg ${p.mejorUnder ? 'bg-amber-500/20 border border-amber-400' : 'bg-gray-800/60 border border-gray-700'}">
-                  <div class="text-[10px] text-gray-300">Fórmula UNDER (+4):</div>
-                  <div class="text-sm font-black text-amber-300">${p.metaUnder} <span class="text-[10px] font-normal">(pedir ≥${p.metaUnder})</span></div>
+                  <div class="text-[10px] text-gray-300">Meta UNDER (${p.baseX2}+${p.divQ1.toFixed(2)}):</div>
+                  <div class="text-sm font-black text-amber-300">${p.metaUnder.toFixed(2)} <span class="text-[10px] font-normal">(≥${p.metaUnder.toFixed(2)})</span></div>
                   <div class="text-[10px] mt-0.5 ${p.mejorUnder ? 'text-emerald-300 font-bold' : 'text-gray-400'}">
                     ${p.mejorUnder ? `✅ Mejor: U ${p.mejorUnder.linea} (${p.mejorUnder.k.toFixed(2)}x)` : 'No ajusta'}
                   </div>
