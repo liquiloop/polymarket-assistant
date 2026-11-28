@@ -137,12 +137,17 @@
       </div>
 
       <div class="flex items-center gap-2 text-xs">
-        <span class="text-gray-400">Cuota Mínima BC:</span>
-        <select id="select-min-k" onchange="guardarConfig(); renderizarTablero();" class="bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-1.5 text-amber-300 font-black focus:outline-none">
-          <option value="1.55">1.55x</option>
-          <option value="1.65" selected>1.65x (Recomendada)</option>
-          <option value="1.72">1.72x</option>
-          <option value="1.80">1.80x</option>
+        <span class="text-gray-400">Cuota / Ganancia Mínima BC:</span>
+        <select id="select-min-k" onchange="cambiarCuotaMinima()" class="bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-1.5 text-amber-300 font-black focus:outline-none">
+          <option value="1.30" selected>1.30x (+30%)</option>
+          <option value="1.35">1.35x (+35%)</option>
+          <option value="1.40">1.40x (+40%)</option>
+          <option value="1.45">1.45x (+45%)</option>
+          <option value="1.50">1.50x (+50%)</option>
+          <option value="1.55">1.55x (+55%)</option>
+          <option value="1.65">1.65x (+65%)</option>
+          <option value="1.72">1.72x (+72%)</option>
+          <option value="1.80">1.80x (+80%)</option>
         </select>
       </div>
     </section>
@@ -173,7 +178,7 @@
 
     const STORAGE_STATS_KEY = 'bc_ebasket_ou_q1q2_stats_v1';
     const STORAGE_PINNED_KEY = 'bc_ebasket_ou_q1q2_pinned_v1';
-    const STORAGE_CFG_KEY = 'bc_ebasket_ou_q1q2_cfg_v1';
+    const STORAGE_CFG_KEY = 'bc_ebasket_ou_q1q2_cfg_v2';
 
     let filtroActual = 'ajustan'; // 'ajustan' | 'fijadas' | 'esperando_q2' | 'descartadas'
     let partidosEvaluados = [];   // Última foto en vivo de todos los eBasketball 4 cuartos
@@ -186,7 +191,7 @@
     };
     let configApp = {
       stake: 1.0,
-      minK: 1.65,
+      minK: 1.30,
       oneClickBC: false
     };
 
@@ -194,7 +199,7 @@
       try {
         const c = JSON.parse(localStorage.getItem(STORAGE_CFG_KEY) || '{}');
         if (c.stake) configApp.stake = Math.max(parseFloat(c.stake) || 1, 0.5);
-        if (c.minK) configApp.minK = parseFloat(c.minK) || 1.65;
+        if (c.minK) configApp.minK = parseFloat(c.minK) || 1.30;
         if (typeof c.oneClickBC === 'boolean') configApp.oneClickBC = c.oneClickBC;
       } catch (e) {}
 
@@ -218,11 +223,22 @@
 
     function guardarConfig() {
       configApp.stake = Math.max(parseFloat(document.getElementById('input-stake').value) || 1, 0.5);
-      configApp.minK = parseFloat(document.getElementById('select-min-k').value) || 1.65;
+      configApp.minK = parseFloat(document.getElementById('select-min-k').value) || 1.30;
       try {
         localStorage.setItem(STORAGE_CFG_KEY, JSON.stringify(configApp));
       } catch (e) {}
       actualizarBotonOneClickUI();
+    }
+
+    function cambiarCuotaMinima() {
+      guardarConfig();
+      partidosEvaluados = partidosEvaluados.map(p => evaluarEstrategiaPartido(p, configApp.minK));
+      const cantAjustan = partidosEvaluados.filter(x => x.faseEstrategia === 'AJUSTA').length;
+      const cantDesc = partidosEvaluados.filter(x => x.faseEstrategia === 'DESCARTADA').length;
+      const cantFij = Object.keys(fijadas).length;
+      document.getElementById('count-ajustan').innerText = cantAjustan + cantFij;
+      document.getElementById('count-descartadas').innerText = cantDesc;
+      renderizarTablero();
     }
 
     function guardarFijadas() {
@@ -715,7 +731,7 @@
         outid: String(outId),
         spec: spec || `total=${linea}`,
         cuota: Number(k).toFixed(2),
-        min_k: String(Math.max(Number(k) - 0.08, 1.50).toFixed(2)),
+        min_k: String(Math.max(Number(k) - 0.08, 1.25).toFixed(2)),
         equipo: `${tipo} ${linea} (${p.homeLimpio} vs ${p.awayLimpio})`,
         stake: String(configApp.stake),
         autoconfirm: configApp.oneClickBC ? '1' : '0'
