@@ -1,9 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "PolyEdge ALPHA v2.0 — FULL AUTOMATIC MASTER (Confirmación Real)",
-  "version": "2.0.0",
-  "description": "Puente directo sin bloqueo de popups + Confirmación Real de compra/venta en Polymarket + Lector de Cartera + BC eBasket Even/Odd.",
-  "permissions": ["tabs", "storage"],
+  "name": "BC eBasket Strategy — Auto-Selector Over/Under (Q1+Q2)",
+  "version": "2.1.0",
+  "description": "Auto-selección exacta de líneas Over/Under en BC.GAME eBasketball en vivo con escudo de cuotas.",
+  "permissions": [
+    "tabs",
+    "storage"
+  ],
   "background": {
     "service_worker": "background.js"
   },
@@ -14,7 +17,9 @@
         "http://localhost:*/*",
         "http://127.0.0.1:*/*"
       ],
-      "js": ["bridge.js"],
+      "js": [
+        "bridge.js"
+      ],
       "run_at": "document_start"
     },
     {
@@ -24,7 +29,9 @@
         "https://bc.game/*",
         "https://*.bc.game/*"
       ],
-      "js": ["content.js"],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_start"
     },
     {
@@ -32,7 +39,9 @@
         "https://polymarket.com/*",
         "https://*.polymarket.com/*"
       ],
-      "js": ["polymarket.js"],
+      "js": [
+        "polymarket.js"
+      ],
       "run_at": "document_start"
     }
   ]
