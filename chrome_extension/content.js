@@ -221,20 +221,31 @@
 
     let ultimoMotivo = "";
 
-    // CASO 1: TOTALS (OVER / UNDER)
+    // CASO 1: TOTALS (OVER / UNDER) — Incluye partidos EN VIVO donde el header agrega "Puntos actuales: XX" / "Current points: XX"
     if ((cfg.tipo === "OVER" || cfg.tipo === "UNDER" || cfg.outid === "12" || cfg.outid === "13") && cfg.linea) {
       const esOver = cfg.tipo === "OVER" || cfg.outid === "12";
       for (const card of marketCards) {
         const header = card.querySelector('div[data-editor-id="marketCardHeader"]');
         if (!header) continue;
-        const hText = (header.textContent || "").trim().toLowerCase();
-        const esTotal = (
+        const hRaw = (header.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+        const hText = hRaw.split(/puntos actuales|current points/)[0].trim();
+        const esParcialTotal = (
+          hText.includes("quarter") ||
+          hText.includes("cuarto") ||
+          hText.includes("half") ||
+          hText.includes("mitad") ||
+          hText.includes("period") ||
+          hText.includes("período") ||
+          hText.includes("team") ||
+          hText.includes("equipo") ||
+          hText.includes("1st") ||
+          hText.includes("2nd") ||
+          hText.includes("3rd") ||
+          hText.includes("4th")
+        );
+        const esTotal = !esParcialTotal && (
           hText === "total" ||
-          hText === "total (incl. overtime)" ||
-          hText === "total (incl. overtime and penalties)" ||
-          hText === "total (prórroga incl.)" ||
-          hText === "total (incl. prórroga)" ||
-          hText === "total (incl. prórroga y penaltis)" ||
+          hText.startsWith("total (") ||
           hText === "over/under" ||
           hText === "más/menos"
         );
