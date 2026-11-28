@@ -25,13 +25,13 @@
         </div>
         <div>
           <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-lg font-black tracking-tight text-white">BC eBasket <span class="text-amber-400">OVER / UNDER</span></h1>
+            <h1 class="text-lg font-black tracking-tight text-white">BC eBasket <span class="text-amber-400">SEMÁFORO OVER / UNDER</span></h1>
             <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 uppercase">
-              Fórmula Exacta (Q1 + Q2) × 2
+              Detector Automático de Ritmo Q1 + Q2
             </span>
           </div>
           <p class="text-xs text-gray-400">
-            <b>UNDER:</b> ((Q1 + Q2) × 2) + (Q1 ÷ 3.2) &nbsp;·&nbsp; <b>OVER:</b> ((Q1 + Q2) × 2) − 12 &nbsp;·&nbsp; Si BC no se ajusta, se descarta
+            <b>❄️ UNDER:</b> Equipo &lt;10 en Q2 o Q2≤Q1 ➔ (Q1+Q2)×2 + (Q1÷3.2) &nbsp;·&nbsp; <b>🔥 OVER:</b> Q2&gt;Q1 y ambos ≥10 en Q2 &nbsp;·&nbsp; <b>🛑 Q4 Bloqueado</b>
           </p>
         </div>
       </div>
@@ -331,21 +331,32 @@
         (ms === 31 || ms === 15 || ms === 32 || ms === 16 || ms === 40 || ms === 100 || ps.length >= 3)
       );
 
-      const q1Pts = ps.length >= 1 ? (Number(ps[0].home_score || 0) + Number(ps[0].away_score || 0)) : null;
-      const q2Pts = ps.length >= 2 ? (Number(ps[1].home_score || 0) + Number(ps[1].away_score || 0)) : null;
-      const q3Pts = ps.length >= 3 ? (Number(ps[2].home_score || 0) + Number(ps[2].away_score || 0)) : null;
+      const q1Home = ps.length >= 1 ? Number(ps[0].home_score || 0) : 0;
+      const q1Away = ps.length >= 1 ? Number(ps[0].away_score || 0) : 0;
+      const q2Home = ps.length >= 2 ? Number(ps[1].home_score || 0) : 0;
+      const q2Away = ps.length >= 2 ? Number(ps[1].away_score || 0) : 0;
+      const q3Home = ps.length >= 3 ? Number(ps[2].home_score || 0) : 0;
+      const q3Away = ps.length >= 3 ? Number(ps[2].away_score || 0) : 0;
+
+      const q1Pts = ps.length >= 1 ? (q1Home + q1Away) : null;
+      const q2Pts = ps.length >= 2 ? (q2Home + q2Away) : null;
+      const q3Pts = ps.length >= 3 ? (q3Home + q3Away) : null;
       const q4Pts = ps.length >= 4 ? (Number(ps[3].home_score || 0) + Number(ps[3].away_score || 0)) : null;
 
       if (!q2Cerrado) {
         return {
           ...p,
           faseEstrategia: 'ESPERANDO_Q2',
+          modoSemaforo: 'ESPERANDO',
+          razonSemaforo: '',
           q1Pts,
           q2Pts,
           q3Pts,
           q4Pts,
           sumaQ1Q2: (q1Pts !== null ? q1Pts + (q2Pts || 0) : 0),
           baseX2: null,
+          divQ1: 0,
+          divOver: 0,
           metaUnder: null,
           metaOver: null,
           mejorUnder: null,
@@ -358,65 +369,105 @@
       const sumaQ1Q2 = q1Pts + q2Pts;
       const baseX2 = sumaQ1Q2 * 2;
       const divQ1 = parseFloat((q1Pts / 3.2).toFixed(2));
+      const divOver = parseFloat(Math.min(q2Pts / 2.1, 11.5).toFixed(2));
       const metaUnder = parseFloat((baseX2 + divQ1).toFixed(2));
-      const metaOver = baseX2 - 12;
+      const metaOver = parseFloat((baseX2 + divOver).toFixed(2));
+
+      // REGLA 1: Bloquear nuevas entradas si el partido ya está en 4to Cuarto (16), Prórroga (40/33) o Finalizado (100)
+      const yaEnCuartoFinal = (ms === 16 || ms === 40 || ms === 33 || ms === 100);
+
+      // REGLA 2: Detectar la Variante de Partido Caliente -> VOLTEAR A OVER (y PROHIBIR Under!)
+      // - Caso A (Descanso / Q3): Q2 > Q1 (subiendo) Y ambos equipos metieron >= 10 pts cada uno en Q2
+      // - Caso B (Durante Q3): Escalera ascendente Q1 < Q2 < Q3 y ambos equipos metieron >= 10 pts en Q3
+      const ambosDiezQ2 = (q2Home >= 10 && q2Away >= 10);
+      const subioQ2 = (q2Pts > q1Pts);
+      const escaleraQ3 = (q3Pts !== null && q1Pts < q2Pts && q3Pts > q2Pts);
+      const ambosDiezQ3 = (q3Pts !== null && q3Home >= 10 && q3Away >= 10);
+
+      const activarModoOver = (subioQ2 && ambosDiezQ2) || (escaleraQ3 && ambosDiezQ3);
+
+      let modoSemaforo = 'UNDER';
+      let razonSemaforo = '';
+
+      if (yaEnCuartoFinal) {
+        modoSemaforo = 'BLOQUEADO_Q4';
+        razonSemaforo = '🛑 Partido en 4to Cuarto / Cierre: entradas nuevas bloqueadas por seguridad.';
+      } else if (activarModoOver) {
+        modoSemaforo = 'OVER';
+        razonSemaforo = (subioQ2 && ambosDiezQ2)
+          ? `🔥 Q2 subió (${q1Pts}➔${q2Pts}) y AMBOS anotaron ≥10 en Q2 (${q2Home}-${q2Away}): Under prohibido · Modo OVER activo`
+          : `🔥 Escalera ascendente (${q1Pts}➔${q2Pts}➔${q3Pts}) con ambos ≥10 en Q3 (${q3Home}-${q3Away}): Modo OVER activo`;
+      } else if (escaleraQ3) {
+        modoSemaforo = 'BLOQUEADO_ESCALERA';
+        razonSemaforo = `🛑 Escalera ascendente peligrosa (${q1Pts} ➔ ${q2Pts} ➔ ${q3Pts}): Under bloqueado.`;
+      } else {
+        modoSemaforo = 'UNDER';
+        razonSemaforo = (q2Home < 10 || q2Away < 10)
+          ? `❄️ Al menos un equipo frenado <10 pts en Q2 (${q2Home}-${q2Away}): Modo UNDER seguro`
+          : `❄️ Ritmo enfriándose en Q2 (${q1Pts} ➔ ${q2Pts}): Modo UNDER seguro`;
+      }
 
       const opcionesBC = p.opcionesTotales || [];
+      let candidatasUnder = [];
+      let candidatasOver = [];
 
-      // Evaluar candidatas UNDER: línea de BC >= metaUnder y cuota >= minK
-      // (Además, si ya está en 4to cuarto avanzado, verificar que todavía falten al menos 12 pts de margen respecto al marcador vivo para no entrar ahorcado)
-      const candidatasUnder = opcionesBC
-        .filter(op => op.linea >= metaUnder && op.kUnder >= minK && (op.linea - p.totalActual) >= 10.5)
-        .map(op => ({
-          tipo: 'UNDER',
-          outId: '13',
-          spec: op.spec,
-          linea: op.linea,
-          k: op.kUnder,
-          colchonExtra: parseFloat((op.linea - metaUnder).toFixed(1)),
-          // Puntaje: premiamos cuota sólida >= 1.72 y más puntos de colchón arriba de metaUnder
-          score: (op.kUnder >= 1.72 ? 15 : 5) + (op.linea - metaUnder) * 2.5 + op.kUnder * 4
-        }))
-        .sort((a, b) => b.score - a.score);
-
-      // Evaluar candidatas OVER: línea de BC <= metaOver y cuota >= minK
-      const candidatasOver = opcionesBC
-        .filter(op => op.linea <= metaOver && op.kOver >= minK)
-        .map(op => ({
-          tipo: 'OVER',
-          outId: '12',
-          spec: op.spec,
-          linea: op.linea,
-          k: op.kOver,
-          colchonExtra: parseFloat((metaOver - op.linea).toFixed(1)),
-          score: (op.kOver >= 1.72 ? 15 : 5) + (metaOver - op.linea) * 2.5 + op.kOver * 4
-        }))
-        .sort((a, b) => b.score - a.score);
+      if (modoSemaforo === 'UNDER') {
+        // En Modo UNDER: línea BC >= metaUnder, cuota >= minK y margen suficiente sobre puntos actuales
+        candidatasUnder = opcionesBC
+          .filter(op => op.linea >= metaUnder && op.kUnder >= minK && (op.linea - p.totalActual) >= 12.5)
+          .map(op => ({
+            tipo: 'UNDER',
+            outId: '13',
+            spec: op.spec,
+            linea: op.linea,
+            k: op.kUnder,
+            colchonExtra: parseFloat((op.linea - metaUnder).toFixed(2)),
+            // Priorizar mayor línea (más puntos de colchón arriba de metaUnder) + buena cuota
+            score: (op.linea - metaUnder) * 3.0 + (op.kUnder >= 1.60 ? 12 : 4) + op.kUnder * 3
+          }))
+          .sort((a, b) => b.score - a.score);
+      } else if (modoSemaforo === 'OVER') {
+        // En Modo OVER: línea BC <= metaOver y cuota >= minK (escogiendo la línea MÁS BAJA abierta de BC para ganar más sobrado!)
+        candidatasOver = opcionesBC
+          .filter(op => op.linea <= metaOver && op.kOver >= minK)
+          .map(op => ({
+            tipo: 'OVER',
+            outId: '12',
+            spec: op.spec,
+            linea: op.linea,
+            k: op.kOver,
+            colchonExtra: parseFloat((metaOver - op.linea).toFixed(2)),
+            score: (metaOver - op.linea) * 3.0 + (op.kOver >= 1.60 ? 12 : 4) + op.kOver * 3
+          }))
+          .sort((a, b) => b.score - a.score);
+      }
 
       const mejorUnder = candidatasUnder[0] || null;
       const mejorOver = candidatasOver[0] || null;
-
-      let jugadaRecomendada = null;
-      if (mejorUnder && mejorOver) {
-        jugadaRecomendada = mejorUnder.score >= mejorOver.score ? mejorUnder : mejorOver;
-      } else {
-        jugadaRecomendada = mejorUnder || mejorOver;
-      }
+      const jugadaRecomendada = modoSemaforo === 'OVER' ? mejorOver : (modoSemaforo === 'UNDER' ? mejorUnder : null);
 
       let motivoDescarte = '';
       if (!jugadaRecomendada) {
-        if (opcionesBC.length === 0) {
-          motivoDescarte = 'BC tiene cerradas/bloqueadas las líneas de Total en este momento.';
+        if (modoSemaforo === 'BLOQUEADO_Q4' || modoSemaforo === 'BLOQUEADO_ESCALERA') {
+          motivoDescarte = razonSemaforo;
+        } else if (opcionesBC.length === 0) {
+          motivoDescarte = 'BC tiene cerradas/bloqueadas las líneas de Total en este segundo.';
         } else {
           const minL = opcionesBC[0].linea;
           const maxL = opcionesBC[opcionesBC.length - 1].linea;
-          motivoDescarte = `BC ofrece líneas de ${minL} a ${maxL} (no llega a ≥${metaUnder} para Under ni baja a ≤${metaOver} para Over con cuota ≥${minK.toFixed(2)}x).`;
+          if (modoSemaforo === 'OVER') {
+            motivoDescarte = `Partido caliente (OVER), pero BC ya subió las líneas a ${minL}–${maxL} (por encima del tope seguro ≤${metaOver.toFixed(2)}).`;
+          } else {
+            motivoDescarte = `Partido frío (UNDER), pero BC bajó las líneas a ${minL}–${maxL} (no alcanza ≥${metaUnder.toFixed(2)} con cuota ≥${minK.toFixed(2)}x).`;
+          }
         }
       }
 
       return {
         ...p,
         faseEstrategia: jugadaRecomendada ? 'AJUSTA' : 'DESCARTADA',
+        modoSemaforo,
+        razonSemaforo,
         q1Pts,
         q2Pts,
         q3Pts,
@@ -424,6 +475,7 @@
         sumaQ1Q2,
         baseX2,
         divQ1,
+        divOver,
         metaUnder,
         metaOver,
         mejorUnder,
@@ -675,6 +727,10 @@
         q2Pts: p.q2Pts,
         sumaQ1Q2: p.sumaQ1Q2,
         baseX2: p.baseX2,
+        divQ1: p.divQ1,
+        divOver: p.divOver,
+        modoSemaforo: p.modoSemaforo,
+        razonSemaforo: p.razonSemaforo,
         metaUnder: p.metaUnder,
         metaOver: p.metaOver,
         urlBc: p.urlBc,
@@ -840,22 +896,19 @@
 
             <!-- CUADRO DE RESULTADOS DE TU FÓRMULA -->
             <div class="p-3 rounded-xl bg-gray-900/95 border border-gray-800 text-xs space-y-1.5">
+              ${f.razonSemaforo ? `<div class="text-[11px] font-bold pb-1.5 border-b border-gray-800 ${f.jugada.tipo === 'OVER' ? 'text-orange-300' : 'text-cyan-300'}">${f.razonSemaforo}</div>` : ''}
               <div class="flex justify-between">
                 <span class="text-gray-400">Q1 (${f.q1Pts}) + Q2 (${f.q2Pts}):</span>
                 <span class="font-bold text-white">${f.sumaQ1Q2} pts &nbsp;➔&nbsp; ×2 = <b>${f.baseX2}</b></span>
               </div>
-              <div class="flex justify-between text-[11px]">
-                <span class="text-gray-400">Q1 ÷ 3.2 (${f.q1Pts} ÷ 3.2):</span>
-                <span class="font-bold text-amber-300">+${(f.divQ1 !== undefined ? f.divQ1 : (f.q1Pts / 3.2)).toFixed(2)}</span>
-              </div>
               <div class="grid grid-cols-2 gap-2 pt-1 border-t border-gray-800 text-[11px]">
                 <div>Meta UNDER: <b class="text-amber-300">≥ ${Number(f.metaUnder).toFixed(2)}</b></div>
-                <div>Meta OVER (−12): <b class="text-emerald-300">≤ ${f.metaOver}</b></div>
+                <div>Tope OVER: <b class="text-orange-300">≤ ${Number(f.metaOver).toFixed(2)}</b></div>
               </div>
               <div class="pt-1.5 border-t border-gray-800 flex justify-between items-center">
                 <span class="text-gray-300">Línea Fijada BC:</span>
-                <span class="text-sm font-black ${f.jugada.tipo === 'UNDER' ? 'text-amber-300' : 'text-emerald-300'}">
-                  ${f.jugada.tipo} ${f.jugada.linea} @ ${f.jugada.k.toFixed(2)}x
+                <span class="text-sm font-black ${f.jugada.tipo === 'UNDER' ? 'text-amber-300' : 'text-orange-300'}">
+                  ${f.jugada.tipo === 'OVER' ? '🔥 ' : '❄️ '}${f.jugada.tipo} ${f.jugada.linea} @ ${f.jugada.k.toFixed(2)}x
                 </span>
               </div>
             </div>
@@ -900,41 +953,43 @@
                 </div>
               </div>
               <div class="p-3 rounded-xl bg-gray-900/90 border border-gray-800 text-xs text-gray-400">
-                ⏳ <b>Esperando cierre del 2do Cuarto (Q2)</b> para sumar los dos primeros resultados y aplicar la fórmula automáticamente.
+                ⏳ <b>Esperando cierre del 2do Cuarto (Q2)</b> para activar el Semáforo Automático (Under vs Over).
               </div>
             </div>
           </div>
         `;
       }
 
-      // CASO B: Q1 y Q2 ya terminaron -> Mostrar SIEMPRE el cuadro completo con los cálculos exactos!
+      // CASO B: Q1 y Q2 ya terminaron -> Mostrar Semáforo Inteligente y cálculos exactos!
       const rec = p.jugadaRecomendada;
+      const esOverModo = p.modoSemaforo === 'OVER';
       const pinIdRec = rec
         ? `pin_${(p.homeLimpio + '_' + p.awayLimpio).replace(/\W+/g, '')}_${rec.tipo}_${rec.linea}`
         : '';
       const yaEstaFijada = Boolean(rec && fijadas[pinIdRec]);
 
       const bordeCls = rec
-        ? 'border-2 border-emerald-400 shadow-[0_0_24px_rgba(16,185,129,0.2)]'
+        ? (rec.tipo === 'OVER'
+            ? 'border-2 border-orange-400 shadow-[0_0_24px_rgba(251,146,60,0.25)]'
+            : 'border-2 border-emerald-400 shadow-[0_0_24px_rgba(16,185,129,0.2)]')
         : 'border border-gray-800 opacity-85';
 
-      // Tabla de todas las opciones abiertas que BC ofrece en este momento para elegir
       const htmlOpcionesBC = (p.opcionesTotales || []).length > 0
         ? `
           <div class="space-y-1 pt-2 border-t border-gray-800">
             <div class="text-[11px] text-gray-400 font-semibold">Opciones actuales en BC.GAME (toca cualquiera para fijar):</div>
             <div class="space-y-1">
               ${p.opcionesTotales.map(op => {
-                const okUnder = op.linea >= p.metaUnder && op.kUnder >= configApp.minK && (op.linea - p.totalActual) >= 10.5;
-                const okOver = op.linea <= p.metaOver && op.kOver >= configApp.minK;
+                const okUnder = p.modoSemaforo === 'UNDER' && op.linea >= p.metaUnder && op.kUnder >= configApp.minK && (op.linea - p.totalActual) >= 12.5;
+                const okOver = p.modoSemaforo === 'OVER' && op.linea <= p.metaOver && op.kOver >= configApp.minK;
                 return `
                   <div class="grid grid-cols-3 items-center gap-1.5 text-[11px] bg-gray-950/80 px-2 py-1 rounded border border-gray-800">
                     <span class="font-bold text-gray-200">Línea ${op.linea}</span>
-                    <button onclick="fijarJugadaEspecifica('${p.eid}', 'OVER', ${op.linea}, ${op.kOver}, '${op.spec}', '12')" class="px-1.5 py-0.5 rounded font-bold cursor-pointer transition ${okOver ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400' : 'bg-gray-800/60 text-gray-500'}">
-                      O ${op.kOver > 1 ? op.kOver.toFixed(2) : '—'} ${okOver ? '✅' : ''}
+                    <button onclick="fijarJugadaEspecifica('${p.eid}', 'OVER', ${op.linea}, ${op.kOver}, '${op.spec}', '12')" class="px-1.5 py-0.5 rounded font-bold cursor-pointer transition ${okOver ? 'bg-orange-500/30 text-orange-200 border border-orange-400' : 'bg-gray-800/60 text-gray-500'}">
+                      O ${op.kOver > 1 ? op.kOver.toFixed(2) : '—'} ${okOver ? '🔥' : ''}
                     </button>
-                    <button onclick="fijarJugadaEspecifica('${p.eid}', 'UNDER', ${op.linea}, ${op.kUnder}, '${op.spec}', '13')" class="px-1.5 py-0.5 rounded font-bold cursor-pointer transition ${okUnder ? 'bg-amber-500/25 text-amber-200 border border-amber-400' : 'bg-gray-800/60 text-gray-500'}">
-                      U ${op.kUnder > 1 ? op.kUnder.toFixed(2) : '—'} ${okUnder ? '✅' : ''}
+                    <button onclick="fijarJugadaEspecifica('${p.eid}', 'UNDER', ${op.linea}, ${op.kUnder}, '${op.spec}', '13')" class="px-1.5 py-0.5 rounded font-bold cursor-pointer transition ${okUnder ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400' : 'bg-gray-800/60 text-gray-500'}">
+                      U ${op.kUnder > 1 ? op.kUnder.toFixed(2) : '—'} ${okUnder ? '❄️' : ''}
                     </button>
                   </div>
                 `;
@@ -944,12 +999,18 @@
         `
         : `<div class="pt-2 border-t border-gray-800 text-[11px] text-gray-500">🔒 Sin líneas abiertas de Total en este segundo en BC.</div>`;
 
+      const colorBannerSem = p.modoSemaforo === 'OVER'
+        ? 'bg-orange-500/20 border-orange-400/60 text-orange-200'
+        : (p.modoSemaforo === 'UNDER'
+            ? 'bg-cyan-500/15 border-cyan-400/50 text-cyan-200'
+            : 'bg-red-950/60 border-red-500/50 text-red-200');
+
       return `
         <div class="glass-card rounded-2xl p-5 ${bordeCls} flex flex-col justify-between space-y-3.5">
           <div class="space-y-3">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full ${rec ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/50' : 'bg-gray-800 text-gray-400 border border-gray-700'}">
-                ${rec ? '✅ SE AJUSTA EN BC' : '🚫 DESCARTADA'} · ${p.liga}
+              <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full ${rec ? (rec.tipo === 'OVER' ? 'bg-orange-500/25 text-orange-200 border border-orange-400' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/50') : 'bg-gray-800 text-gray-400 border border-gray-700'}">
+                ${rec ? (rec.tipo === 'OVER' ? '🔥 SEÑAL OVER' : '❄️ SEÑAL UNDER') : '🚫 DESCARTADA'} · ${p.liga}
               </span>
               <span class="text-xs font-extrabold text-white">${etiquetaEstadoPartido(p.matchStatus, p.clockStr)}</span>
             </div>
@@ -959,42 +1020,43 @@
                 <h3 class="text-sm font-black text-white leading-snug">${p.homeLimpio} vs. ${p.awayLimpio}</h3>
                 <div class="flex flex-wrap gap-1.5 mt-1.5">${pillsQ}</div>
               </div>
-              <div class="shrink-0 px-3 py-1.5 rounded-xl bg-gray-900 border-2 ${rec ? 'border-emerald-400/80' : 'border-gray-700'} text-center min-w-[78px]">
+              <div class="shrink-0 px-3 py-1.5 rounded-xl bg-gray-900 border-2 ${rec ? (rec.tipo === 'OVER' ? 'border-orange-400' : 'border-emerald-400/80') : 'border-gray-700'} text-center min-w-[78px]">
                 <span class="block text-[9px] font-extrabold uppercase tracking-wider text-gray-400">${p.matchStatus === 100 ? 'Total Final' : 'Total Pts'}</span>
                 <span class="block text-xl font-black font-mono text-cyan-300 leading-tight">${p.totalActual}</span>
                 <span class="block text-[10px] font-bold text-gray-300">${p.hPts} - ${p.aPts}</span>
               </div>
             </div>
 
+            <!-- SEMÁFORO AUTOMÁTICO DE RITMO -->
+            <div class="px-3 py-2 rounded-xl border text-[11px] font-bold leading-snug ${colorBannerSem}">
+              ${p.razonSemaforo}
+            </div>
+
             <!-- DESGLOSE MATEMÁTICO DE LA ESTRATEGIA EN CADA CUADRO -->
             <div class="p-3.5 rounded-xl bg-gray-900/95 border border-gray-800 space-y-2 text-xs">
               <div class="flex justify-between items-center">
                 <span class="text-gray-400">1) Suma Q1 + Q2:</span>
-                <span class="font-black text-white">${p.q1Pts} + ${p.q2Pts} = <span class="text-cyan-300 text-sm">${p.sumaQ1Q2}</span></span>
+                <span class="font-black text-white">${p.q1Pts} + ${p.q2Pts} = <span class="text-cyan-300 text-sm">${p.sumaQ1Q2}</span> &nbsp;➔&nbsp; ×2 = <b>${p.baseX2}</b></span>
               </div>
-              <div class="flex justify-between items-center">
-                <span class="text-gray-400">2) Multiplicado ×2:</span>
-                <span class="font-black text-white">${p.sumaQ1Q2} × 2 = <span class="text-white text-sm">${p.baseX2}</span></span>
-              </div>
-              <div class="flex justify-between items-center">
-                <span class="text-gray-400">3) 1er Cuarto ÷ 3.2 (${p.q1Pts} ÷ 3.2):</span>
-                <span class="font-black text-amber-300">+${p.divQ1.toFixed(2)}</span>
+              <div class="flex justify-between items-center text-[11px]">
+                <span class="text-gray-400">${esOverModo ? `2) Ajuste Caliente Q2 (${p.q2Pts} ÷ 2.1):` : `2) Ajuste Frío Q1 (${p.q1Pts} ÷ 3.2):`}</span>
+                <span class="font-black ${esOverModo ? 'text-orange-300' : 'text-amber-300'}">+${(esOverModo ? p.divOver : p.divQ1).toFixed(2)}</span>
               </div>
 
               <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-800">
-                <div class="p-2 rounded-lg ${p.mejorUnder ? 'bg-amber-500/20 border border-amber-400' : 'bg-gray-800/60 border border-gray-700'}">
-                  <div class="text-[10px] text-gray-300">Meta UNDER (${p.baseX2}+${p.divQ1.toFixed(2)}):</div>
-                  <div class="text-sm font-black text-amber-300">${p.metaUnder.toFixed(2)} <span class="text-[10px] font-normal">(≥${p.metaUnder.toFixed(2)})</span></div>
+                <div class="p-2 rounded-lg ${p.modoSemaforo === 'UNDER' ? (p.mejorUnder ? 'bg-emerald-500/20 border border-emerald-400' : 'bg-gray-800/90 border border-cyan-500/40') : 'bg-gray-900/40 border border-gray-800 opacity-45'}">
+                  <div class="text-[10px] text-gray-300">❄️ Meta UNDER:</div>
+                  <div class="text-sm font-black text-amber-300">≥ ${p.metaUnder.toFixed(2)}</div>
                   <div class="text-[10px] mt-0.5 ${p.mejorUnder ? 'text-emerald-300 font-bold' : 'text-gray-400'}">
-                    ${p.mejorUnder ? `✅ Mejor: U ${p.mejorUnder.linea} (${p.mejorUnder.k.toFixed(2)}x)` : 'No ajusta'}
+                    ${p.modoSemaforo !== 'UNDER' ? 'Prohibido por ritmo' : (p.mejorUnder ? `✅ U ${p.mejorUnder.linea} (${p.mejorUnder.k.toFixed(2)}x)` : 'BC muy abajo')}
                   </div>
                 </div>
 
-                <div class="p-2 rounded-lg ${p.mejorOver ? 'bg-emerald-500/20 border border-emerald-400' : 'bg-gray-800/60 border border-gray-700'}">
-                  <div class="text-[10px] text-gray-300">Fórmula OVER (−12):</div>
-                  <div class="text-sm font-black text-emerald-300">${p.metaOver} <span class="text-[10px] font-normal">(pedir ≤${p.metaOver})</span></div>
-                  <div class="text-[10px] mt-0.5 ${p.mejorOver ? 'text-emerald-300 font-bold' : 'text-gray-400'}">
-                    ${p.mejorOver ? `✅ Mejor: O ${p.mejorOver.linea} (${p.mejorOver.k.toFixed(2)}x)` : 'No ajusta'}
+                <div class="p-2 rounded-lg ${p.modoSemaforo === 'OVER' ? (p.mejorOver ? 'bg-orange-500/25 border border-orange-400' : 'bg-gray-800/90 border border-orange-500/40') : 'bg-gray-900/40 border border-gray-800 opacity-45'}">
+                  <div class="text-[10px] text-gray-300">🔥 Tope OVER:</div>
+                  <div class="text-sm font-black text-orange-300">≤ ${p.metaOver.toFixed(2)}</div>
+                  <div class="text-[10px] mt-0.5 ${p.mejorOver ? 'text-orange-200 font-bold' : 'text-gray-400'}">
+                    ${p.modoSemaforo !== 'OVER' ? 'Inactivo (juego frío)' : (p.mejorOver ? `✅ O ${p.mejorOver.linea} (${p.mejorOver.k.toFixed(2)}x)` : 'BC muy cara')}
                   </div>
                 </div>
               </div>
@@ -1003,13 +1065,13 @@
             </div>
 
             ${rec ? `
-              <div class="p-3 rounded-xl bg-emerald-950/45 border border-emerald-500/50 flex items-center justify-between text-xs">
+              <div class="p-3 rounded-xl ${rec.tipo === 'OVER' ? 'bg-orange-950/50 border border-orange-400/60' : 'bg-emerald-950/45 border border-emerald-500/50'} flex items-center justify-between text-xs">
                 <div>
-                  <span class="text-gray-300 block text-[11px]">🎯 Mejor Opción Escogida en BC:</span>
-                  <span class="text-sm font-black text-emerald-300">${rec.tipo} ${rec.linea} @ Cuota ${rec.k.toFixed(2)}x</span>
+                  <span class="text-gray-300 block text-[11px]">🎯 Jugada Escogida por Semáforo:</span>
+                  <span class="text-sm font-black ${rec.tipo === 'OVER' ? 'text-orange-300' : 'text-emerald-300'}">${rec.tipo === 'OVER' ? '🔥 ' : '❄️ '}${rec.tipo} ${rec.linea} @ ${rec.k.toFixed(2)}x</span>
                 </div>
                 <div class="text-right">
-                  <span class="text-[10px] text-gray-300 block">Colchón extra: +${rec.colchonExtra} pts</span>
+                  <span class="text-[10px] text-gray-300 block">Margen: +${rec.colchonExtra} pts</span>
                   <span class="text-xs font-black text-amber-300">+$${(stake * (rec.k - 1.0)).toFixed(2)} limpios</span>
                 </div>
               </div>
@@ -1027,9 +1089,9 @@
                 <span>${yaEstaFijada ? 'Fijada ✓' : 'Fijar Jugada'}</span>
               </button>
 
-              <button onclick="jugarYFijarEnBC('${p.eid}', '${rec.tipo}', ${rec.linea}, ${rec.k}, '${rec.spec}', '${rec.outId}')" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-gray-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-lg transition cursor-pointer">
+              <button onclick="jugarYFijarEnBC('${p.eid}', '${rec.tipo}', ${rec.linea}, ${rec.k}, '${rec.spec}', '${rec.outId}')" class="py-2.5 px-3 rounded-xl ${rec.tipo === 'OVER' ? 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400' : 'bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400'} text-gray-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-lg transition cursor-pointer">
                 <i class="fa-solid fa-bolt"></i>
-                <span>Jugar en BC ($${stake.toFixed(2)})</span>
+                <span>Jugar ${rec.tipo} ($${stake.toFixed(2)})</span>
               </button>
             </div>
           ` : ''}
