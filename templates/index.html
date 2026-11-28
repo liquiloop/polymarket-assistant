@@ -31,7 +31,7 @@
             </span>
           </div>
           <p class="text-xs text-gray-400">
-            <b>UNDER:</b> ((Q1 + Q2) × 2) + 2 &nbsp;·&nbsp; <b>OVER:</b> ((Q1 + Q2) × 2) − 12 &nbsp;·&nbsp; Si BC no se ajusta, se descarta automáticamente
+            <b>UNDER:</b> ((Q1 + Q2) × 2) + 4 &nbsp;·&nbsp; <b>OVER:</b> ((Q1 + Q2) × 2) − 12 &nbsp;·&nbsp; Si BC no se ajusta, se descarta automáticamente
           </p>
         </div>
       </div>
@@ -357,7 +357,7 @@
 
       const sumaQ1Q2 = q1Pts + q2Pts;
       const baseX2 = sumaQ1Q2 * 2;
-      const metaUnder = baseX2 + 2;
+      const metaUnder = baseX2 + 4;
       const metaOver = baseX2 - 12;
 
       const opcionesBC = p.opcionesTotales || [];
@@ -824,9 +824,16 @@
 
             ${bannerEstado}
 
-            <div>
-              <h3 class="text-sm font-black text-white">${f.homeLimpio} vs. ${f.awayLimpio}</h3>
-              <div class="flex flex-wrap gap-1.5 mt-1.5">${pillsQ}</div>
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-black text-white leading-snug">${f.homeLimpio} vs. ${f.awayLimpio}</h3>
+                <div class="flex flex-wrap gap-1.5 mt-1.5">${pillsQ}</div>
+              </div>
+              <div class="shrink-0 px-3 py-1.5 rounded-xl bg-gray-900 border-2 ${f.estado === 'WIN' ? 'border-emerald-400' : (f.estado === 'LOSS' ? 'border-red-500' : 'border-cyan-400/70')} text-center min-w-[78px]">
+                <span class="block text-[9px] font-extrabold uppercase tracking-wider text-gray-400">${f.estado === 'EN_JUEGO' ? 'Total Pts' : 'Total Final'}</span>
+                <span class="block text-xl font-black font-mono text-white leading-tight">${f.totalActual}</span>
+                <span class="block text-[10px] font-bold text-cyan-300">${f.hPts} - ${f.aPts}</span>
+              </div>
             </div>
 
             <!-- CUADRO DE RESULTADOS DE TU FÓRMULA -->
@@ -836,7 +843,7 @@
                 <span class="font-bold text-white">${f.sumaQ1Q2} pts &nbsp;➔&nbsp; ×2 = <b>${f.baseX2}</b></span>
               </div>
               <div class="grid grid-cols-2 gap-2 pt-1 border-t border-gray-800 text-[11px]">
-                <div>Meta UNDER (+2): <b class="text-amber-300">≥ ${f.metaUnder}</b></div>
+                <div>Meta UNDER (+4): <b class="text-amber-300">≥ ${f.metaUnder}</b></div>
                 <div>Meta OVER (−12): <b class="text-emerald-300">≤ ${f.metaOver}</b></div>
               </div>
               <div class="pt-1.5 border-t border-gray-800 flex justify-between items-center">
@@ -875,9 +882,17 @@
                 </span>
                 <span class="text-xs font-extrabold text-amber-200">${etiquetaEstadoPartido(p.matchStatus, p.clockStr)}</span>
               </div>
-              <h3 class="text-sm font-black text-white">${p.homeLimpio} vs. ${p.awayLimpio}</h3>
-              <div class="text-xs text-gray-300">Marcador vivo: <b>${p.hPts} - ${p.aPts} (${p.totalActual} pts)</b></div>
-              <div class="flex flex-wrap gap-1.5">${pillsQ}</div>
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <h3 class="text-sm font-black text-white leading-snug">${p.homeLimpio} vs. ${p.awayLimpio}</h3>
+                  <div class="flex flex-wrap gap-1.5 mt-1.5">${pillsQ}</div>
+                </div>
+                <div class="shrink-0 px-3 py-1.5 rounded-xl bg-gray-900 border border-amber-500/50 text-center min-w-[78px]">
+                  <span class="block text-[9px] font-extrabold uppercase tracking-wider text-gray-400">Total Pts</span>
+                  <span class="block text-xl font-black font-mono text-amber-300 leading-tight">${p.totalActual}</span>
+                  <span class="block text-[10px] font-bold text-gray-300">${p.hPts} - ${p.aPts}</span>
+                </div>
+              </div>
               <div class="p-3 rounded-xl bg-gray-900/90 border border-gray-800 text-xs text-gray-400">
                 ⏳ <b>Esperando cierre del 2do Cuarto (Q2)</b> para sumar los dos primeros resultados y aplicar la fórmula automáticamente.
               </div>
@@ -933,10 +948,16 @@
               <span class="text-xs font-extrabold text-white">${etiquetaEstadoPartido(p.matchStatus, p.clockStr)}</span>
             </div>
 
-            <div>
-              <h3 class="text-sm font-black text-white">${p.homeLimpio} vs. ${p.awayLimpio}</h3>
-              <div class="text-xs text-cyan-300 font-semibold mt-0.5">Marcador Vivo: <b>${p.hPts} - ${p.aPts}</b> (Total actual: <b>${p.totalActual} pts</b>)</div>
-              <div class="flex flex-wrap gap-1.5 mt-1.5">${pillsQ}</div>
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-black text-white leading-snug">${p.homeLimpio} vs. ${p.awayLimpio}</h3>
+                <div class="flex flex-wrap gap-1.5 mt-1.5">${pillsQ}</div>
+              </div>
+              <div class="shrink-0 px-3 py-1.5 rounded-xl bg-gray-900 border-2 ${rec ? 'border-emerald-400/80' : 'border-gray-700'} text-center min-w-[78px]">
+                <span class="block text-[9px] font-extrabold uppercase tracking-wider text-gray-400">${p.matchStatus === 100 ? 'Total Final' : 'Total Pts'}</span>
+                <span class="block text-xl font-black font-mono text-cyan-300 leading-tight">${p.totalActual}</span>
+                <span class="block text-[10px] font-bold text-gray-300">${p.hPts} - ${p.aPts}</span>
+              </div>
             </div>
 
             <!-- DESGLOSE MATEMÁTICO DE LA ESTRATEGIA EN CADA CUADRO -->
@@ -952,7 +973,7 @@
 
               <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-800">
                 <div class="p-2 rounded-lg ${p.mejorUnder ? 'bg-amber-500/20 border border-amber-400' : 'bg-gray-800/60 border border-gray-700'}">
-                  <div class="text-[10px] text-gray-300">Fórmula UNDER (+2):</div>
+                  <div class="text-[10px] text-gray-300">Fórmula UNDER (+4):</div>
                   <div class="text-sm font-black text-amber-300">${p.metaUnder} <span class="text-[10px] font-normal">(pedir ≥${p.metaUnder})</span></div>
                   <div class="text-[10px] mt-0.5 ${p.mejorUnder ? 'text-emerald-300 font-bold' : 'text-gray-400'}">
                     ${p.mejorUnder ? `✅ Mejor: U ${p.mejorUnder.linea} (${p.mejorUnder.k.toFixed(2)}x)` : 'No ajusta'}
