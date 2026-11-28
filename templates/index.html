@@ -724,14 +724,16 @@
       const p = partidosEvaluados.find(x => x.eid === eid) || Object.values(fijadas).find(x => x.eid === eid);
       if (!p) return;
 
+      const metaFormula = tipo === 'UNDER' ? p.metaUnder : p.metaOver;
       const hashParams = new URLSearchParams({
         polyedge_auto: '1',
         tipo,
         linea: String(linea),
+        meta: metaFormula !== null && metaFormula !== undefined ? String(metaFormula) : '',
         outid: String(outId),
         spec: spec || `total=${linea}`,
         cuota: Number(k).toFixed(2),
-        min_k: String(Math.max(Number(k) - 0.08, 1.25).toFixed(2)),
+        min_k: String(Math.max(configApp.minK || 1.30, 1.25).toFixed(2)),
         equipo: `${tipo} ${linea} (${p.homeLimpio} vs ${p.awayLimpio})`,
         stake: String(configApp.stake),
         autoconfirm: configApp.oneClickBC ? '1' : '0'
