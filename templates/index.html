@@ -31,7 +31,7 @@
             </span>
           </div>
           <p class="text-xs text-gray-400">
-            <b>❄️ UNDER:</b> Equipo &lt;10 en Q2 o Q2≤Q1 ➔ (Q1+Q2)×2 + (Q1÷3.2) &nbsp;·&nbsp; <b>🔥 OVER:</b> Q2&gt;Q1 y ambos ≥10 en Q2 &nbsp;·&nbsp; <b>🛑 Q4 Bloqueado</b>
+            <b>❄️ UNDER (Alto):</b> (Q1+Q2)×2 <b>+ (Q1÷3.2)</b> &nbsp;·&nbsp; <b>🔥 OVER (Bajo):</b> (Q1+Q2)×2 <b>− (Q1÷3.2)</b> &nbsp;·&nbsp; <b>🛡️ Escudo Anti-Rebote BC</b>
           </p>
         </div>
       </div>
@@ -313,7 +313,8 @@
           opciones.push({ spec, linea, kOver, kUnder });
         }
       }
-      opciones.sort((a, b) => a.linea - b.linea);
+      // Ordenar de MAYOR a MENOR línea para que la más alta (Under) quede arriba y la más baja (Over) quede abajo
+      opciones.sort((a, b) => b.linea - a.linea);
       return opciones;
     }
 
@@ -369,22 +370,27 @@
       const sumaQ1Q2 = q1Pts + q2Pts;
       const baseX2 = sumaQ1Q2 * 2;
       const divQ1 = parseFloat((q1Pts / 3.2).toFixed(2));
-      const divOver = parseFloat(Math.min(q2Pts / 2.1, 11.5).toFixed(2));
+      const divOver = divQ1;
+      // SIMETRÍA CORRECTA: UNDER exige techo ALTO (+ Q1÷3.2) y OVER exige piso BAJO (− Q1÷3.2)
       const metaUnder = parseFloat((baseX2 + divQ1).toFixed(2));
-      const metaOver = parseFloat((baseX2 + divOver).toFixed(2));
+      const metaOver = parseFloat((baseX2 - divQ1).toFixed(2));
 
       // REGLA 1: Bloquear nuevas entradas si el partido ya está en 4to Cuarto (16), Prórroga (40/33) o Finalizado (100)
       const yaEnCuartoFinal = (ms === 16 || ms === 40 || ms === 33 || ms === 100);
 
-      // REGLA 2: Detectar la Variante de Partido Caliente -> VOLTEAR A OVER (y PROHIBIR Under!)
-      // - Caso A (Descanso / Q3): Q2 > Q1 (subiendo) Y ambos equipos metieron >= 10 pts cada uno en Q2
-      // - Caso B (Durante Q3): Escalera ascendente Q1 < Q2 < Q3 y ambos equipos metieron >= 10 pts en Q3
+      // REGLA 2: Detectar Partido Caliente / Explosión en Q2 -> Prohibir Under y buscar solo OVER bajo
       const ambosDiezQ2 = (q2Home >= 10 && q2Away >= 10);
       const subioQ2 = (q2Pts > q1Pts);
+      const explosionQ2 = (q2Pts - q1Pts) >= 10; // Ej: Paris Q1=9 -> Q2=24 (+15 pts)
       const escaleraQ3 = (q3Pts !== null && q1Pts < q2Pts && q3Pts > q2Pts);
       const ambosDiezQ3 = (q3Pts !== null && q3Home >= 10 && q3Away >= 10);
 
-      const activarModoOver = (subioQ2 && ambosDiezQ2) || (escaleraQ3 && ambosDiezQ3);
+      const activarModoOver = (subioQ2 && ambosDiezQ2) || explosionQ2 || (escaleraQ3 && ambosDiezQ3);
+
+      // REGLA 3: Detectar Trampa de Mitad Helada (cuando Q1+Q2 <= 35 pts pero BC deja su línea +14 pts o más arriba de ×2 porque proyecta rebote fuerte en 2da mitad)
+      const opcionesBC = p.opcionesTotales || [];
+      const minLineaBC = opcionesBC.length > 0 ? Math.min(...opcionesBC.map(o => o.linea)) : 0;
+      const trampaMitadHeladaBC = (sumaQ1Q2 <= 35 && minLineaBC > 0 && (minLineaBC - baseX2) >= 14.0);
 
       let modoSemaforo = 'UNDER';
       let razonSemaforo = '';
@@ -392,29 +398,32 @@
       if (yaEnCuartoFinal) {
         modoSemaforo = 'BLOQUEADO_Q4';
         razonSemaforo = '🛑 Partido en 4to Cuarto / Cierre: entradas nuevas bloqueadas por seguridad.';
+      } else if (trampaMitadHeladaBC && !activarModoOver) {
+        modoSemaforo = 'BLOQUEADO_TRAMPA_BC';
+        razonSemaforo = `🛡️ Escudo Anti-Rebote: 1ra mitad muy fría (${sumaQ1Q2} pts, ×2=${baseX2}) pero BC mantiene la línea altísima en ${minLineaBC} (+${(minLineaBC - baseX2).toFixed(1)} pts) anticipando explosión en 2da mitad.`;
       } else if (activarModoOver) {
         modoSemaforo = 'OVER';
-        razonSemaforo = (subioQ2 && ambosDiezQ2)
-          ? `🔥 Q2 subió (${q1Pts}➔${q2Pts}) y AMBOS anotaron ≥10 en Q2 (${q2Home}-${q2Away}): Under prohibido · Modo OVER activo`
-          : `🔥 Escalera ascendente (${q1Pts}➔${q2Pts}➔${q3Pts}) con ambos ≥10 en Q3 (${q3Home}-${q3Away}): Modo OVER activo`;
+        razonSemaforo = explosionQ2
+          ? `🔥 Explosión en Q2 (${q1Pts}➔${q2Pts}, +${q2Pts - q1Pts} pts): Under prohibido · Solo OVER si BC baja a ≤${metaOver.toFixed(2)}`
+          : ((subioQ2 && ambosDiezQ2)
+              ? `🔥 Q2 subió (${q1Pts}➔${q2Pts}) y AMBOS anotaron ≥10 en Q2 (${q2Home}-${q2Away}): Under prohibido · Solo OVER ≤${metaOver.toFixed(2)}`
+              : `🔥 Escalera ascendente (${q1Pts}➔${q2Pts}➔${q3Pts}): Under prohibido · Solo OVER ≤${metaOver.toFixed(2)}`);
       } else if (escaleraQ3) {
         modoSemaforo = 'BLOQUEADO_ESCALERA';
         razonSemaforo = `🛑 Escalera ascendente peligrosa (${q1Pts} ➔ ${q2Pts} ➔ ${q3Pts}): Under bloqueado.`;
       } else {
         modoSemaforo = 'UNDER';
         razonSemaforo = (q2Home < 10 || q2Away < 10)
-          ? `❄️ Al menos un equipo frenado <10 pts en Q2 (${q2Home}-${q2Away}): Modo UNDER seguro`
-          : `❄️ Ritmo enfriándose en Q2 (${q1Pts} ➔ ${q2Pts}): Modo UNDER seguro`;
+          ? `❄️ Equipo frenado <10 pts en Q2 (${q2Home}-${q2Away}): Modo UNDER (exigir ≥${metaUnder.toFixed(2)})`
+          : `❄️ Ritmo enfriándose en Q2 (${q1Pts} ➔ ${q2Pts}): Modo UNDER (exigir ≥${metaUnder.toFixed(2)})`;
       }
 
-      const opcionesBC = p.opcionesTotales || [];
       let candidatasUnder = [];
       let candidatasOver = [];
 
       if (modoSemaforo === 'UNDER') {
-        // En Modo UNDER: línea BC >= metaUnder, cuota >= minK y margen suficiente sobre puntos actuales
         candidatasUnder = opcionesBC
-          .filter(op => op.linea >= metaUnder && op.kUnder >= minK && (op.linea - p.totalActual) >= 12.5)
+          .filter(op => op.linea >= metaUnder && op.kUnder >= minK && (op.linea - p.totalActual) >= 12.5 && !(sumaQ1Q2 <= 35 && (op.linea - baseX2) >= 14.0))
           .map(op => ({
             tipo: 'UNDER',
             outId: '13',
@@ -422,12 +431,10 @@
             linea: op.linea,
             k: op.kUnder,
             colchonExtra: parseFloat((op.linea - metaUnder).toFixed(2)),
-            // Priorizar mayor línea (más puntos de colchón arriba de metaUnder) + buena cuota
             score: (op.linea - metaUnder) * 3.0 + (op.kUnder >= 1.60 ? 12 : 4) + op.kUnder * 3
           }))
           .sort((a, b) => b.score - a.score);
       } else if (modoSemaforo === 'OVER') {
-        // En Modo OVER: línea BC <= metaOver y cuota >= minK (escogiendo la línea MÁS BAJA abierta de BC para ganar más sobrado!)
         candidatasOver = opcionesBC
           .filter(op => op.linea <= metaOver && op.kOver >= minK)
           .map(op => ({
@@ -448,17 +455,18 @@
 
       let motivoDescarte = '';
       if (!jugadaRecomendada) {
-        if (modoSemaforo === 'BLOQUEADO_Q4' || modoSemaforo === 'BLOQUEADO_ESCALERA') {
+        if (modoSemaforo.startsWith('BLOQUEADO')) {
           motivoDescarte = razonSemaforo;
         } else if (opcionesBC.length === 0) {
           motivoDescarte = 'BC tiene cerradas/bloqueadas las líneas de Total en este segundo.';
         } else {
-          const minL = opcionesBC[0].linea;
-          const maxL = opcionesBC[opcionesBC.length - 1].linea;
+          const lineasNums = opcionesBC.map(o => o.linea);
+          const minL = Math.min(...lineasNums);
+          const maxL = Math.max(...lineasNums);
           if (modoSemaforo === 'OVER') {
-            motivoDescarte = `Partido caliente (OVER), pero BC ya subió las líneas a ${minL}–${maxL} (por encima del tope seguro ≤${metaOver.toFixed(2)}).`;
+            motivoDescarte = `Partido caliente (OVER), pero BC ofrece ${minL}–${maxL} y no baja al piso seguro ≤${metaOver.toFixed(2)}.`;
           } else {
-            motivoDescarte = `Partido frío (UNDER), pero BC bajó las líneas a ${minL}–${maxL} (no alcanza ≥${metaUnder.toFixed(2)} con cuota ≥${minK.toFixed(2)}x).`;
+            motivoDescarte = `Partido frío (UNDER), pero BC ofrece ${minL}–${maxL} y no alcanza el techo ≥${metaUnder.toFixed(2)} con cuota ≥${minK.toFixed(2)}x.`;
           }
         }
       }
@@ -1039,24 +1047,24 @@
                 <span class="font-black text-white">${p.q1Pts} + ${p.q2Pts} = <span class="text-cyan-300 text-sm">${p.sumaQ1Q2}</span> &nbsp;➔&nbsp; ×2 = <b>${p.baseX2}</b></span>
               </div>
               <div class="flex justify-between items-center text-[11px]">
-                <span class="text-gray-400">${esOverModo ? `2) Ajuste Caliente Q2 (${p.q2Pts} ÷ 2.1):` : `2) Ajuste Frío Q1 (${p.q1Pts} ÷ 3.2):`}</span>
-                <span class="font-black ${esOverModo ? 'text-orange-300' : 'text-amber-300'}">+${(esOverModo ? p.divOver : p.divQ1).toFixed(2)}</span>
+                <span class="text-gray-400">2) Margen Q1 ÷ 3.2 (${p.q1Pts} ÷ 3.2):</span>
+                <span class="font-black text-amber-300">±${p.divQ1.toFixed(2)} (${esOverModo ? 'resta para OVER' : 'suma para UNDER'})</span>
               </div>
 
               <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-800">
                 <div class="p-2 rounded-lg ${p.modoSemaforo === 'UNDER' ? (p.mejorUnder ? 'bg-emerald-500/20 border border-emerald-400' : 'bg-gray-800/90 border border-cyan-500/40') : 'bg-gray-900/40 border border-gray-800 opacity-45'}">
-                  <div class="text-[10px] text-gray-300">❄️ Meta UNDER:</div>
+                  <div class="text-[10px] text-gray-300">❄️ Meta UNDER (Alto +):</div>
                   <div class="text-sm font-black text-amber-300">≥ ${p.metaUnder.toFixed(2)}</div>
                   <div class="text-[10px] mt-0.5 ${p.mejorUnder ? 'text-emerald-300 font-bold' : 'text-gray-400'}">
-                    ${p.modoSemaforo !== 'UNDER' ? 'Prohibido por ritmo' : (p.mejorUnder ? `✅ U ${p.mejorUnder.linea} (${p.mejorUnder.k.toFixed(2)}x)` : 'BC muy abajo')}
+                    ${p.modoSemaforo !== 'UNDER' ? 'Bloqueado' : (p.mejorUnder ? `✅ U ${p.mejorUnder.linea} (${p.mejorUnder.k.toFixed(2)}x)` : 'BC muy abajo')}
                   </div>
                 </div>
 
                 <div class="p-2 rounded-lg ${p.modoSemaforo === 'OVER' ? (p.mejorOver ? 'bg-orange-500/25 border border-orange-400' : 'bg-gray-800/90 border border-orange-500/40') : 'bg-gray-900/40 border border-gray-800 opacity-45'}">
-                  <div class="text-[10px] text-gray-300">🔥 Tope OVER:</div>
+                  <div class="text-[10px] text-gray-300">🔥 Piso OVER (Bajo −):</div>
                   <div class="text-sm font-black text-orange-300">≤ ${p.metaOver.toFixed(2)}</div>
                   <div class="text-[10px] mt-0.5 ${p.mejorOver ? 'text-orange-200 font-bold' : 'text-gray-400'}">
-                    ${p.modoSemaforo !== 'OVER' ? 'Inactivo (juego frío)' : (p.mejorOver ? `✅ O ${p.mejorOver.linea} (${p.mejorOver.k.toFixed(2)}x)` : 'BC muy cara')}
+                    ${p.modoSemaforo !== 'OVER' ? 'Inactivo' : (p.mejorOver ? `✅ O ${p.mejorOver.linea} (${p.mejorOver.k.toFixed(2)}x)` : 'BC muy alta')}
                   </div>
                 </div>
               </div>
