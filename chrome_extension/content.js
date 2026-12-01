@@ -43,6 +43,9 @@
           ts: Date.now(),
           oid: (params.get("oid") || "").trim(),
           tipo: (params.get("tipo") || "").toUpperCase(),
+          rmkt: (params.get("rmkt") || "").toUpperCase(),
+          rnum: (params.get("rnum") || "").trim(),
+          rname: (params.get("rname") || "").trim(),
           linea: (params.get("linea") || "").trim(),
           meta: params.get("meta") !== null && params.get("meta") !== "" ? parseFloat(params.get("meta")) : null,
           outid: (params.get("outid") || "").trim(),
@@ -125,7 +128,7 @@
       document.body.appendChild(banner);
     }
     banner.style.background = colorBg;
-    banner.innerHTML = `<span>🏀 <b>BC Strategy v2.2:</b> ${texto}</span>`;
+    banner.innerHTML = `<span>⚡ <b>BC Strategy v2.3:</b> ${texto}</span>`;
   }
 
   // En world: "MAIN", _valueTracker de React 18 existe directamente en el input!
@@ -235,10 +238,106 @@
     return m ? parseFloat(m[1]) : NaN;
   }
 
+  // Busca en BC Racing (Horse / Greyhound / Harness) la celda exacta [data-editor-id="tableOutcomePlate"] del corredor y columna (Victoria / Top 2 / Posición)
+  function buscarBotonRacingBC(cfg) {
+    const tablePlates = querySelectorAllDeep('div[data-editor-id="tableOutcomePlate"]').filter(p => p.isConnected);
+    if (tablePlates.length === 0) return { btn: null, motivo: "", lineasVistas: [] };
+
+    const filasUnicas = [];
+    const vistos = new Set();
+    for (const p of tablePlates) {
+      const colsBox = p.parentElement;
+      const rowEl = colsBox ? colsBox.parentElement : null;
+      if (rowEl && colsBox && !vistos.has(rowEl)) {
+        vistos.add(rowEl);
+        filasUnicas.push({ rowEl, colsBox });
+      }
+    }
+
+    const rnum = (cfg.rnum || "").trim();
+    const rname = (cfg.rname || "").trim().toLowerCase();
+    let filaElegida = null;
+
+    for (const item of filasUnicas) {
+      const infoEl = item.rowEl.firstElementChild;
+      const txt = (infoEl ? infoEl.textContent : item.rowEl.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+      if (rnum && rname && txt.startsWith(`${rnum}. ${rname}`)) {
+        filaElegida = item;
+        break;
+      }
+      if (!filaElegida && rnum && txt.startsWith(`${rnum}. `) && (!rname || txt.includes(rname.slice(0, Math.min(8, rname.length))))) {
+        filaElegida = item;
+      }
+      if (!filaElegida && rname.length >= 4 && txt.includes(rname)) {
+        filaElegida = item;
+      }
+    }
+
+    if (!filaElegida) {
+      return { btn: null, motivo: `no se encontró activo al corredor #${rnum} ${cfg.rname} (posiblemente retirado o carrera cerrada)`, lineasVistas: [] };
+    }
+
+    const slots = Array.from(filaElegida.colsBox.children);
+    let candBtn = null;
+    if (slots.length >= 3) {
+      const idx = cfg.rmkt === "WIN" ? 0 : (cfg.rmkt === "TOP2" ? 1 : 2);
+      const slot = slots[idx];
+      if (slot) {
+        candBtn = slot.getAttribute("data-editor-id") === "tableOutcomePlate"
+          ? slot
+          : slot.querySelector('[data-editor-id="tableOutcomePlate"]');
+      }
+    } else if (slots.length === 2) {
+      const idx = cfg.rmkt === "WIN" ? 0 : 1;
+      const slot = slots[idx];
+      if (slot) {
+        candBtn = slot.getAttribute("data-editor-id") === "tableOutcomePlate"
+          ? slot
+          : slot.querySelector('[data-editor-id="tableOutcomePlate"]');
+      }
+    } else if (slots.length === 1 && cfg.rmkt === "WIN") {
+      const slot = slots[0];
+      candBtn = slot.getAttribute("data-editor-id") === "tableOutcomePlate"
+        ? slot
+        : slot.querySelector('[data-editor-id="tableOutcomePlate"]');
+    }
+
+    if (!candBtn || !candBtn.isConnected) {
+      return { btn: null, motivo: `la columna ${cfg.rmkt} está cerrada (-) en BC para #${rnum} ${cfg.rname}`, lineasVistas: [] };
+    }
+
+    const kRaw = (candBtn.textContent || "").replace(/\s+/g, "").replace(",", ".");
+    const kMatch = kRaw.match(/(\d+(?:\.\d+)?)/);
+    const kVal = kMatch ? parseFloat(kMatch[1]) : 0;
+    const minKReq = cfg.min_k > 1.01 ? (cfg.min_k - 0.02) : 1.15;
+
+    if (kVal >= minKReq) {
+      return {
+        btn: candBtn,
+        lineaElegida: cfg.linea || `#${rnum} ${cfg.rname} (${cfg.rmkt})`,
+        kElegida: kVal,
+        motivo: "",
+        lineasVistas: []
+      };
+    }
+
+    return {
+      btn: null,
+      motivo: kVal > 1.0
+        ? `la cuota de #${rnum} ${cfg.rname} bajó en vivo a ${kVal} (mínimo ${cfg.min_k})`
+        : `cuota suspendida (0.0) en #${rnum} ${cfg.rname}`,
+      lineasVistas: []
+    };
+  }
+
   // Busca EN TIEMPO REAL la tarjeta Total (incl. overtime) conectada al DOM actual
   // 1) Intenta la línea exacta pedida (ej. 74.5).
   // 2) Si en esos 2 segundos BC movió la línea (ej. a 75.5 o 73.5), revisa si alguna línea abierta SIGUE cumpliendo tu fórmula exacta (meta) y cuota mínima!
   function buscarBotonExactoBC(cfg) {
+    if (cfg.tipo === "RACING") {
+      return buscarBotonRacingBC(cfg);
+    }
+
     const marketCards = querySelectorAllDeep('div[data-editor-id="marketCard"]');
     if (marketCards.length === 0) return { btn: null, motivo: "", lineasVistas: [] };
 
@@ -419,9 +518,10 @@
         return;
       }
 
-      mostrarBannerEstado(`Buscando y seleccionando «${cfg.tipo} ${cfg.linea}» ($${cfg.stake}) en tu cupón verde...`, "#047857");
+      const descIni = cfg.tipo === "RACING" ? cfg.linea : `${cfg.tipo} ${cfg.linea}`;
+      mostrarBannerEstado(`Buscando y seleccionando «${descIni}» ($${cfg.stake}) en tu cupón verde...`, "#047857");
 
-      // 1. Esperar a que cargue el partido en Betby
+      // 1. Esperar a que cargue el partido o carrera en Betby
       let primerHallazgo = null;
       let motivoFallo = "";
       for (let i = 0; i < 35; i++) {
@@ -431,7 +531,7 @@
           break;
         }
         if (res.motivo) motivoFallo = res.motivo;
-        if (i === 7 || i === 15) {
+        if (cfg.tipo !== "RACING" && (i === 7 || i === 15)) {
           abrirTabTotalsSiExiste();
         }
         await new Promise(r => setTimeout(r, 380));
@@ -520,7 +620,9 @@
         return idEd === "betslipPlaceBetButton" || txt.includes("place bet") || txt.includes("realizar apuesta") || txt.includes("apostar");
       });
 
-      const etiquetaExito = `${cfg.tipo} ${lineaFinalMarcada || cfg.linea}`;
+      const etiquetaExito = cfg.tipo === "RACING"
+        ? (lineaFinalMarcada || cfg.linea)
+        : `${cfg.tipo} ${lineaFinalMarcada || cfg.linea}`;
 
       if (btnApostar) {
         btnApostar.style.outline = "4px solid #fbbf24";
