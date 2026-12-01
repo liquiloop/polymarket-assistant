@@ -309,7 +309,7 @@
     const kRaw = (candBtn.textContent || "").replace(/\s+/g, "").replace(",", ".");
     const kMatch = kRaw.match(/(\d+(?:\.\d+)?)/);
     const kVal = kMatch ? parseFloat(kMatch[1]) : 0;
-    const minKReq = cfg.min_k > 1.01 ? (cfg.min_k - 0.02) : 1.15;
+    const minKReq = cfg.min_k > 1.005 ? Math.max(cfg.min_k - 0.02, 1.01) : 1.01;
 
     if (kVal >= minKReq) {
       return {
