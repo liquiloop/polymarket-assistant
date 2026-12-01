@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "BC eBasket Strategy v2.2 — Auto-Betslip Completo (Q1+Q2)",
-  "version": "2.2.0",
-  "description": "Selecciona la línea exacta Over/Under en BC.GAME en vivo, verifica que entre al Betslip verde y escribe el monto automáticamente.",
+  "name": "BC Strategy v2.3 — eBasket O/U + Racing (Horse · Greyhound · Harness)",
+  "version": "2.3.0",
+  "description": "Selecciona automáticamente Over/Under en eBasket o Victoria/Top 2/Posición en BC Racing, verifica el Betslip verde y escribe el monto.",
   "permissions": ["tabs", "storage"],
   "background": {
     "service_worker": "background.js"
