@@ -16,35 +16,57 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- HEADER LIMPIO Y ENFOCADO 100% EN LA ESTRATEGIA -->
+  <!-- HEADER LIMPIO CON SELECTOR DE MODO: eBASKET O/U + BC RACING (HORSE · GREYHOUND · HARNESS) -->
   <header class="border-b border-gray-800 bg-gray-950/95 sticky top-0 z-40 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 via-amber-500 to-emerald-500 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-orange-500/25">
-          <i class="fa-solid fa-basketball"></i>
-        </div>
-        <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-lg font-black tracking-tight text-white">BC eBasket <span class="text-amber-400">OVER / UNDER</span></h1>
-            <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 uppercase">
-              Fórmula Exacta (Q1 + Q2) × 2
-            </span>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="header-badge-icon" class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 via-amber-500 to-emerald-500 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-orange-500/25">
+            <i class="fa-solid fa-basketball" id="header-fa-icon"></i>
           </div>
-          <p class="text-xs text-gray-400">
-            <b>UNDER:</b> ((Q1 + Q2) × 2) + (Q1 ÷ 3.2) &nbsp;·&nbsp; <b>OVER:</b> ((Q1 + Q2) × 2) − 12 &nbsp;·&nbsp; Si BC no se ajusta, se descarta
-          </p>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg font-black tracking-tight text-white" id="header-main-title">BC eBasket <span class="text-amber-400">OVER / UNDER</span></h1>
+              <span id="header-pill-tag" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 uppercase">
+                Fórmula Exacta (Q1 + Q2) × 2
+              </span>
+            </div>
+            <p class="text-xs text-gray-400" id="header-subtitle">
+              <b>UNDER:</b> ((Q1 + Q2) × 2) + (Q1 ÷ 3.2) &nbsp;·&nbsp; <b>OVER:</b> ((Q1 + Q2) × 2) − 12 &nbsp;·&nbsp; Si BC no se ajusta, se descarta
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-300">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            <span id="status-radar">Escaneando BC.GAME en vivo...</span>
+          </div>
+
+          <button onclick="actualizarModoActivo()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-gray-950 text-xs font-black flex items-center gap-2 shadow-lg shadow-orange-500/20 transition cursor-pointer">
+            <i class="fa-solid fa-arrows-rotate" id="scan-icon"></i>
+            <span>Actualizar Ahora</span>
+          </button>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
-        <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-300">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-          <span id="status-radar">Escaneando BC.GAME en vivo...</span>
-        </div>
-
-        <button onclick="escanearBcEbasket(false)" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-gray-950 text-xs font-black flex items-center gap-2 shadow-lg shadow-orange-500/20 transition cursor-pointer">
-          <i class="fa-solid fa-arrows-rotate" id="scan-icon"></i>
-          <span>Actualizar Ahora</span>
+      <!-- BARRA SELECTORA DE ENTORNO: eBASKET vs LAS 3 OPCIONES DE BC RACING -->
+      <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-800/80 text-xs">
+        <span class="text-[11px] font-bold text-gray-400 mr-1">Modo BC.GAME:</span>
+        <button onclick="cambiarEntornoPrincipal('ebasket')" id="nav-env-ebasket" class="px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-amber-500/20 border-amber-400 text-amber-200 ring-2 ring-white">
+          🏀 eBasket Over/Under
+        </button>
+        <button onclick="cambiarEntornoPrincipal('racing', 'ALL')" id="nav-env-racing-ALL" class="px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60">
+          🏇 Racing: El Mejor Dato (<span id="nav-cnt-racing-all">0</span>)
+        </button>
+        <button onclick="cambiarEntornoPrincipal('racing', '55')" id="nav-env-racing-55" class="px-3 py-1.5 rounded-xl font-bold border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60">
+          🐎 Horse racing (<span id="nav-cnt-racing-55">0</span>)
+        </button>
+        <button onclick="cambiarEntornoPrincipal('racing', '58')" id="nav-env-racing-58" class="px-3 py-1.5 rounded-xl font-bold border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60">
+          🐕 Greyhound (<span id="nav-cnt-racing-58">0</span>)
+        </button>
+        <button onclick="cambiarEntornoPrincipal('racing', '202')" id="nav-env-racing-202" class="px-3 py-1.5 rounded-xl font-bold border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60">
+          🛞 Harness (<span id="nav-cnt-racing-202">0</span>)
         </button>
       </div>
     </div>
@@ -52,6 +74,9 @@
 
   <!-- CONTENIDO PRINCIPAL -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ==================== VISTA 1: BC eBASKET OVER / UNDER (INTACTA) ==================== -->
+    <div id="vista-ebasket" class="space-y-6">
 
     <!-- MARCADOR OFICIAL: SOLO CONTABILIZA LAS JUGADAS QUE TÚ FIJAS -->
     <section class="glass-card rounded-2xl p-5 border-2 border-emerald-500/40 shadow-[0_0_25px_rgba(16,185,129,0.12)] space-y-4">
@@ -169,6 +194,149 @@
         El radar se actualiza solo cada 10 segundos. Puedes revisar la pestaña <b>«⏳ En Q1 / Q2 Esperando Mitad»</b> para ver los partidos que están por cerrar el 2do cuarto, o <b>«🚫 Descartadas por BC»</b> para ver los cálculos actuales.
       </p>
     </div>
+    </div><!-- FIN #vista-ebasket -->
+
+    <!-- ==================== VISTA 2: BC RACING (HORSE · GREYHOUND · HARNESS) ==================== -->
+    <div id="vista-racing" class="hidden space-y-6">
+
+      <!-- MARCADOR OFICIAL DE CARRERAS FIJADAS -->
+      <section class="glass-card rounded-2xl p-5 border-2 border-teal-500/40 shadow-[0_0_25px_rgba(20,184,166,0.14)] space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-800 pb-3.5">
+          <div>
+            <h2 class="text-sm font-black text-white flex flex-wrap items-center gap-2">
+              🏇 Marcador Oficial BC Racing (Horse · Greyhound · Harness)
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/40 font-bold">Podio Oficial Automático (1º · Top 2 · Top 3)</span>
+            </h2>
+            <p class="text-xs text-gray-400 mt-0.5">
+              Motor <b>Harville + Desvigado Exponencial</b>: busca dónde BC paga de más en <b>Posición (Top 3)</b>, <b>Top 2</b> o <b>Súper Favoritos</b> con alta probabilidad real.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 text-xs">
+            <div class="flex items-center gap-1.5 bg-gray-900 border border-teal-500/40 px-3 py-1.5 rounded-lg">
+              <span class="text-gray-300 font-semibold">Apuesta Base: $</span>
+              <input type="number" id="input-stake-racing" value="1" min="0.5" step="0.5" onchange="sincronizarStakeDesdeRacing()" class="w-16 bg-gray-800 border border-gray-700 rounded px-1.5 py-0.5 text-emerald-400 font-black text-right focus:outline-none" />
+            </div>
+
+            <button onclick="toggleOneClickBC()" id="btn-oneclick-racing" class="px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 font-bold transition cursor-pointer" title="Si está en ON, la extensión pulsa Place Bet automáticamente al abrir BC.GAME">
+              ⚡ 1-Clic Place Bet: OFF
+            </button>
+
+            <button onclick="limpiarResueltasRacing()" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition cursor-pointer">
+              <i class="fa-solid fa-broom"></i> Limpiar Terminadas
+            </button>
+
+            <button onclick="reiniciarContadorRacing()" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-red-900/40 text-gray-400 hover:text-red-300 border border-gray-700 transition cursor-pointer">
+              <i class="fa-solid fa-trash-can"></i> Reiniciar 0-0
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div onclick="cambiarSubfiltroRacing('FIJADAS')" class="bg-gray-900/90 hover:bg-gray-800/80 cursor-pointer transition rounded-xl p-3.5 border border-cyan-500/40">
+            <div class="text-[11px] text-cyan-300 font-bold">📌 Fijadas Por Correr</div>
+            <div class="text-2xl font-black text-cyan-300 mt-0.5" id="rkpi-vivas">0</div>
+            <div class="text-[10px] text-gray-400">Esperando foto oficial</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-emerald-500/40">
+            <div class="text-[11px] text-emerald-300 font-bold">🏆 Ganadas Racing</div>
+            <div class="text-2xl font-black text-emerald-400 mt-0.5" id="rkpi-ganadas">0</div>
+            <div class="text-[10px] text-gray-400">Podio oficial BC</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-red-500/40">
+            <div class="text-[11px] text-red-300 font-bold">❌ Perdidas Racing</div>
+            <div class="text-2xl font-black text-red-400 mt-0.5" id="rkpi-perdidas">0</div>
+            <div class="text-[10px] text-gray-400">Podio oficial BC</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-amber-500/40">
+            <div class="text-[11px] text-amber-300 font-bold">🎯 Efectividad</div>
+            <div class="text-2xl font-black text-amber-300 mt-0.5" id="rkpi-winrate">0%</div>
+            <div class="text-[10px] text-gray-400" id="rkpi-total">0 resueltas</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-gray-800 col-span-2 sm:col-span-1">
+            <div class="text-[11px] text-gray-400 font-bold">💰 Balance Racing ($)</div>
+            <div class="text-2xl font-black font-mono text-gray-200 mt-0.5" id="rkpi-pnl">$0.00</div>
+            <div class="text-[10px] text-gray-400">Según cuota real fijada</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FILTROS DE CATEGORÍA, VENTANA DE TIEMPO Y ORDENAMIENTO -->
+      <section class="glass-card rounded-xl p-3.5 border border-gray-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button onclick="cambiarSubfiltroRacing('ALL')" id="rtab-ALL" class="px-3.5 py-2 rounded-xl border border-emerald-400/60 bg-emerald-500/20 text-emerald-200 font-black transition cursor-pointer ring-2 ring-white">
+            💎 El Mejor Dato · Todas (<span id="rcount-ALL">0</span>)
+          </button>
+          <button onclick="cambiarSubfiltroRacing('55')" id="rtab-55" class="px-3.5 py-2 rounded-xl border border-amber-400/50 bg-amber-500/10 text-amber-200 font-bold transition cursor-pointer">
+            🐎 Horse racing (<span id="rcount-55">0</span>)
+          </button>
+          <button onclick="cambiarSubfiltroRacing('58')" id="rtab-58" class="px-3.5 py-2 rounded-xl border border-teal-400/50 bg-teal-500/10 text-teal-200 font-bold transition cursor-pointer">
+            🐕 Greyhound (<span id="rcount-58">0</span>)
+          </button>
+          <button onclick="cambiarSubfiltroRacing('202')" id="rtab-202" class="px-3.5 py-2 rounded-xl border border-purple-400/50 bg-purple-500/10 text-purple-200 font-bold transition cursor-pointer">
+            🛞 Harness (<span id="rcount-202">0</span>)
+          </button>
+          <button onclick="cambiarSubfiltroRacing('FIJADAS')" id="rtab-FIJADAS" class="px-3.5 py-2 rounded-xl border border-cyan-400/60 bg-cyan-500/15 text-cyan-200 font-black transition cursor-pointer">
+            📌 Solo Mis Fijadas (<span id="rcount-FIJADAS">0</span>)
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+          <div class="flex items-center gap-1.5">
+            <span class="text-gray-400">Salida en:</span>
+            <select id="select-racing-window" onchange="recalcularTableroRacing()" class="bg-gray-900 border border-gray-700 rounded-lg px-2 py-1.5 text-cyan-300 font-bold focus:outline-none">
+              <option value="45">Próximos 45 min</option>
+              <option value="180" selected>Próximas 3 horas</option>
+              <option value="480">Próximas 8 horas</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <span class="text-gray-400">Ordenar:</span>
+            <select id="select-racing-sort" onchange="recalcularTableroRacing()" class="bg-gray-900 border border-gray-700 rounded-lg px-2 py-1.5 text-emerald-300 font-bold focus:outline-none">
+              <option value="SCORE" selected>💎 Mejor Dato (+% y Valor)</option>
+              <option value="SOON">⏱️ Más Próximas a Salir</option>
+              <option value="PROB">🛡️ Mayor % Acierto Real</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <span class="text-gray-400">Cuota Mín:</span>
+            <select id="select-racing-mink" onchange="recalcularTableroRacing()" class="bg-gray-900 border border-gray-700 rounded-lg px-2 py-1.5 text-amber-300 font-black focus:outline-none">
+              <option value="1.25">1.25x (+25%)</option>
+              <option value="1.30" selected>1.30x (+30%)</option>
+              <option value="1.35">1.35x (+35%)</option>
+              <option value="1.40">1.40x (+40%)</option>
+              <option value="1.50">1.50x (+50%)</option>
+              <option value="1.65">1.65x (+65%)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOADING RACING -->
+      <div id="spinner-racing" class="hidden py-16 text-center text-gray-400">
+        <i class="fa-solid fa-horse-head fa-bounce text-4xl text-emerald-400 mb-3"></i>
+        <p class="text-sm font-bold text-gray-200">Analizando Horse racing, Greyhound y Harness con la fórmula condicional de Harville...</p>
+      </div>
+
+      <!-- GRILLA DE CARRERAS -->
+      <div id="grilla-racing" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <!-- VACÍO RACING -->
+      <div id="vacio-racing" class="hidden glass-card rounded-2xl border border-gray-800 p-8 text-center space-y-2">
+        <i class="fa-solid fa-flag-checkered text-4xl text-gray-600 mb-1"></i>
+        <h3 class="text-base font-black text-white">No hay carreras con ventaja clara en esta ventana de minutos</h3>
+        <p class="text-xs text-gray-400 max-w-xl mx-auto">
+          Amplía el selector <b>«Salida en: Próximas 3 horas / 8 horas»</b> o baja <b>«Cuota Mín»</b> a <b>1.25x / 1.30x</b> para ver las próximas señales de alta probabilidad.
+        </p>
+      </div>
+
+    </div><!-- FIN #vista-racing -->
 
   </main>
 
@@ -216,6 +384,8 @@
       }
 
       document.getElementById('input-stake').value = configApp.stake;
+      const inpR = document.getElementById('input-stake-racing');
+      if (inpR) inpR.value = configApp.stake;
       document.getElementById('select-min-k').value = String(configApp.minK.toFixed(2));
       actualizarBotonOneClickUI();
       renderizarKPIs();
@@ -223,11 +393,22 @@
 
     function guardarConfig() {
       configApp.stake = Math.max(parseFloat(document.getElementById('input-stake').value) || 1, 0.5);
+      const inpR = document.getElementById('input-stake-racing');
+      if (inpR) inpR.value = configApp.stake;
       configApp.minK = parseFloat(document.getElementById('select-min-k').value) || 1.30;
       try {
         localStorage.setItem(STORAGE_CFG_KEY, JSON.stringify(configApp));
       } catch (e) {}
       actualizarBotonOneClickUI();
+    }
+
+    function sincronizarStakeDesdeRacing() {
+      const inpR = document.getElementById('input-stake-racing');
+      if (!inpR) return;
+      const val = Math.max(parseFloat(inpR.value) || 1, 0.5);
+      document.getElementById('input-stake').value = val;
+      guardarConfig();
+      renderizarTableroRacing();
     }
 
     function cambiarCuotaMinima() {
@@ -261,12 +442,14 @@
     }
 
     function actualizarBotonOneClickUI() {
-      const btn = document.getElementById('btn-oneclick');
-      if (!btn) return;
-      btn.className = configApp.oneClickBC
-        ? 'px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/60 text-emerald-200 font-black transition cursor-pointer'
-        : 'px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 font-bold transition cursor-pointer';
-      btn.innerText = `⚡ 1-Clic Place Bet: ${configApp.oneClickBC ? 'ON' : 'OFF'}`;
+      ['btn-oneclick', 'btn-oneclick-racing'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.className = configApp.oneClickBC
+          ? 'px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/60 text-emerald-200 font-black transition cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 font-bold transition cursor-pointer';
+        btn.innerText = `⚡ 1-Clic Place Bet: ${configApp.oneClickBC ? 'ON' : 'OFF'}`;
+      });
     }
 
     function cambiarFiltro(nuevo) {
@@ -1081,11 +1264,1018 @@
       }
     }
 
+    // =========================================================================
+    // MOTOR CUANTITATIVO BC RACING: HORSE (55) · GREYHOUND (58) · HARNESS (202)
+    // Power De-Vigging + Fórmula Condicional Exacta de Harville + Podio Oficial
+    // =========================================================================
+    const STORAGE_RACING_STATS_KEY = 'bc_racing_harville_stats_v1';
+    const STORAGE_RACING_PINNED_KEY = 'bc_racing_harville_pinned_v1';
+    const STORAGE_ENV_MODE_KEY = 'bc_active_env_mode_v1';
+
+    let entornoActivo = 'ebasket'; // 'ebasket' | 'racing'
+    let subfiltroRacing = 'ALL';   // 'ALL' | '55' | '58' | '202' | 'FIJADAS'
+    let carrerasCrudasList = [];
+    let carrerasCrudasMap = {};
+    let carrerasEvaluadas = [];
+    let fijadasRacing = {};
+    let statsRacing = { wins: 0, losses: 0, pnlUsd: 0, historialIds: {} };
+
+    function escHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function cargarLocalRacing() {
+      try {
+        const sr = JSON.parse(localStorage.getItem(STORAGE_RACING_STATS_KEY) || '{}');
+        statsRacing = Object.assign({ wins: 0, losses: 0, pnlUsd: 0, historialIds: {} }, sr);
+        if (!statsRacing.historialIds) statsRacing.historialIds = {};
+      } catch (e) {}
+
+      try {
+        fijadasRacing = JSON.parse(localStorage.getItem(STORAGE_RACING_PINNED_KEY) || '{}') || {};
+      } catch (e) {
+        fijadasRacing = {};
+      }
+
+      renderizarKPIsRacing();
+    }
+
+    function guardarFijadasRacing() {
+      try {
+        localStorage.setItem(STORAGE_RACING_PINNED_KEY, JSON.stringify(fijadasRacing));
+      } catch (e) {}
+      renderizarKPIsRacing();
+    }
+
+    function guardarStatsRacing() {
+      try {
+        localStorage.setItem(STORAGE_RACING_STATS_KEY, JSON.stringify(statsRacing));
+      } catch (e) {}
+      renderizarKPIsRacing();
+    }
+
+    function actualizarModoActivo() {
+      if (entornoActivo === 'racing') {
+        escanearBcRacing(false);
+      } else {
+        escanearBcEbasket(false);
+      }
+    }
+
+    function cambiarEntornoPrincipal(modo, sportFiltro = null) {
+      entornoActivo = modo;
+      if (sportFiltro) subfiltroRacing = sportFiltro;
+      try {
+        localStorage.setItem(STORAGE_ENV_MODE_KEY, JSON.stringify({ modo: entornoActivo, sub: subfiltroRacing }));
+      } catch (e) {}
+
+      const vEbasket = document.getElementById('vista-ebasket');
+      const vRacing = document.getElementById('vista-racing');
+      const hIconBox = document.getElementById('header-badge-icon');
+      const hFa = document.getElementById('header-fa-icon');
+      const hTitle = document.getElementById('header-main-title');
+      const hPill = document.getElementById('header-pill-tag');
+      const hSub = document.getElementById('header-subtitle');
+
+      // Resaltar botón superior activo
+      const navIds = ['nav-env-ebasket', 'nav-env-racing-ALL', 'nav-env-racing-55', 'nav-env-racing-58', 'nav-env-racing-202'];
+      navIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = 'px-3.5 py-1.5 rounded-xl font-bold border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60';
+      });
+
+      if (modo === 'ebasket') {
+        vEbasket.classList.remove('hidden');
+        vRacing.classList.add('hidden');
+        const activeBtn = document.getElementById('nav-env-ebasket');
+        if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-amber-500/20 border-amber-400 text-amber-200 ring-2 ring-white';
+        hIconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 via-amber-500 to-emerald-500 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-orange-500/25';
+        hFa.className = 'fa-solid fa-basketball';
+        hTitle.innerHTML = 'BC eBasket <span class="text-amber-400">OVER / UNDER</span>';
+        hPill.innerText = 'Fórmula Exacta (Q1 + Q2) × 2';
+        hSub.innerHTML = '<b>UNDER:</b> ((Q1 + Q2) × 2) + (Q1 ÷ 3.2) &nbsp;·&nbsp; <b>OVER:</b> ((Q1 + Q2) × 2) − 12 &nbsp;·&nbsp; Si BC no se ajusta, se descarta';
+      } else {
+        vEbasket.classList.add('hidden');
+        vRacing.classList.remove('hidden');
+        const navKey = ['55', '58', '202'].includes(subfiltroRacing) ? `nav-env-racing-${subfiltroRacing}` : 'nav-env-racing-ALL';
+        const activeBtn = document.getElementById(navKey);
+        if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-emerald-500/25 border-emerald-400 text-emerald-200 ring-2 ring-white';
+        hIconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-500 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-emerald-500/25';
+        hFa.className = 'fa-solid fa-horse-head';
+        hTitle.innerHTML = 'BC Racing <span class="text-emerald-400">EL MEJOR DATO</span>';
+        hPill.innerText = 'Motor Harville · Horse · Greyhound · Harness';
+        hSub.innerHTML = '<b>Posición (Top 3)</b> · <b>Top 2</b> · <b>Súper Favorito</b> &nbsp;·&nbsp; Desvigado exponencial en vivo contra las cuotas fijas de BC.GAME';
+        sincronizarPillsSubfiltroRacing();
+        if (carrerasCrudasList.length === 0) {
+          escanearBcRacing(false);
+        } else {
+          recalcularTableroRacing();
+        }
+      }
+    }
+
+    function sincronizarPillsSubfiltroRacing() {
+      ['ALL', '55', '58', '202', 'FIJADAS'].forEach(k => {
+        const el = document.getElementById('rtab-' + k);
+        if (!el) return;
+        if (k === subfiltroRacing) el.classList.add('ring-2', 'ring-white', 'scale-105');
+        else el.classList.remove('ring-2', 'ring-white', 'scale-105');
+      });
+    }
+
+    function cambiarSubfiltroRacing(nuevo) {
+      subfiltroRacing = nuevo;
+      sincronizarPillsSubfiltroRacing();
+      if (entornoActivo === 'racing') {
+        const navIds = ['nav-env-racing-ALL', 'nav-env-racing-55', 'nav-env-racing-58', 'nav-env-racing-202'];
+        navIds.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.className = 'px-3.5 py-1.5 rounded-xl font-bold border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60';
+        });
+        const navKey = ['55', '58', '202'].includes(nuevo) ? `nav-env-racing-${nuevo}` : 'nav-env-racing-ALL';
+        const activeBtn = document.getElementById(navKey);
+        if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-emerald-500/25 border-emerald-400 text-emerald-200 ring-2 ring-white';
+      }
+      renderizarTableroRacing();
+    }
+
+    function infoDeporteRacing(sp) {
+      if (sp === '55') return { icono: '🐎', nombre: 'Horse racing', badgeCls: 'bg-amber-500/20 text-amber-200 border-amber-400/50' };
+      if (sp === '58') return { icono: '🐕', nombre: 'Greyhound', badgeCls: 'bg-teal-500/20 text-teal-200 border-teal-400/50' };
+      if (sp === '202') return { icono: '🛞', nombre: 'Harness', badgeCls: 'bg-purple-500/20 text-purple-200 border-purple-400/50' };
+      return { icono: '🏇', nombre: 'Racing', badgeCls: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/50' };
+    }
+
+    function extraerMapaMercadoRacing(mObj, activeIdsSet) {
+      let best = {};
+      let bestSpec = '';
+      let maxCount = 0;
+      for (const [spec, outs] of Object.entries(mObj || {})) {
+        const cur = {};
+        let cnt = 0;
+        for (const [cid, o] of Object.entries(outs || {})) {
+          if (!activeIdsSet.has(String(cid))) continue;
+          if (o && !o.b) {
+            const kv = parseFloat(o.k || 0);
+            if (kv > 1.0) {
+              cur[String(cid)] = kv;
+              cnt++;
+            }
+          }
+        }
+        if (cnt > maxCount) {
+          maxCount = cnt;
+          best = cur;
+          bestSpec = spec;
+        }
+      }
+      return { map: best, spec: bestSpec, count: maxCount };
+    }
+
+    // Power Method De-Vigging: corrige el sesgo Favorito-Longshot resolviendo sum((1/k_i)^c) = 1
+    function desvigarPowerMethod(winMap) {
+      const entries = Object.entries(winMap);
+      if (entries.length === 0) return {};
+      let lo = 1.0, hi = 4.2;
+      for (let iter = 0; iter < 32; iter++) {
+        const mid = (lo + hi) / 2.0;
+        let s = 0;
+        for (let i = 0; i < entries.length; i++) {
+          s += Math.pow(1.0 / entries[i][1], mid);
+        }
+        if (s > 1.0) lo = mid;
+        else hi = mid;
+      }
+      const c = (lo + hi) / 2.0;
+      const raw = {};
+      let tot = 0;
+      for (const [cid, k] of entries) {
+        const v = Math.pow(1.0 / k, c);
+        raw[cid] = v;
+        tot += v;
+      }
+      const probs = {};
+      for (const [cid, v] of Object.entries(raw)) {
+        probs[cid] = tot > 0 ? (v / tot) : 0;
+      }
+      return probs;
+    }
+
+    // Fórmula Condicional Exacta de Harville para P(Top 2) y P(Top 3)
+    function calcularHarvilleExacto(probs) {
+      const cids = Object.keys(probs);
+      const top2 = {};
+      const top3 = {};
+      for (let a = 0; a < cids.length; a++) {
+        const i = cids[a];
+        const pi = probs[i];
+        let p2 = 0;
+        let p3 = 0;
+        for (let b = 0; b < cids.length; b++) {
+          if (a === b) continue;
+          const j = cids[b];
+          const pj = probs[j];
+          const d1 = 1.0 - pj;
+          if (d1 <= 1e-9) continue;
+          p2 += pj * (pi / d1);
+          for (let c = 0; c < cids.length; c++) {
+            if (c === a || c === b) continue;
+            const k = cids[c];
+            const pk = probs[k];
+            const d2 = d1 - pk;
+            if (d2 > 1e-9) {
+              p3 += pj * (pk / d1) * (pi / d2);
+            }
+          }
+        }
+        top2[i] = Math.min(0.992, pi + p2);
+        top3[i] = Math.min(0.996, pi + p2 + p3);
+      }
+      return { top2, top3 };
+    }
+
+    function evaluarCarreraHarville(c, minK) {
+      const probs = desvigarPowerMethod(c.winMap);
+      const { top2, top3 } = calcularHarvilleExacto(probs);
+
+      const ranking = Object.entries(probs)
+        .map(([cid, p1]) => {
+          const comp = c.compsById[cid] || {};
+          return {
+            cid,
+            num: comp.num || '?',
+            name: comp.name || 'Corredor',
+            jockey: comp.jockey || '',
+            trainer: comp.trainer || '',
+            p1,
+            p2: top2[cid] || p1,
+            p3: top3[cid] || top2[cid] || p1,
+            kWin: c.winMap[cid] || 0,
+            kTop2: c.top2Map[cid] || 0,
+            kPlace: c.placeMap[cid] || 0
+          };
+        })
+        .sort((a, b) => b.p1 - a.p1);
+
+      if (ranking.length < 4) return null;
+
+      const fav = ranking[0];
+      const sec = ranking[1];
+      const gapFav = fav.p1 - sec.p1; // Ventaja real del #1 sobre el #2
+
+      let mejorDato = null;
+
+      for (const r of ranking) {
+        const opcionesRunner = [];
+
+        // 1) POSICIÓN (Top 3 — mercado 50402): el mayor colchón (ganas llegando 1º, 2º o 3º!)
+        if (r.kPlace >= minK && r.kPlace <= 2.65) {
+          const evPct = (r.p3 * r.kPlace - 1.0) * 100;
+          if ((evPct >= 0 && r.p3 >= 0.56) || (r.p3 >= 0.62 && evPct >= -9.5)) {
+            const score = r.p3 * 100 + evPct * 2.3 + (evPct > 0 ? 14 : 0) + 6;
+            opcionesRunner.push({
+              mkt: 'PLACE',
+              mktLabel: 'Posición (Top 3)',
+              mktCorto: 'POSICIÓN (1º-2º-3º)',
+              k: r.kPlace,
+              probReal: r.p3,
+              fairK: 1.0 / r.p3,
+              evPct,
+              score,
+              sello: evPct > 0 ? `💎 JOYA +EV (+${evPct.toFixed(1)}% Valor)` : `🛡️ PODIO TOP 3 (${(r.p3 * 100).toFixed(1)}% Real)`,
+              selloColor: evPct > 0 ? 'emerald' : 'teal',
+              explicacion: `Cobra llegando 1º, 2º o 3º entre ${c.nActive} activos · Prob. Harville ${(r.p3 * 100).toFixed(1)}%`
+            });
+          }
+        }
+
+        // 2) TOP 2 (1º o 2º — mercado 50401): excelente equilibrio cuota/seguridad
+        if (r.kTop2 >= minK && r.kTop2 <= 2.65) {
+          const evPct = (r.p2 * r.kTop2 - 1.0) * 100;
+          if ((evPct >= 0 && r.p2 >= 0.55) || (r.p2 >= 0.61 && evPct >= -9.5)) {
+            const score = r.p2 * 100 + evPct * 2.3 + (evPct > 0 ? 14 : 0) + 4;
+            opcionesRunner.push({
+              mkt: 'TOP2',
+              mktLabel: 'Top 2 (1º o 2º)',
+              mktCorto: 'TOP 2 (1º o 2º)',
+              k: r.kTop2,
+              probReal: r.p2,
+              fairK: 1.0 / r.p2,
+              evPct,
+              score,
+              sello: evPct > 0 ? `💎 JOYA +EV (+${evPct.toFixed(1)}% Valor)` : `🛡️ ESCUDO TOP 2 (${(r.p2 * 100).toFixed(1)}% Real)`,
+              selloColor: evPct > 0 ? 'emerald' : 'cyan',
+              explicacion: `Cobra llegando 1º o 2º entre ${c.nActive} activos · Prob. Harville ${(r.p2 * 100).toFixed(1)}%`
+            });
+          }
+        }
+
+        // 3) VICTORIA (1º — mercado 50400): solo si es el #1 con dominio aplastante sobre el 2do favorito!
+        if (r.cid === fav.cid && r.kWin >= minK && r.kWin <= 2.40) {
+          const evPct = (r.p1 * r.kWin - 1.0) * 100;
+          if (r.p1 >= 0.46 && gapFav >= 0.14) {
+            const score = r.p1 * 100 + gapFav * 55 + evPct * 1.6;
+            opcionesRunner.push({
+              mkt: 'WIN',
+              mktLabel: 'Victoria (1º)',
+              mktCorto: 'VICTORIA (1º)',
+              k: r.kWin,
+              probReal: r.p1,
+              fairK: 1.0 / r.p1,
+              evPct,
+              score,
+              sello: `🔥 SÚPER FAVORITO (+${(gapFav * 100).toFixed(0)}% ventaja)`,
+              selloColor: 'amber',
+              explicacion: `Favorito #1 indiscutible: ${(r.p1 * 100).toFixed(1)}% vs ${(sec.p1 * 100).toFixed(1)}% del 2do lugar`
+            });
+          }
+        }
+
+        for (const op of opcionesRunner) {
+          const cand = { ...op, runner: r };
+          if (!mejorDato || cand.score > mejorDato.score) {
+            mejorDato = cand;
+          }
+        }
+      }
+
+      if (!mejorDato) return null;
+
+      return {
+        ...c,
+        top3Contenders: ranking.slice(0, 3),
+        mejorDato
+      };
+    }
+
+    async function escanearBcRacing(silencioso = false) {
+      const icon = document.getElementById('scan-icon');
+      const spn = document.getElementById('spinner-racing');
+      if (icon && entornoActivo === 'racing') icon.classList.add('fa-spin');
+      if (!silencioso && carrerasCrudasList.length === 0 && spn) spn.classList.remove('hidden');
+
+      try {
+        const r0 = await fetch(`${API_BC}/racing/brand/${BRAND_BC}/en/0`);
+        const init = await r0.json();
+        const versions = [...(init.top_events_versions || []), ...(init.rest_events_versions || [])].slice(0, 10);
+        const chunks = await Promise.all(
+          versions.map(v => fetch(`${API_BC}/racing/brand/${BRAND_BC}/en/${v}`).then(r => r.json()).catch(() => ({})))
+        );
+
+        const sports = {}, cats = {}, tourns = {}, allEvents = {};
+        for (const ch of chunks) {
+          Object.assign(sports, ch.sports || {});
+          Object.assign(cats, ch.categories || {});
+          Object.assign(tourns, ch.tournaments || {});
+          Object.assign(allEvents, ch.events || {});
+        }
+
+        // 1) Liquidar automáticamente cualquier jugada fijada de Racing cuyo resultado oficial ya llegó
+        actualizarFijadasRacingEnVivo(allEvents);
+
+        // 2) Procesar todas las carreras futuras con cuotas fijas abiertas
+        const ahoraSec = Date.now() / 1000;
+        const lista = [];
+        const mapa = {};
+
+        for (const [eid, ev] of Object.entries(allEvents)) {
+          const desc = ev.desc || {};
+          const sp = String(desc.sport || '');
+          if (sp !== '55' && sp !== '58' && sp !== '202') continue;
+
+          const sched = Number(desc.scheduled || 0);
+          const matchStatus = Number((ev.state || {}).match_status || 0);
+          // Solo carreras que aún no han salido (con margen de +20 seg antes del timbre) y dentro de las próximas 10h
+          if (matchStatus === 100 || sched <= ahoraSec + 20 || sched > ahoraSec + 36000) continue;
+
+          const comps = desc.competitors || [];
+          const activeIdsSet = new Set();
+          const compsById = {};
+          for (const comp of comps) {
+            const cid = String(comp.id);
+            const scratched = Boolean(comp.scratched_at);
+            compsById[cid] = {
+              cid,
+              num: comp.initial_position || '?',
+              name: (comp.name || '').trim(),
+              jockey: (comp.jockey && comp.jockey.name) ? comp.jockey.name : '',
+              trainer: (comp.trainer && comp.trainer.name) ? comp.trainer.name : '',
+              scratched
+            };
+            if (!scratched) activeIdsSet.add(cid);
+          }
+
+          if (activeIdsSet.size < 4) continue;
+
+          const mkts = ev.markets || {};
+          const winInfo = extraerMapaMercadoRacing(mkts['50400'], activeIdsSet);
+          if (winInfo.count < 4) continue;
+
+          const top2Info = extraerMapaMercadoRacing(mkts['50401'], activeIdsSet);
+          const placeInfo = extraerMapaMercadoRacing(mkts['50402'], activeIdsSet);
+
+          const spSlug = (sports[sp] || {}).slug || (sp === '55' ? 'horse-racing' : (sp === '58' ? 'greyhound' : 'harness'));
+          const cObj = cats[String(desc.category)] || {};
+          const tObj = tourns[String(desc.tournament)] || {};
+          const rMeta = desc.race || {};
+
+          const urlBc = `https://playbc.fun/sports/${spSlug}/${cObj.slug || 'all'}/${tObj.slug || 'all'}/${desc.slug || 'race'}-${eid}`;
+
+          const item = {
+            eid,
+            sp,
+            scheduled: sched,
+            pais: cObj.name || '',
+            pista: rMeta.trackName || tObj.name || 'Hipódromo',
+            numCarrera: rMeta.number || '',
+            distancia: rMeta.trackDistance ? `${rMeta.trackDistance}m` : '',
+            nActive: winInfo.count,
+            compsById,
+            winMap: winInfo.map,
+            top2Map: top2Info.map,
+            placeMap: placeInfo.map,
+            hasTop2: top2Info.count > 0,
+            hasPlace: placeInfo.count > 0,
+            urlBc
+          };
+
+          lista.push(item);
+          mapa[eid] = item;
+        }
+
+        carrerasCrudasList = lista;
+        carrerasCrudasMap = mapa;
+        recalcularTableroRacing();
+      } catch (err) {
+        console.error('Error escaneando BC Racing:', err);
+      } finally {
+        if (icon && entornoActivo === 'racing') icon.classList.remove('fa-spin');
+        if (spn) spn.classList.add('hidden');
+      }
+    }
+
+    function recalcularTableroRacing() {
+      const winMin = parseInt((document.getElementById('select-racing-window') || {}).value || '180', 10);
+      const sortMode = (document.getElementById('select-racing-sort') || {}).value || 'SCORE';
+      const minK = parseFloat((document.getElementById('select-racing-mink') || {}).value || '1.30') || 1.30;
+      const ahoraSec = Date.now() / 1000;
+      const maxSched = ahoraSec + winMin * 60;
+
+      const evaluadas = [];
+      for (const c of carrerasCrudasList) {
+        if (c.scheduled <= ahoraSec + 15 || c.scheduled > maxSched) continue;
+        const ev = evaluarCarreraHarville(c, minK);
+        if (ev) evaluadas.push(ev);
+      }
+
+      if (sortMode === 'SOON') {
+        evaluadas.sort((a, b) => a.scheduled - b.scheduled);
+      } else if (sortMode === 'PROB') {
+        evaluadas.sort((a, b) => b.mejorDato.probReal - a.mejorDato.probReal);
+      } else {
+        evaluadas.sort((a, b) => b.mejorDato.score - a.mejorDato.score);
+      }
+
+      carrerasEvaluadas = evaluadas;
+
+      const cAll = evaluadas.length;
+      const c55 = evaluadas.filter(x => x.sp === '55').length;
+      const c58 = evaluadas.filter(x => x.sp === '58').length;
+      const c202 = evaluadas.filter(x => x.sp === '202').length;
+      const cFij = Object.keys(fijadasRacing).length;
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      setTxt('rcount-ALL', cAll);
+      setTxt('rcount-55', c55);
+      setTxt('rcount-58', c58);
+      setTxt('rcount-202', c202);
+      setTxt('rcount-FIJADAS', cFij);
+
+      setTxt('nav-cnt-racing-all', cAll);
+      setTxt('nav-cnt-racing-55', c55);
+      setTxt('nav-cnt-racing-58', c58);
+      setTxt('nav-cnt-racing-202', c202);
+
+      if (entornoActivo === 'racing') {
+        setTxt('status-radar', `${carrerasCrudasList.length} carreras abiertas · ${cAll} con Mejor Dato ahora`);
+        renderizarTableroRacing();
+      }
+    }
+
+    function liquidarFijadaRacing(pinId, resManual = null, textoPodio = '') {
+      const f = fijadasRacing[pinId];
+      if (!f) return;
+
+      const res = resManual || 'LOSS';
+      f.estado = res;
+      if (textoPodio) f.podioOficial = textoPodio;
+      f.cerradoTs = Date.now();
+
+      if (res === 'VOID') {
+        f.pnlUsd = 0;
+        guardarFijadasRacing();
+        return;
+      }
+
+      if (!statsRacing.historialIds[pinId]) {
+        statsRacing.historialIds[pinId] = res;
+        const st = f.stake || configApp.stake || 1.0;
+        if (res === 'WIN') {
+          statsRacing.wins += 1;
+          const gan = st * (f.jugada.k - 1.0);
+          statsRacing.pnlUsd = parseFloat((statsRacing.pnlUsd + gan).toFixed(2));
+          f.pnlUsd = parseFloat(gan.toFixed(2));
+        } else {
+          statsRacing.losses += 1;
+          statsRacing.pnlUsd = parseFloat((statsRacing.pnlUsd - st).toFixed(2));
+          f.pnlUsd = parseFloat((-st).toFixed(2));
+        }
+        guardarStatsRacing();
+      }
+      guardarFijadasRacing();
+    }
+
+    function actualizarFijadasRacingEnVivo(allEvents) {
+      let cambio = false;
+      for (const [pinId, f] of Object.entries(fijadasRacing)) {
+        if (f.estado === 'WIN' || f.estado === 'LOSS' || f.estado === 'VOID') continue;
+        const ev = allEvents[f.eid];
+        if (!ev) continue;
+
+        const desc = ev.desc || {};
+        const comps = desc.competitors || [];
+        const compsMap = {};
+        for (const c of comps) compsMap[String(c.id)] = c;
+
+        const miComp = compsMap[String(f.jugada.cid)];
+        if (miComp && miComp.scratched_at) {
+          liquidarFijadaRacing(pinId, 'VOID', 'Corredor retirado antes de salir (Apuesta Reembolsada)');
+          cambio = true;
+          continue;
+        }
+
+        const st = Number((ev.state || {}).match_status || 0);
+        const resArr = ((ev.score || {}).extra_info || {}).animal_race_result;
+        if (st === 100 && Array.isArray(resArr) && resArr.length > 0) {
+          const ordenados = [...resArr].sort((a, b) => Number(a.finishPosition) - Number(b.finishPosition));
+          const podioStr = ordenados.slice(0, 3).map(r => {
+            const cObj = compsMap[String(r.competitorId)] || {};
+            const med = Number(r.finishPosition) === 1 ? '🥇' : (Number(r.finishPosition) === 2 ? '🥈' : '🥉');
+            return `${med} #${cObj.initial_position || '?'} ${cObj.name || ''}`;
+          }).join(' · ');
+
+          const miRes = resArr.find(r => String(r.competitorId) === String(f.jugada.cid));
+          const pos = miRes ? Number(miRes.finishPosition) : 99;
+          f.posFinal = pos < 99 ? pos : null;
+
+          let gano = false;
+          if (f.jugada.mkt === 'WIN') gano = (pos === 1);
+          else if (f.jugada.mkt === 'TOP2') gano = (pos >= 1 && pos <= 2);
+          else if (f.jugada.mkt === 'PLACE') gano = (pos >= 1 && pos <= 3);
+
+          liquidarFijadaRacing(pinId, gano ? 'WIN' : 'LOSS', podioStr);
+          cambio = true;
+        }
+      }
+      if (cambio && entornoActivo === 'racing') renderizarTableroRacing();
+    }
+
+    function fijarDatoRacing(eid, cid, mkt, k, silenciarToggle = false) {
+      const c = carrerasEvaluadas.find(x => x.eid === eid) || carrerasCrudasMap[eid];
+      const pinId = `rpin_${eid}_${cid}_${mkt}`;
+
+      if (fijadasRacing[pinId]) {
+        if (!silenciarToggle) {
+          delete fijadasRacing[pinId];
+          guardarFijadasRacing();
+          renderizarTableroRacing();
+        }
+        return pinId;
+      }
+
+      if (!c) return null;
+      const comp = (c.compsById || {})[String(cid)] || {};
+      const mktLabel = mkt === 'WIN' ? 'Victoria (1º)' : (mkt === 'TOP2' ? 'Top 2 (1º o 2º)' : 'Posición (Top 3)');
+
+      let probGuardada = null;
+      if (c.mejorDato && c.mejorDato.runner.cid === String(cid) && c.mejorDato.mkt === mkt) {
+        probGuardada = c.mejorDato.probReal;
+      }
+
+      fijadasRacing[pinId] = {
+        pinId,
+        eid: c.eid,
+        sp: c.sp,
+        pais: c.pais,
+        pista: c.pista,
+        numCarrera: c.numCarrera,
+        distancia: c.distancia,
+        scheduled: c.scheduled,
+        nActive: c.nActive,
+        urlBc: c.urlBc,
+        stake: configApp.stake || 1.0,
+        estado: 'PENDIENTE',
+        pnlUsd: 0,
+        podioOficial: '',
+        horaFijada: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        jugada: {
+          cid: String(cid),
+          num: comp.num || '?',
+          name: comp.name || 'Corredor',
+          mkt,
+          mktLabel,
+          k: Number(k),
+          probReal: probGuardada
+        }
+      };
+
+      guardarFijadasRacing();
+      renderizarTableroRacing();
+      return pinId;
+    }
+
+    function quitarFijadaRacing(pinId) {
+      delete fijadasRacing[pinId];
+      guardarFijadasRacing();
+      renderizarTableroRacing();
+    }
+
+    function limpiarResueltasRacing() {
+      for (const [k, v] of Object.entries(fijadasRacing)) {
+        if (v.estado === 'WIN' || v.estado === 'LOSS' || v.estado === 'VOID') {
+          delete fijadasRacing[k];
+        }
+      }
+      guardarFijadasRacing();
+      renderizarTableroRacing();
+    }
+
+    function reiniciarContadorRacing() {
+      if (!confirm('¿Reiniciar a 0 las Ganadas, Perdidas y el Balance de BC Racing?')) return;
+      statsRacing = { wins: 0, losses: 0, pnlUsd: 0, historialIds: {} };
+      guardarStatsRacing();
+    }
+
+    function jugarYFijarRacingBC(eid, cid, mkt, k) {
+      guardarConfig();
+      fijarDatoRacing(eid, cid, mkt, k, true);
+
+      const c = carrerasEvaluadas.find(x => x.eid === eid) || carrerasCrudasMap[eid] || Object.values(fijadasRacing).find(x => x.eid === eid);
+      if (!c) return;
+
+      const comp = (c.compsById && c.compsById[String(cid)])
+        ? c.compsById[String(cid)]
+        : (c.jugada ? { num: c.jugada.num, name: c.jugada.name } : { num: '1', name: '' });
+
+      const minK = parseFloat((document.getElementById('select-racing-mink') || {}).value || '1.30') || 1.25;
+      const mktTexto = mkt === 'WIN' ? 'Victoria' : (mkt === 'TOP2' ? 'Top 2' : 'Posición');
+
+      const hashParams = new URLSearchParams({
+        polyedge_auto: '1',
+        tipo: 'RACING',
+        rmkt: mkt,
+        rnum: String(comp.num || ''),
+        rname: String(comp.name || ''),
+        linea: `#${comp.num} ${comp.name} (${mktTexto})`,
+        cuota: Number(k).toFixed(2),
+        min_k: String(Math.max(minK - 0.03, 1.18).toFixed(2)),
+        equipo: `#${comp.num} ${comp.name} - ${mktTexto}`,
+        stake: String(configApp.stake || 1),
+        autoconfirm: configApp.oneClickBC ? '1' : '0'
+      });
+
+      window.open(`${c.urlBc}#${hashParams.toString()}`, '_blank');
+    }
+
+    function renderizarKPIsRacing() {
+      const vivas = Object.values(fijadasRacing).filter(x => x.estado === 'PENDIENTE').length;
+      const w = statsRacing.wins || 0;
+      const l = statsRacing.losses || 0;
+      const tot = w + l;
+      const wr = tot > 0 ? Math.round((w / tot) * 100) : 0;
+      const pnl = statsRacing.pnlUsd || 0;
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      setTxt('rkpi-vivas', vivas);
+      setTxt('rkpi-ganadas', w);
+      setTxt('rkpi-perdidas', l);
+      setTxt('rkpi-winrate', `${wr}%`);
+      setTxt('rkpi-total', `${tot} resueltas`);
+      setTxt('rcount-FIJADAS', Object.keys(fijadasRacing).length);
+
+      const elPnl = document.getElementById('rkpi-pnl');
+      if (elPnl) {
+        elPnl.innerText = `${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)}`;
+        elPnl.className = `text-2xl font-black font-mono mt-0.5 ${pnl > 0 ? 'text-emerald-400' : (pnl < 0 ? 'text-red-400' : 'text-gray-200')}`;
+      }
+    }
+
+    function formatearCuentaRegresiva(schedSec) {
+      const diff = Math.round(schedSec - (Date.now() / 1000));
+      if (diff <= 0) return '🏁 En pista / Cerrando';
+      const mins = Math.floor(diff / 60);
+      const secs = diff % 60;
+      if (mins >= 60) {
+        const hs = Math.floor(mins / 60);
+        const rm = mins % 60;
+        return `⏱️ En ${hs}h ${rm}m`;
+      }
+      return `⏱️ En ${mins}m ${secs < 10 ? '0' : ''}${secs}s`;
+    }
+
+    function renderizarTarjetaFijadaRacing(f) {
+      const spInfo = infoDeporteRacing(f.sp);
+      const cobro = (f.stake * f.jugada.k).toFixed(2);
+      const ganPot = (f.stake * (f.jugada.k - 1.0)).toFixed(2);
+
+      let bordeCls = 'border-2 border-cyan-400 shadow-[0_0_22px_rgba(34,211,238,0.2)]';
+      let banner = '';
+
+      if (f.estado === 'WIN') {
+        bordeCls = 'border-2 border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.3)]';
+        banner = `
+          <div class="p-3 rounded-xl bg-emerald-500/25 border-2 border-emerald-400 text-center space-y-1">
+            <div class="text-sm font-black text-emerald-200">🏆 ¡GANADA OFICIAL! (+$${(f.pnlUsd || parseFloat(ganPot)).toFixed(2)})</div>
+            <div class="text-[11px] text-white">${escHtml(f.podioOficial || 'Llegó en posición ganadora')}</div>
+          </div>
+        `;
+      } else if (f.estado === 'LOSS') {
+        bordeCls = 'border-2 border-red-500/80 shadow-[0_0_20px_rgba(239,68,68,0.2)]';
+        banner = `
+          <div class="p-3 rounded-xl bg-red-950/70 border-2 border-red-500 text-center space-y-1">
+            <div class="text-sm font-black text-red-200">❌ PERDIDA (-$${Math.abs(f.pnlUsd || f.stake).toFixed(2)})</div>
+            <div class="text-[11px] text-gray-200">${escHtml(f.podioOficial || 'Fuera de puestos de pago')}</div>
+          </div>
+        `;
+      } else if (f.estado === 'VOID') {
+        bordeCls = 'border border-gray-600';
+        banner = `
+          <div class="p-3 rounded-xl bg-gray-800 border border-gray-600 text-center space-y-1">
+            <div class="text-sm font-black text-gray-200">⚪ RETIRADO / NULA ($0.00)</div>
+            <div class="text-[11px] text-gray-300">${escHtml(f.podioOficial)}</div>
+          </div>
+        `;
+      } else {
+        banner = `
+          <div class="p-3 rounded-xl bg-cyan-950/60 border border-cyan-400/60 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-black text-cyan-200">📡 FIJADA EN SEGUIMIENTO</span>
+              <span class="font-extrabold text-amber-300 racing-countdown" data-sched="${f.scheduled}">${formatearCuentaRegresiva(f.scheduled)}</span>
+            </div>
+            <div class="flex items-center gap-1.5 pt-1 text-[10px] text-gray-400">
+              <span>¿Liquidar manual?:</span>
+              <button onclick="liquidarFijadaRacing('${f.pinId}', 'WIN', 'Marcada manual Ganada'); renderizarTableroRacing();" class="px-2 py-0.5 rounded bg-emerald-900/60 hover:bg-emerald-600 text-emerald-200 border border-emerald-500/40 font-bold cursor-pointer">✅ Ganó</button>
+              <button onclick="liquidarFijadaRacing('${f.pinId}', 'LOSS', 'Marcada manual Perdida'); renderizarTableroRacing();" class="px-2 py-0.5 rounded bg-red-900/60 hover:bg-red-600 text-red-200 border border-red-500/40 font-bold cursor-pointer">❌ Perdió</button>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="glass-card rounded-2xl p-5 ${bordeCls} flex flex-col justify-between space-y-3.5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-cyan-400 text-gray-950">
+                📌 FIJADA · ${spInfo.icono} ${spInfo.nombre}
+              </span>
+              <button onclick="quitarFijadaRacing('${f.pinId}')" class="px-2.5 py-0.5 rounded-lg bg-gray-800 hover:bg-red-900/50 text-gray-300 hover:text-red-200 text-[11px] border border-gray-700 cursor-pointer">
+                Quitar ✕
+              </button>
+            </div>
+
+            ${banner}
+
+            <div>
+              <h3 class="text-sm font-black text-white">${escHtml(f.pista)} ${escHtml(f.numCarrera)} <span class="text-xs font-normal text-gray-400">· ${escHtml(f.pais)} ${f.distancia ? '· ' + f.distancia : ''}</span></h3>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-gray-900 border border-gray-800 space-y-1.5 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-gray-400">Corredor Fijado:</span>
+                <span class="font-black text-white text-sm">#${escHtml(f.jugada.num)} ${escHtml(f.jugada.name)}</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-gray-400">Mercado y Cuota BC:</span>
+                <span class="font-black text-emerald-300 text-sm">${escHtml(f.jugada.mktLabel)} @ ${f.jugada.k.toFixed(2)}x</span>
+              </div>
+              ${f.jugada.probReal ? `
+                <div class="flex items-center justify-between text-[11px] pt-1 border-t border-gray-800">
+                  <span class="text-gray-400">Probabilidad Real Harville:</span>
+                  <span class="font-bold text-cyan-300">${(f.jugada.probReal * 100).toFixed(1)}%</span>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs px-3 py-2 rounded-lg bg-gray-900 border border-gray-800">
+            <span>Apostado: <b>$${f.stake.toFixed(2)}</b> · Retorno: <b>$${cobro}</b></span>
+            <a href="${f.urlBc}" target="_blank" class="text-emerald-300 hover:underline font-bold">Ver Carrera en BC ↗</a>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderizarTarjetaCarreraRacing(c) {
+      const spInfo = infoDeporteRacing(c.sp);
+      const md = c.mejorDato;
+      const r = md.runner;
+      const stake = configApp.stake || 1.0;
+      const pinId = `rpin_${c.eid}_${r.cid}_${md.mkt}`;
+      const yaFijada = Boolean(fijadasRacing[pinId]);
+
+      const esJoya = md.evPct > 0;
+      const bordeCard = esJoya
+        ? 'border-2 border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.22)]'
+        : 'border border-teal-500/50 shadow-[0_0_18px_rgba(20,184,166,0.12)]';
+
+      const jtParts = [];
+      if (r.jockey) jtParts.push(`J: ${escHtml(r.jockey)}`);
+      if (r.trainer) jtParts.push(`T: ${escHtml(r.trainer)}`);
+      const jtHtml = jtParts.length > 0 ? `<div class="text-[11px] text-gray-400 truncate mt-0.5">${jtParts.join(' · ')}</div>` : '';
+
+      const tablaTop3 = (c.top3Contenders || []).map(tc => {
+        const esElegido = tc.cid === r.cid;
+        const btnWin = tc.kWin > 1
+          ? `<button onclick="fijarDatoRacing('${c.eid}', '${tc.cid}', 'WIN', ${tc.kWin})" class="px-1.5 py-0.5 rounded font-bold cursor-pointer transition ${(esElegido && md.mkt === 'WIN') ? 'bg-amber-500/30 text-amber-200 border border-amber-400' : 'bg-gray-800 hover:bg-gray-700 text-gray-200'}">${tc.kWin.toFixed(2)}</button>`
+          : '<span class="text-gray-600 text-center">—</span>';
+        const btnT2 = tc.kTop2 > 1
+          ? `<button onclick="fijarDatoRacing('${c.eid}', '${tc.cid}', 'TOP2', ${tc.kTop2})" class="px-1.5 py-0.5 rounded font-bold cursor-pointer transition ${(esElegido && md.mkt === 'TOP2') ? 'bg-cyan-500/30 text-cyan-200 border border-cyan-400' : 'bg-gray-800 hover:bg-gray-700 text-gray-200'}">${tc.kTop2.toFixed(2)}</button>`
+          : '<span class="text-gray-600 text-center">—</span>';
+        const btnPl = tc.kPlace > 1
+          ? `<button onclick="fijarDatoRacing('${c.eid}', '${tc.cid}', 'PLACE', ${tc.kPlace})" class="px-1.5 py-0.5 rounded font-bold cursor-pointer transition ${(esElegido && md.mkt === 'PLACE') ? 'bg-emerald-500/30 text-emerald-200 border border-emerald-400' : 'bg-gray-800 hover:bg-gray-700 text-gray-200'}">${tc.kPlace.toFixed(2)}</button>`
+          : '<span class="text-gray-600 text-center">—</span>';
+
+        return `
+          <div class="grid grid-cols-12 items-center gap-1 text-[11px] px-2 py-1 rounded ${esElegido ? 'bg-emerald-950/50 border border-emerald-500/40' : 'bg-gray-950/70 border border-gray-800/80'}">
+            <div class="col-span-6 truncate font-bold ${esElegido ? 'text-emerald-200' : 'text-gray-300'}" title="#${escHtml(tc.num)} ${escHtml(tc.name)}">
+              #${escHtml(tc.num)} ${escHtml(tc.name)} <span class="text-[10px] text-gray-400">(${(tc.p1 * 100).toFixed(0)}%)</span>
+            </div>
+            <div class="col-span-2 text-center">${btnWin}</div>
+            <div class="col-span-2 text-center">${btnT2}</div>
+            <div class="col-span-2 text-center">${btnPl}</div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="glass-card rounded-2xl p-5 ${bordeCard} flex flex-col justify-between space-y-3.5">
+          <div class="space-y-3">
+            <!-- CABECERA DE CARRERA -->
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${spInfo.badgeCls}">
+                ${spInfo.icono} ${spInfo.nombre}
+              </span>
+              <span class="text-xs font-black text-amber-300 racing-countdown" data-sched="${c.scheduled}">
+                ${formatearCuentaRegresiva(c.scheduled)}
+              </span>
+            </div>
+
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h3 class="text-base font-black text-white leading-tight truncate">
+                  ${escHtml(c.pista)} ${c.numCarrera ? `<span class="text-emerald-400">${escHtml(c.numCarrera)}</span>` : ''}
+                </h3>
+                <p class="text-[11px] text-gray-400 mt-0.5">
+                  ${escHtml(c.pais)} ${c.distancia ? `· <b>${c.distancia}</b>` : ''} · <b>${c.nActive}</b> corredores activos
+                </p>
+              </div>
+              <div class="shrink-0 px-2.5 py-1 rounded-xl bg-gray-900 border border-emerald-500/50 text-center">
+                <span class="block text-[9px] uppercase font-bold text-gray-400">Prob. Real</span>
+                <span class="block text-base font-black font-mono text-emerald-300">${(md.probReal * 100).toFixed(1)}%</span>
+              </div>
+            </div>
+
+            <!-- CAJA PRINCIPAL: EL MEJOR DATO RECOMENDADO -->
+            <div class="p-3.5 rounded-xl bg-gradient-to-br from-emerald-950/70 via-gray-900 to-gray-900 border border-emerald-400/60 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-black uppercase tracking-wide px-2 py-0.5 rounded bg-emerald-400/20 text-emerald-200 border border-emerald-400/40">
+                  ${md.sello}
+                </span>
+                <span class="text-[11px] font-bold ${md.evPct >= 0 ? 'text-emerald-300' : 'text-gray-300'}">
+                  Justa: ${md.fairK.toFixed(2)}x
+                </span>
+              </div>
+
+              <div>
+                <div class="text-base font-black text-white">
+                  #${escHtml(r.num)} ${escHtml(r.name)}
+                </div>
+                ${jtHtml}
+              </div>
+
+              <div class="pt-1.5 border-t border-gray-800 flex items-center justify-between">
+                <div>
+                  <span class="block text-[10px] text-gray-400">Jugada Exacta en BC:</span>
+                  <span class="text-sm font-black text-amber-300">${md.mktCorto} @ ${md.k.toFixed(2)}x</span>
+                </div>
+                <div class="text-right">
+                  <span class="block text-[10px] text-gray-400">Ganancia Limpia:</span>
+                  <span class="text-sm font-black text-emerald-300">+$${(stake * (md.k - 1.0)).toFixed(2)}</span>
+                </div>
+              </div>
+
+              <div class="text-[11px] text-gray-300 bg-gray-950/70 px-2.5 py-1.5 rounded-lg border border-gray-800">
+                🎯 ${md.explicacion}
+              </div>
+            </div>
+
+            <!-- MINI TABLA DE LOS TOP 3 FAVORITOS (Toca cualquier cuota para fijarla) -->
+            <div class="space-y-1">
+              <div class="grid grid-cols-12 text-[10px] font-bold text-gray-400 px-2">
+                <div class="col-span-6">Top 3 Favoritos (% 1º)</div>
+                <div class="col-span-2 text-center">Vict.</div>
+                <div class="col-span-2 text-center">Top 2</div>
+                <div class="col-span-2 text-center">Posic.</div>
+              </div>
+              ${tablaTop3}
+            </div>
+          </div>
+
+          <!-- BOTONES DE ACCIÓN -->
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="fijarDatoRacing('${c.eid}', '${r.cid}', '${md.mkt}', ${md.k})" class="py-2.5 px-3 rounded-xl font-black text-xs flex items-center justify-center gap-1.5 border transition cursor-pointer ${yaFijada ? 'bg-cyan-400 text-gray-950 border-cyan-300' : 'bg-gray-800 hover:bg-cyan-500/20 text-cyan-300 border-cyan-500/50'}">
+              <i class="fa-solid fa-thumbtack"></i>
+              <span>${yaFijada ? 'Fijada ✓' : 'Fijar Dato'}</span>
+            </button>
+
+            <button onclick="jugarYFijarRacingBC('${c.eid}', '${r.cid}', '${md.mkt}', ${md.k})" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-gray-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-lg transition cursor-pointer">
+              <i class="fa-solid fa-bolt"></i>
+              <span>Jugar en BC ($${stake.toFixed(2)})</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderizarTableroRacing() {
+      const grilla = document.getElementById('grilla-racing');
+      const vacio = document.getElementById('vacio-racing');
+      if (!grilla || !vacio) return;
+
+      const bloques = [];
+      const listaFijadas = Object.values(fijadasRacing).sort((a, b) => {
+        const aPend = a.estado === 'PENDIENTE' ? 1 : 0;
+        const bPend = b.estado === 'PENDIENTE' ? 1 : 0;
+        return bPend - aPend || (a.scheduled - b.scheduled);
+      });
+
+      if (subfiltroRacing === 'FIJADAS') {
+        listaFijadas.forEach(f => bloques.push(renderizarTarjetaFijadaRacing(f)));
+      } else {
+        // Mostrar arriba las fijadas pendientes de esa categoría (o todas si es ALL)
+        listaFijadas
+          .filter(f => subfiltroRacing === 'ALL' || f.sp === subfiltroRacing)
+          .forEach(f => bloques.push(renderizarTarjetaFijadaRacing(f)));
+
+        const eidsFijadosPend = new Set(listaFijadas.filter(f => f.estado === 'PENDIENTE').map(f => f.eid));
+        carrerasEvaluadas
+          .filter(c => (subfiltroRacing === 'ALL' || c.sp === subfiltroRacing) && !eidsFijadosPend.has(c.eid))
+          .slice(0, 36)
+          .forEach(c => bloques.push(renderizarTarjetaCarreraRacing(c)));
+      }
+
+      if (bloques.length === 0) {
+        grilla.innerHTML = '';
+        vacio.classList.remove('hidden');
+      } else {
+        vacio.classList.add('hidden');
+        grilla.innerHTML = bloques.join('');
+      }
+    }
+
+    // Reloj en vivo de 1 segundo para cuentas regresivas de carreras
+    setInterval(() => {
+      if (entornoActivo !== 'racing') return;
+      document.querySelectorAll('.racing-countdown').forEach(el => {
+        const sc = parseFloat(el.getAttribute('data-sched') || '0');
+        if (sc > 0) el.innerText = formatearCuentaRegresiva(sc);
+      });
+    }, 1000);
+
     document.addEventListener('DOMContentLoaded', () => {
       cargarTodoLocal();
+      cargarLocalRacing();
+
+      // Restaurar último entorno elegido si el usuario estaba en Racing
+      try {
+        const savedEnv = JSON.parse(localStorage.getItem(STORAGE_ENV_MODE_KEY) || '{}');
+        if (savedEnv && savedEnv.modo === 'racing') {
+          cambiarEntornoPrincipal('racing', savedEnv.sub || 'ALL');
+        }
+      } catch (e) {}
+
       escanearBcEbasket(false);
-      // Escaneo rápido cada 10 segundos para capturar el instante exacto del Descanso (fin de Q2) y liquidar marcadores finales
+      escanearBcRacing(true);
+
+      // Escaneo rápido cada 10s para eBasket y cada 18s para BC Racing (cuotas + resultados oficiales)
       setInterval(() => escanearBcEbasket(true), 10000);
+      setInterval(() => escanearBcRacing(true), 18000);
     });
   </script>
 </body>
