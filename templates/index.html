@@ -1866,6 +1866,9 @@
       let probGuardada = null;
       if (c.mejorDato && c.mejorDato.runner.cid === String(cid) && c.mejorDato.mkt === mkt) {
         probGuardada = c.mejorDato.probReal;
+      } else if (Array.isArray(c.top3Contenders)) {
+        const tc = c.top3Contenders.find(x => String(x.cid) === String(cid));
+        if (tc) probGuardada = mkt === 'WIN' ? tc.p1 : (mkt === 'TOP2' ? tc.p2 : tc.p3);
       }
 
       fijadasRacing[pinId] = {
@@ -1898,6 +1901,55 @@
       guardarFijadasRacing();
       renderizarTableroRacing();
       return pinId;
+    }
+
+    let seleccionManualRacing = {}; // { [eid]: { cid, mkt } }
+
+    function seleccionarOpcionTarjetaRacing(eid, cid, mkt) {
+      if (!cid || !mkt) {
+        delete seleccionManualRacing[eid];
+      } else {
+        seleccionManualRacing[eid] = { cid: String(cid), mkt };
+      }
+      renderizarTableroRacing();
+    }
+
+    function obtenerOpcionActivaTarjetaRacing(c) {
+      const sel = seleccionManualRacing[c.eid];
+      if (!sel) return { ...c.mejorDato, esManual: false };
+
+      const def = c.mejorDato;
+      if (def && String(def.runner.cid) === String(sel.cid) && def.mkt === sel.mkt) {
+        return { ...def, esManual: false };
+      }
+
+      const tc = (c.top3Contenders || []).find(x => String(x.cid) === String(sel.cid));
+      if (!tc) return { ...c.mejorDato, esManual: false };
+
+      const kSel = sel.mkt === 'WIN' ? tc.kWin : (sel.mkt === 'TOP2' ? tc.kTop2 : tc.kPlace);
+      if (!kSel || kSel <= 1.0) return { ...c.mejorDato, esManual: false };
+
+      const probSel = sel.mkt === 'WIN' ? tc.p1 : (sel.mkt === 'TOP2' ? tc.p2 : tc.p3);
+      const evPct = (probSel * kSel - 1.0) * 100;
+      const mktCorto = sel.mkt === 'WIN'
+        ? 'VICTORIA (1º)'
+        : (sel.mkt === 'TOP2' ? 'TOP 2 (1º o 2º)' : 'POSICIÓN (1º-2º-3º)');
+      const puestosTxt = sel.mkt === 'WIN'
+        ? 'solo 1er lugar'
+        : (sel.mkt === 'TOP2' ? 'llegando 1º o 2º' : 'llegando 1º, 2º o 3º');
+
+      return {
+        mkt: sel.mkt,
+        mktCorto,
+        k: kSel,
+        probReal: probSel,
+        fairK: probSel > 0 ? (1.0 / probSel) : kSel,
+        evPct,
+        sello: `✏️ CAMBIADA POR TI (${(probSel * 100).toFixed(1)}% Real)`,
+        explicacion: `Seleccionada manualmente: cobra ${puestosTxt} entre ${c.nActive} activos · Prob. Harville ${(probSel * 100).toFixed(1)}%`,
+        runner: tc,
+        esManual: true
+      };
     }
 
     function quitarFijadaRacing(pinId) {
@@ -1934,6 +1986,8 @@
         : (c.jugada ? { num: c.jugada.num, name: c.jugada.name } : { num: '1', name: '' });
 
       const minK = parseFloat((document.getElementById('select-racing-mink') || {}).value || '1.30') || 1.25;
+      // Si el usuario eligió manualmente Top 2 o Posición con cuota menor (ej. 1.28 o 1.14), respetar su elección exacta!
+      const minKPermitida = Math.max(Math.min(minK, Number(k)) - 0.05, 1.01);
       const mktTexto = mkt === 'WIN' ? 'Victoria' : (mkt === 'TOP2' ? 'Top 2' : 'Posición');
 
       const hashParams = new URLSearchParams({
@@ -1944,7 +1998,7 @@
         rname: String(comp.name || ''),
         linea: `#${comp.num} ${comp.name} (${mktTexto})`,
         cuota: Number(k).toFixed(2),
-        min_k: String(Math.max(minK - 0.03, 1.18).toFixed(2)),
+        min_k: String(minKPermitida.toFixed(2)),
         equipo: `#${comp.num} ${comp.name} - ${mktTexto}`,
         stake: String(configApp.stake || 1),
         autoconfirm: configApp.oneClickBC ? '1' : '0'
@@ -2073,42 +2127,60 @@
             </div>
           </div>
 
-          <div class="flex items-center justify-between text-xs px-3 py-2 rounded-lg bg-gray-900 border border-gray-800">
-            <span>Apostado: <b>$${f.stake.toFixed(2)}</b> · Retorno: <b>$${cobro}</b></span>
-            <a href="${f.urlBc}" target="_blank" class="text-emerald-300 hover:underline font-bold">Ver Carrera en BC ↗</a>
-          </div>
+          ${f.estado === 'PENDIENTE' ? `
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-800">
+                <span>Apostado: <b>$${f.stake.toFixed(2)}</b></span>
+                <span>Retorno esperado: <b class="text-emerald-300">$${cobro}</b></span>
+              </div>
+              <button onclick="jugarYFijarRacingBC('${f.eid}', '${f.jugada.cid}', '${f.jugada.mkt}', ${f.jugada.k})" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-gray-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-lg transition cursor-pointer">
+                <i class="fa-solid fa-bolt"></i>
+                <span>Jugar esta Fijada en BC ($${f.stake.toFixed(2)})</span>
+              </button>
+            </div>
+          ` : `
+            <div class="flex items-center justify-between text-xs px-3 py-2 rounded-lg bg-gray-900 border border-gray-800">
+              <span>Apostado: <b>$${f.stake.toFixed(2)}</b> · Retorno: <b>$${cobro}</b></span>
+              <a href="${f.urlBc}" target="_blank" class="text-emerald-300 hover:underline font-bold">Ver Carrera en BC ↗</a>
+            </div>
+          `}
         </div>
       `;
     }
 
     function renderizarTarjetaCarreraRacing(c) {
       const spInfo = infoDeporteRacing(c.sp);
-      const md = c.mejorDato;
+      const md = obtenerOpcionActivaTarjetaRacing(c);
       const r = md.runner;
       const stake = configApp.stake || 1.0;
       const pinId = `rpin_${c.eid}_${r.cid}_${md.mkt}`;
       const yaFijada = Boolean(fijadasRacing[pinId]);
 
       const esJoya = md.evPct > 0;
-      const bordeCard = esJoya
-        ? 'border-2 border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.22)]'
-        : 'border border-teal-500/50 shadow-[0_0_18px_rgba(20,184,166,0.12)]';
+      const bordeCard = md.esManual
+        ? 'border-2 border-amber-400 shadow-[0_0_24px_rgba(251,191,36,0.22)]'
+        : (esJoya
+            ? 'border-2 border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.22)]'
+            : 'border border-teal-500/50 shadow-[0_0_18px_rgba(20,184,166,0.12)]');
 
       const jtParts = [];
       if (r.jockey) jtParts.push(`J: ${escHtml(r.jockey)}`);
       if (r.trainer) jtParts.push(`T: ${escHtml(r.trainer)}`);
       const jtHtml = jtParts.length > 0 ? `<div class="text-[11px] text-gray-400 truncate mt-0.5">${jtParts.join(' · ')}</div>` : '';
 
+      const clsBtnActivo = 'bg-amber-500/35 text-amber-200 border-2 border-amber-400 ring-1 ring-amber-300 font-black';
+      const clsBtnInactivo = 'bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 font-bold';
+
       const tablaTop3 = (c.top3Contenders || []).map(tc => {
-        const esElegido = tc.cid === r.cid;
+        const esElegido = String(tc.cid) === String(r.cid);
         const btnWin = tc.kWin > 1
-          ? `<button onclick="fijarDatoRacing('${c.eid}', '${tc.cid}', 'WIN', ${tc.kWin})" class="px-1.5 py-0.5 rounded font-bold cursor-pointer transition ${(esElegido && md.mkt === 'WIN') ? 'bg-amber-500/30 text-amber-200 border border-amber-400' : 'bg-gray-800 hover:bg-gray-700 text-gray-200'}">${tc.kWin.toFixed(2)}</button>`
+          ? `<button onclick="seleccionarOpcionTarjetaRacing('${c.eid}', '${tc.cid}', 'WIN')" class="w-full px-1 py-0.5 rounded cursor-pointer transition ${(esElegido && md.mkt === 'WIN') ? clsBtnActivo : clsBtnInactivo}">${tc.kWin.toFixed(2)}</button>`
           : '<span class="text-gray-600 text-center">—</span>';
         const btnT2 = tc.kTop2 > 1
-          ? `<button onclick="fijarDatoRacing('${c.eid}', '${tc.cid}', 'TOP2', ${tc.kTop2})" class="px-1.5 py-0.5 rounded font-bold cursor-pointer transition ${(esElegido && md.mkt === 'TOP2') ? 'bg-cyan-500/30 text-cyan-200 border border-cyan-400' : 'bg-gray-800 hover:bg-gray-700 text-gray-200'}">${tc.kTop2.toFixed(2)}</button>`
+          ? `<button onclick="seleccionarOpcionTarjetaRacing('${c.eid}', '${tc.cid}', 'TOP2')" class="w-full px-1 py-0.5 rounded cursor-pointer transition ${(esElegido && md.mkt === 'TOP2') ? clsBtnActivo : clsBtnInactivo}">${tc.kTop2.toFixed(2)}</button>`
           : '<span class="text-gray-600 text-center">—</span>';
         const btnPl = tc.kPlace > 1
-          ? `<button onclick="fijarDatoRacing('${c.eid}', '${tc.cid}', 'PLACE', ${tc.kPlace})" class="px-1.5 py-0.5 rounded font-bold cursor-pointer transition ${(esElegido && md.mkt === 'PLACE') ? 'bg-emerald-500/30 text-emerald-200 border border-emerald-400' : 'bg-gray-800 hover:bg-gray-700 text-gray-200'}">${tc.kPlace.toFixed(2)}</button>`
+          ? `<button onclick="seleccionarOpcionTarjetaRacing('${c.eid}', '${tc.cid}', 'PLACE')" class="w-full px-1 py-0.5 rounded cursor-pointer transition ${(esElegido && md.mkt === 'PLACE') ? clsBtnActivo : clsBtnInactivo}">${tc.kPlace.toFixed(2)}</button>`
           : '<span class="text-gray-600 text-center">—</span>';
 
         return `
@@ -2151,15 +2223,21 @@
               </div>
             </div>
 
-            <!-- CAJA PRINCIPAL: EL MEJOR DATO RECOMENDADO -->
-            <div class="p-3.5 rounded-xl bg-gradient-to-br from-emerald-950/70 via-gray-900 to-gray-900 border border-emerald-400/60 space-y-2">
+            <!-- CAJA PRINCIPAL: JUGADA ACTIVA (RECOMENDADA O CAMBIADA POR TI) -->
+            <div class="p-3.5 rounded-xl bg-gradient-to-br ${md.esManual ? 'from-amber-950/55 via-gray-900 to-gray-900 border border-amber-400/70' : 'from-emerald-950/70 via-gray-900 to-gray-900 border border-emerald-400/60'} space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] font-black uppercase tracking-wide px-2 py-0.5 rounded bg-emerald-400/20 text-emerald-200 border border-emerald-400/40">
+                <span class="text-[10px] font-black uppercase tracking-wide px-2 py-0.5 rounded ${md.esManual ? 'bg-amber-400/20 text-amber-200 border border-amber-400/50' : 'bg-emerald-400/20 text-emerald-200 border border-emerald-400/40'}">
                   ${md.sello}
                 </span>
-                <span class="text-[11px] font-bold ${md.evPct >= 0 ? 'text-emerald-300' : 'text-gray-300'}">
-                  Justa: ${md.fairK.toFixed(2)}x
-                </span>
+                ${md.esManual ? `
+                  <button onclick="seleccionarOpcionTarjetaRacing('${c.eid}', null, null)" class="text-[10px] font-bold text-cyan-300 hover:underline cursor-pointer">
+                    ↺ Volver a recomendada
+                  </button>
+                ` : `
+                  <span class="text-[11px] font-bold ${md.evPct >= 0 ? 'text-emerald-300' : 'text-gray-300'}">
+                    Justa: ${md.fairK.toFixed(2)}x
+                  </span>
+                `}
               </div>
 
               <div>
@@ -2185,10 +2263,10 @@
               </div>
             </div>
 
-            <!-- MINI TABLA DE LOS TOP 3 FAVORITOS (Toca cualquier cuota para fijarla) -->
+            <!-- MINI TABLA DE LOS TOP 3 FAVORITOS (Toca cualquier cuota para cambiar la jugada activa!) -->
             <div class="space-y-1">
               <div class="grid grid-cols-12 text-[10px] font-bold text-gray-400 px-2">
-                <div class="col-span-6">Top 3 Favoritos (% 1º)</div>
+                <div class="col-span-6">Toca cuota para cambiar:</div>
                 <div class="col-span-2 text-center">Vict.</div>
                 <div class="col-span-2 text-center">Top 2</div>
                 <div class="col-span-2 text-center">Posic.</div>
@@ -2197,7 +2275,7 @@
             </div>
           </div>
 
-          <!-- BOTONES DE ACCIÓN -->
+          <!-- BOTONES DE ACCIÓN (Usan exactamente la casilla que tengas marcada arriba!) -->
           <div class="grid grid-cols-2 gap-2 pt-1">
             <button onclick="fijarDatoRacing('${c.eid}', '${r.cid}', '${md.mkt}', ${md.k})" class="py-2.5 px-3 rounded-xl font-black text-xs flex items-center justify-center gap-1.5 border transition cursor-pointer ${yaFijada ? 'bg-cyan-400 text-gray-950 border-cyan-300' : 'bg-gray-800 hover:bg-cyan-500/20 text-cyan-300 border-cyan-500/50'}">
               <i class="fa-solid fa-thumbtack"></i>
