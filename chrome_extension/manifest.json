@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "BC Strategy v2.3 — eBasket O/U + Racing (Horse · Greyhound · Harness)",
-  "version": "2.3.0",
-  "description": "Selecciona automáticamente Over/Under en eBasket o Victoria/Top 2/Posición en BC Racing, verifica el Betslip verde y escribe el monto.",
+  "name": "BC Strategy v2.4 — eBasket O/U + Racing & Armador de Combos (1-8)",
+  "version": "2.4.0",
+  "description": "Selecciona Over/Under en eBasket o arma Combos automáticos de 1 a 8 carreras en BC Racing directamente en tu Betslip verde.",
   "permissions": ["tabs", "storage"],
   "background": {
     "service_worker": "background.js"
