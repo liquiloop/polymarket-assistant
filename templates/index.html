@@ -318,51 +318,57 @@
         </div>
       </section>
 
-      <!-- ARMADOR AUTOMÁTICO DE COMBO RACING (TÚ ESCRIBES DE 1 A 8 CARRERAS) -->
+      <!-- VENTANA DE GRUPO / ARMADOR DE COMBO RACING -->
       <section id="panel-armador-combo" class="glass-card rounded-2xl p-5 border-2 border-amber-500/50 shadow-[0_0_28px_rgba(245,158,11,0.14)] space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-gray-800 pb-3.5">
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <h3 class="text-sm font-black text-white">
-                🧩 Armador Automático de Combo Racing (1 a 8 Carreras)
+              <h3 class="text-sm font-black text-white" id="titulo-ventana-grupo">
+                🧩 Ventana de Grupo / Combo Racing
               </h3>
-              <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/50">
-                Auto-Llenado Secuencial en BC.GAME
+              <span id="badge-modo-grupo" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/50">
+                Usa «➕ Grupo» en las tarjetas de abajo o escribe Cantidad
               </span>
             </div>
             <p class="text-xs text-gray-400 mt-0.5">
-              Escribe cuántas carreras quieres (ej. <b>1</b> directa, o combo de <b>2</b> hasta <b>8</b>): el bot escoge las más seguras en carreras distintas y las mete todas seguidas en tu cupón <b>Combo</b>.
+              Toca <b>«➕ Pasar a Grupo»</b> en cualquiera de las tarjetas de abajo para ir subiéndolas aquí con sus buenas cuotas, o escribe la cantidad para auto-armarlo.
             </p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2.5 text-xs">
-            <div class="flex items-center gap-1.5 bg-gray-900 border-2 border-amber-400/70 px-3 py-1.5 rounded-xl">
-              <span class="text-amber-200 font-black">Cantidad (1–8):</span>
-              <input type="number" id="input-combo-cant" value="3" min="1" max="8" step="1" oninput="cambiarCantidadCombo(this.value)" class="w-12 bg-gray-800 border border-gray-700 rounded px-1.5 py-0.5 text-white font-black text-center focus:outline-none" />
-              <div class="hidden sm:flex items-center gap-1 ml-1">
-                <button onclick="cambiarCantidadCombo(2)" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-amber-500/30 text-gray-300 font-bold cursor-pointer">2</button>
-                <button onclick="cambiarCantidadCombo(3)" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-amber-500/30 text-gray-300 font-bold cursor-pointer">3</button>
-                <button onclick="cambiarCantidadCombo(4)" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-amber-500/30 text-gray-300 font-bold cursor-pointer">4</button>
-                <button onclick="cambiarCantidadCombo(6)" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-amber-500/30 text-gray-300 font-bold cursor-pointer">6</button>
-                <button onclick="cambiarCantidadCombo(8)" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-amber-500/30 text-gray-300 font-bold cursor-pointer">8</button>
-              </div>
-            </div>
-
-            <select id="select-combo-modo" onchange="armarComboAutomatico(true)" class="bg-gray-900 border border-gray-700 rounded-xl px-2.5 py-2 text-emerald-300 font-bold focus:outline-none">
-              <option value="SAFE" selected>🛡️ Ultra Seguro (Top 3 / Top 2 más altos)</option>
-              <option value="VALUE">💎 Valor + Cuota (≥ Cuota Mín)</option>
-            </select>
-
-            <select id="select-combo-sport" onchange="armarComboAutomatico(true)" class="bg-gray-900 border border-gray-700 rounded-xl px-2.5 py-2 text-gray-200 font-bold focus:outline-none">
-              <option value="ALL" selected>🏇 Caballos + Galgos + Harness</option>
-              <option value="55">🐎 Solo Horse racing</option>
-              <option value="58">🐕 Solo Greyhound</option>
-              <option value="202">🛞 Solo Harness</option>
-            </select>
-
-            <button onclick="rotarVarianteCombo()" class="px-3 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-amber-300 border border-gray-700 font-bold transition cursor-pointer" title="Probar otro grupo de carreras disponibles">
-              <i class="fa-solid fa-shuffle"></i> Rotar
+            <button onclick="vaciarGrupoManual()" id="btn-vaciar-grupo" class="hidden px-3 py-2 rounded-xl bg-red-950/70 hover:bg-red-800 text-red-200 border border-red-500/60 font-black transition cursor-pointer">
+              <i class="fa-solid fa-trash-can"></i> Vaciar mi Grupo
             </button>
+
+            <div id="controles-auto-combo" class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1.5 bg-gray-900 border-2 border-amber-400/70 px-3 py-1.5 rounded-xl">
+                <span class="text-amber-200 font-black">Auto (1–8):</span>
+                <input type="number" id="input-combo-cant" value="3" min="1" max="8" step="1" oninput="cambiarCantidadCombo(this.value)" class="w-12 bg-gray-800 border border-gray-700 rounded px-1.5 py-0.5 text-white font-black text-center focus:outline-none" />
+                <div class="hidden sm:flex items-center gap-1 ml-1">
+                  <button onclick="cambiarCantidadCombo(2)" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-amber-500/30 text-gray-300 font-bold cursor-pointer">2</button>
+                  <button onclick="cambiarCantidadCombo(3)" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-amber-500/30 text-gray-300 font-bold cursor-pointer">3</button>
+                  <button onclick="cambiarCantidadCombo(4)" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-amber-500/30 text-gray-300 font-bold cursor-pointer">4</button>
+                  <button onclick="cambiarCantidadCombo(6)" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-amber-500/30 text-gray-300 font-bold cursor-pointer">6</button>
+                  <button onclick="cambiarCantidadCombo(8)" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-amber-500/30 text-gray-300 font-bold cursor-pointer">8</button>
+                </div>
+              </div>
+
+              <select id="select-combo-modo" onchange="armarComboAutomatico(true)" class="bg-gray-900 border border-gray-700 rounded-xl px-2.5 py-2 text-emerald-300 font-bold focus:outline-none">
+                <option value="VALUE" selected>💎 Mismas de Abajo (≥ Cuota Mín)</option>
+                <option value="SAFE">🛡️ Cuotas Bajas Seguras (1.06x+)</option>
+              </select>
+
+              <select id="select-combo-sport" onchange="armarComboAutomatico(true)" class="bg-gray-900 border border-gray-700 rounded-xl px-2.5 py-2 text-gray-200 font-bold focus:outline-none">
+                <option value="ALL" selected>🏇 Caballos + Galgos + Harness</option>
+                <option value="55">🐎 Solo Horse racing</option>
+                <option value="58">🐕 Solo Greyhound</option>
+                <option value="202">🛞 Solo Harness</option>
+              </select>
+
+              <button onclick="rotarVarianteCombo()" class="px-3 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-amber-300 border border-gray-700 font-bold transition cursor-pointer" title="Probar otro grupo de carreras disponibles">
+                <i class="fa-solid fa-shuffle"></i> Rotar
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1825,12 +1831,88 @@
     }
 
     // =========================================================================
-    // ARMADOR AUTOMÁTICO DE COMBO RACING (DE 1 A 8 CARRERAS)
+    // VENTANA DE GRUPO MANUAL (DESDE LAS TARJETAS DE ABAJO) + AUTO-COMBO (1-8)
     // =========================================================================
-    let comboPatasActuales = [];    // Array de patas activas en el armador
+    let grupoManualPatas = [];      // Patas pasadas manualmente con «➕ Pasar a Grupo» desde las tarjetas de abajo
+    let comboPatasActuales = [];    // Array de patas activas mostradas en la ventana de Grupo
     let comboOverridesMkt = {};     // { [eid]: 'WIN' | 'TOP2' | 'PLACE' }
     let comboExcluidasSet = new Set();
     let comboRotacionIdx = 0;
+
+    function togglePasarAGrupoDesdeTarjeta(eid, cid, mkt) {
+      const c = carrerasEvaluadas.find(x => String(x.eid) === String(eid)) || carrerasCrudasMap[eid];
+      if (!c) return;
+
+      // Buscar los datos Harville exactos de ese corredor
+      let runnerObj = (c.top3Contenders || []).find(x => String(x.cid) === String(cid));
+      if (!runnerObj) {
+        const probs = desvigarPowerMethod(c.winMap);
+        const { top2, top3 } = calcularHarvilleExacto(probs);
+        const comp = (c.compsById || {})[String(cid)] || {};
+        runnerObj = {
+          cid: String(cid),
+          num: comp.num || '?',
+          name: comp.name || 'Corredor',
+          p1: probs[String(cid)] || 0.25,
+          p2: top2[String(cid)] || 0.45,
+          p3: top3[String(cid)] || 0.60,
+          kWin: (c.winMap || {})[String(cid)] || 0,
+          kTop2: (c.top2Map || {})[String(cid)] || 0,
+          kPlace: (c.placeMap || {})[String(cid)] || 0
+        };
+      }
+
+      const idxExist = grupoManualPatas.findIndex(p => String(p.eid) === String(eid));
+      if (idxExist >= 0) {
+        const ex = grupoManualPatas[idxExist];
+        const mktActualEx = comboOverridesMkt[String(eid)] || ex.defaultMkt;
+        // Si ya estaba exactamente el mismo caballo y mercado, lo quita del grupo; si cambió caballo o mercado, lo actualiza!
+        if (String(ex.runner.cid) === String(cid) && mktActualEx === mkt) {
+          grupoManualPatas.splice(idxExist, 1);
+          delete comboOverridesMkt[String(eid)];
+        } else {
+          grupoManualPatas[idxExist].runner = runnerObj;
+          grupoManualPatas[idxExist].defaultMkt = mkt;
+          comboOverridesMkt[String(eid)] = mkt;
+        }
+      } else {
+        if (grupoManualPatas.length >= 8) {
+          alert('Ya tienes el máximo recomendado de 8 carreras en tu Grupo. Quita alguna si deseas meter esta.');
+          return;
+        }
+        comboOverridesMkt[String(eid)] = mkt;
+        grupoManualPatas.push({
+          eid: String(c.eid),
+          sp: c.sp,
+          pais: c.pais,
+          pista: c.pista,
+          numCarrera: c.numCarrera,
+          scheduled: c.scheduled,
+          urlBc: c.urlBc,
+          urlPath: c.urlBc.replace('https://playbc.fun', ''),
+          runner: runnerObj,
+          defaultMkt: mkt,
+          esDeGrupoManual: true
+        });
+      }
+
+      armarComboAutomatico(false);
+      renderizarTableroRacing();
+    }
+
+    function quitarDeGrupoManual(eid) {
+      grupoManualPatas = grupoManualPatas.filter(p => String(p.eid) !== String(eid));
+      delete comboOverridesMkt[String(eid)];
+      armarComboAutomatico(false);
+      renderizarTableroRacing();
+    }
+
+    function vaciarGrupoManual() {
+      grupoManualPatas = [];
+      comboOverridesMkt = {};
+      armarComboAutomatico(false);
+      renderizarTableroRacing();
+    }
 
     function cambiarCantidadCombo(val) {
       let n = parseInt(val, 10);
@@ -1838,17 +1920,26 @@
       n = Math.max(1, Math.min(8, n));
       const inp = document.getElementById('input-combo-cant');
       if (inp && String(inp.value) !== String(n)) inp.value = n;
+      // Si el usuario escribe una cantidad en Auto, pasamos a modo Auto
+      grupoManualPatas = [];
       comboExcluidasSet.clear();
       armarComboAutomatico(false);
+      renderizarTableroRacing();
     }
 
     function rotarVarianteCombo() {
+      grupoManualPatas = [];
       comboRotacionIdx += 1;
       comboExcluidasSet.clear();
       armarComboAutomatico(false);
+      renderizarTableroRacing();
     }
 
     function reemplazarPataCombo(eidQuitar) {
+      if (grupoManualPatas.length > 0) {
+        quitarDeGrupoManual(eidQuitar);
+        return;
+      }
       comboExcluidasSet.add(String(eidQuitar));
       armarComboAutomatico(false);
     }
@@ -1856,9 +1947,29 @@
     function cambiarMercadoPataCombo(eid, nuevoMkt) {
       comboOverridesMkt[String(eid)] = nuevoMkt;
       renderizarPanelCombo();
+      renderizarTableroRacing();
     }
 
     function construirCandidataComboParaCarrera(c, modoCombo, minKTabla) {
+      // Si el modo es VALUE ("Mismas de Abajo >= Cuota Mín"), usar EXACTAMENTE la misma evaluación de las tarjetas de abajo!
+      if (modoCombo !== 'SAFE') {
+        const evCard = evaluarCarreraHarville(c, minKTabla);
+        if (!evCard || !evCard.mejorDato) return null;
+        return {
+          eid: c.eid,
+          sp: c.sp,
+          pais: c.pais,
+          pista: c.pista,
+          numCarrera: c.numCarrera,
+          scheduled: c.scheduled,
+          urlBc: c.urlBc,
+          urlPath: c.urlBc.replace('https://playbc.fun', ''),
+          runner: evCard.mejorDato.runner,
+          defaultMkt: evCard.mejorDato.mkt,
+          scoreCombo: evCard.mejorDato.score
+        };
+      }
+
       const probs = desvigarPowerMethod(c.winMap);
       const { top2, top3 } = calcularHarvilleExacto(probs);
 
@@ -1884,34 +1995,17 @@
       let mejor = null;
       for (const r of ranking.slice(0, 2)) {
         const opciones = [];
-        if (modoCombo === 'SAFE') {
-          // Modo Ultra Seguro para Combos: prioriza el mayor % real de podio (Posición Top 3 o Top 2 desde cuota >= 1.06x)
-          if (r.kPlace >= 1.06 && r.kPlace <= 2.25 && r.p3 >= 0.64) {
-            opciones.push({ mkt: 'PLACE', k: r.kPlace, prob: r.p3, score: r.p3 * 130 + (r.p3 * r.kPlace - 1) * 25 + 10 });
-          }
-          if (r.kTop2 >= 1.08 && r.kTop2 <= 2.30 && r.p2 >= 0.60) {
-            opciones.push({ mkt: 'TOP2', k: r.kTop2, prob: r.p2, score: r.p2 * 125 + (r.p2 * r.kTop2 - 1) * 25 + 6 });
-          }
-          if (r.cid === ranking[0].cid && r.kWin >= 1.12 && r.kWin <= 2.15 && r.p1 >= 0.50) {
-            opciones.push({ mkt: 'WIN', k: r.kWin, prob: r.p1, score: r.p1 * 115 + (r.p1 * r.kWin - 1) * 20 });
-          }
-        } else {
-          // Modo Valor + Cuota (>= Cuota Mínima elegida arriba)
-          if (r.kPlace >= minKTabla && r.kPlace <= 2.65 && r.p3 >= 0.56) {
-            opciones.push({ mkt: 'PLACE', k: r.kPlace, prob: r.p3, score: r.p3 * 100 + (r.p3 * r.kPlace - 1) * 180 + 8 });
-          }
-          if (r.kTop2 >= minKTabla && r.kTop2 <= 2.65 && r.p2 >= 0.55) {
-            opciones.push({ mkt: 'TOP2', k: r.kTop2, prob: r.p2, score: r.p2 * 100 + (r.p2 * r.kTop2 - 1) * 180 + 5 });
-          }
-          if (r.cid === ranking[0].cid && r.kWin >= minKTabla && r.kWin <= 2.40 && r.p1 >= 0.45) {
-            opciones.push({ mkt: 'WIN', k: r.kWin, prob: r.p1, score: r.p1 * 100 + (r.p1 * r.kWin - 1) * 150 });
-          }
+        if (r.kPlace >= 1.06 && r.kPlace <= 2.25 && r.p3 >= 0.64) {
+          opciones.push({ mkt: 'PLACE', k: r.kPlace, prob: r.p3, score: r.p3 * 130 + (r.p3 * r.kPlace - 1) * 25 + 10 });
         }
-
+        if (r.kTop2 >= 1.08 && r.kTop2 <= 2.30 && r.p2 >= 0.60) {
+          opciones.push({ mkt: 'TOP2', k: r.kTop2, prob: r.p2, score: r.p2 * 125 + (r.p2 * r.kTop2 - 1) * 25 + 6 });
+        }
+        if (r.cid === ranking[0].cid && r.kWin >= 1.12 && r.kWin <= 2.15 && r.p1 >= 0.50) {
+          opciones.push({ mkt: 'WIN', k: r.kWin, prob: r.p1, score: r.p1 * 115 + (r.p1 * r.kWin - 1) * 20 });
+        }
         for (const op of opciones) {
-          if (!mejor || op.score > mejor.score) {
-            mejor = { ...op, runner: r };
-          }
+          if (!mejor || op.score > mejor.score) mejor = { ...op, runner: r };
         }
       }
 
@@ -1937,21 +2031,54 @@
         comboRotacionIdx = 0;
         comboExcluidasSet.clear();
       }
+
+      const ahoraSec = Date.now() / 1000;
+      const btnVaciar = document.getElementById('btn-vaciar-grupo');
+      const ctrlAuto = document.getElementById('controles-auto-combo');
+      const titGrupo = document.getElementById('titulo-ventana-grupo');
+      const badgeGrupo = document.getElementById('badge-modo-grupo');
+
+      // PRIORIDAD 1: Si el usuario subió tarjetas manualmente con «➕ Grupo», mostrar SU GRUPO EXACTO!
+      if (grupoManualPatas.length > 0) {
+        // Refrescar cuotas vivas y filtrar carreras que ya hayan salido
+        grupoManualPatas = grupoManualPatas.filter(p => p.scheduled > ahoraSec + 10);
+        for (const p of grupoManualPatas) {
+          const vivo = carrerasCrudasMap[p.eid];
+          if (vivo) {
+            const cid = String(p.runner.cid);
+            if (vivo.winMap[cid]) p.runner.kWin = vivo.winMap[cid];
+            if (vivo.top2Map[cid]) p.runner.kTop2 = vivo.top2Map[cid];
+            if (vivo.placeMap[cid]) p.runner.kPlace = vivo.placeMap[cid];
+          }
+        }
+        if (grupoManualPatas.length > 0) {
+          comboPatasActuales = [...grupoManualPatas].sort((a, b) => a.scheduled - b.scheduled);
+          if (btnVaciar) btnVaciar.classList.remove('hidden');
+          if (ctrlAuto) ctrlAuto.classList.add('opacity-60');
+          if (titGrupo) titGrupo.innerText = `🧩 Tu Grupo Armado Manualmente (${comboPatasActuales.length} ${comboPatasActuales.length === 1 ? 'Carrera' : 'Carreras'})`;
+          if (badgeGrupo) badgeGrupo.innerText = 'Seleccionadas por ti desde abajo · Sigue sumando con «➕ Grupo»';
+          renderizarPanelCombo(comboPatasActuales.length, comboPatasActuales.length);
+          return;
+        }
+      }
+
+      if (btnVaciar) btnVaciar.classList.add('hidden');
+      if (ctrlAuto) ctrlAuto.classList.remove('opacity-60');
+      if (titGrupo) titGrupo.innerText = '🧩 Ventana de Grupo / Combo Racing';
+      if (badgeGrupo) badgeGrupo.innerText = 'Modo Auto activo · O toca «➕ Grupo» abajo para armar el tuyo';
+
       const cantDeseada = Math.max(1, Math.min(8, parseInt((document.getElementById('input-combo-cant') || {}).value || '3', 10) || 3));
-      const modoCombo = (document.getElementById('select-combo-modo') || {}).value || 'SAFE';
+      const modoCombo = (document.getElementById('select-combo-modo') || {}).value || 'VALUE';
       const sportCombo = (document.getElementById('select-combo-sport') || {}).value || 'ALL';
       const winMin = Math.max(180, parseInt((document.getElementById('select-racing-window') || {}).value || '180', 10));
       const minKTabla = parseFloat((document.getElementById('select-racing-mink') || {}).value || '1.30') || 1.30;
-
-      const ahoraSec = Date.now() / 1000;
       const maxSched = ahoraSec + winMin * 60;
 
-      // Filtrar carreras con al menos +140 seg antes de salir para que dé tiempo sobrado de meter todas las patas
       const pool = [];
       for (const c of carrerasCrudasList) {
         if (sportCombo !== 'ALL' && c.sp !== sportCombo) continue;
         if (comboExcluidasSet.has(String(c.eid))) continue;
-        if (c.scheduled <= ahoraSec + 140 || c.scheduled > maxSched) continue;
+        if (c.scheduled <= ahoraSec + 120 || c.scheduled > maxSched) continue;
         const cand = construirCandidataComboParaCarrera(c, modoCombo, minKTabla);
         if (cand) pool.push(cand);
       }
@@ -1968,7 +2095,6 @@
         for (let i = 0; i < cantDeseada; i++) {
           seleccion.push(pool[(start + i) % pool.length]);
         }
-        // Ordenar cronológicamente para ir viendo cómo se resuelven en orden
         seleccion.sort((a, b) => a.scheduled - b.scheduled);
         comboPatasActuales = seleccion;
       }
@@ -2051,8 +2177,8 @@
               ${btnW}
               ${btnT2}
               ${btnPl}
-              <button onclick="reemplazarPataCombo('${pata.eid}')" class="ml-1 px-2 py-1 rounded bg-gray-800 hover:bg-red-900/40 text-gray-400 hover:text-amber-200 border border-gray-700 cursor-pointer" title="Cambiar esta carrera por otra disponible">
-                <i class="fa-solid fa-rotate"></i>
+              <button onclick="reemplazarPataCombo('${pata.eid}')" class="ml-1 px-2 py-1 rounded bg-gray-800 hover:bg-red-900/50 text-gray-300 hover:text-red-200 border border-gray-700 cursor-pointer" title="${grupoManualPatas.length > 0 ? 'Quitar esta carrera de tu Grupo' : 'Cambiar esta carrera por otra disponible'}">
+                <i class="fa-solid ${grupoManualPatas.length > 0 ? 'fa-xmark' : 'fa-rotate'}"></i>
               </button>
             </div>
           </div>
@@ -2062,13 +2188,16 @@
       const nEfectivas = comboPatasActuales.length;
       const cobroTotal = (stake * cuotaTotal).toFixed(2);
       const gananciaLimpia = (stake * (cuotaTotal - 1.0)).toFixed(2);
-      const avisoMenos = nEfectivas < cantDeseada
-        ? `<div class="text-[11px] text-amber-300">⚠️ Pediste ${cantDeseada}, pero ahorita solo hay <b>${nEfectivas}</b> carreras abiertas que cumplen la seguridad en esta ventana de tiempo.</div>`
+      const esModoManual = grupoManualPatas.length > 0;
+      const avisoMenos = (!esModoManual && nEfectivas < cantDeseada)
+        ? `<div class="text-[11px] text-amber-300">⚠️ Pediste ${cantDeseada}, pero ahorita solo hay <b>${nEfectivas}</b> carreras abiertas con esta cuota mínima en esta ventana.</div>`
         : '';
 
       const textoBotonBC = nEfectivas === 1
         ? `⚡ Jugar esta #1 Directa en BC ($${stake.toFixed(2)})`
-        : `🚀 Enviar Combo de ${nEfectivas} Carreras a BC ($${stake.toFixed(2)})`;
+        : (esModoManual
+            ? `🚀 Apostar Mi Grupo (${nEfectivas}) en BC ($${stake.toFixed(2)})`
+            : `🚀 Enviar Grupo de ${nEfectivas} Carreras a BC ($${stake.toFixed(2)})`);
 
       box.innerHTML = `
         ${avisoMenos}
@@ -2077,7 +2206,7 @@
         <div class="p-3.5 rounded-xl bg-gradient-to-r from-amber-950/50 via-gray-900 to-emerald-950/50 border border-amber-400/50 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-4 text-xs">
             <div>
-              <span class="block text-[10px] text-gray-400 uppercase font-bold">${nEfectivas === 1 ? 'Jugada Única' : `Combo (${nEfectivas} Patas)`}</span>
+              <span class="block text-[10px] text-gray-400 uppercase font-bold">${nEfectivas === 1 ? 'Jugada Única' : `Grupo / Combo (${nEfectivas})`}</span>
               <span class="text-lg font-black text-amber-300 font-mono">${cuotaTotal.toFixed(2)}x</span>
             </div>
             <div class="h-7 w-px bg-gray-800 hidden sm:block"></div>
@@ -2095,7 +2224,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <button onclick="fijarComboActualRacing(false)" class="px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 font-black text-xs flex items-center gap-1.5 transition cursor-pointer">
               <i class="fa-solid fa-thumbtack"></i>
-              <span>Fijar ${nEfectivas === 1 ? 'Dato' : `Combo (${nEfectivas})`}</span>
+              <span>Fijar ${nEfectivas === 1 ? 'Dato' : `Grupo (${nEfectivas})`}</span>
             </button>
 
             <button onclick="jugarComboActualEnBC()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-emerald-400 to-teal-400 hover:from-amber-300 hover:to-teal-300 text-gray-950 font-black text-xs flex items-center gap-2 shadow-lg transition cursor-pointer">
@@ -2889,17 +3018,41 @@
           </div>
 
           <!-- BOTONES DE ACCIÓN (Usan exactamente la casilla que tengas marcada arriba!) -->
-          <div class="grid grid-cols-2 gap-2 pt-1">
-            <button onclick="fijarDatoRacing('${c.eid}', '${r.cid}', '${md.mkt}', ${md.k})" class="py-2.5 px-3 rounded-xl font-black text-xs flex items-center justify-center gap-1.5 border transition cursor-pointer ${yaFijada ? 'bg-cyan-400 text-gray-950 border-cyan-300' : 'bg-gray-800 hover:bg-cyan-500/20 text-cyan-300 border-cyan-500/50'}">
-              <i class="fa-solid fa-thumbtack"></i>
-              <span>${yaFijada ? 'Fijada ✓' : 'Fijar Dato'}</span>
-            </button>
+          ${(() => {
+            const enGrupoObj = grupoManualPatas.find(g => String(g.eid) === String(c.eid));
+            const mktEnGrupo = enGrupoObj ? (comboOverridesMkt[String(c.eid)] || enGrupoObj.defaultMkt) : null;
+            const exactaEnGrupo = Boolean(enGrupoObj && String(enGrupoObj.runner.cid) === String(r.cid) && mktEnGrupo === md.mkt);
+            const otraEnGrupo = Boolean(enGrupoObj && !exactaEnGrupo);
+            const clsGrupo = exactaEnGrupo
+              ? 'bg-amber-400 text-gray-950 border-amber-300 shadow-[0_0_15px_rgba(251,191,36,0.35)]'
+              : (otraEnGrupo
+                  ? 'bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border-amber-400'
+                  : 'bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border-amber-400/60');
+            const txtGrupo = exactaEnGrupo
+              ? `🧩 En Grupo ✓ (Quitar)`
+              : (otraEnGrupo
+                  ? `🔄 Actualizar en Grupo (${md.k.toFixed(2)}x)`
+                  : `➕ Pasar a Grupo (${md.k.toFixed(2)}x)`);
 
-            <button onclick="jugarYFijarRacingBC('${c.eid}', '${r.cid}', '${md.mkt}', ${md.k})" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-gray-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-lg transition cursor-pointer">
-              <i class="fa-solid fa-bolt"></i>
-              <span>Jugar en BC ($${stake.toFixed(2)})</span>
-            </button>
-          </div>
+            return `
+              <div class="space-y-2 pt-1">
+                <button onclick="togglePasarAGrupoDesdeTarjeta('${c.eid}', '${r.cid}', '${md.mkt}')" class="w-full py-2 px-3 rounded-xl font-black text-xs flex items-center justify-center gap-1.5 border transition cursor-pointer ${clsGrupo}">
+                  <span>${txtGrupo}</span>
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="fijarDatoRacing('${c.eid}', '${r.cid}', '${md.mkt}', ${md.k})" class="py-2.5 px-3 rounded-xl font-black text-xs flex items-center justify-center gap-1.5 border transition cursor-pointer ${yaFijada ? 'bg-cyan-400 text-gray-950 border-cyan-300' : 'bg-gray-800 hover:bg-cyan-500/20 text-cyan-300 border-cyan-500/50'}">
+                    <i class="fa-solid fa-thumbtack"></i>
+                    <span>${yaFijada ? 'Fijada ✓' : 'Fijar Dato'}</span>
+                  </button>
+
+                  <button onclick="jugarYFijarRacingBC('${c.eid}', '${r.cid}', '${md.mkt}', ${md.k})" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-gray-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-lg transition cursor-pointer">
+                    <i class="fa-solid fa-bolt"></i>
+                    <span>Jugar Solo ($${stake.toFixed(2)})</span>
+                  </button>
+                </div>
+              </div>
+            `;
+          })()}
         </div>
       `;
     }
