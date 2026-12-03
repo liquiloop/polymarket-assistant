@@ -318,6 +318,59 @@
         </div>
       </section>
 
+      <!-- ARMADOR AUTOMÁTICO DE COMBO RACING (TÚ ESCRIBES DE 1 A 8 CARRERAS) -->
+      <section id="panel-armador-combo" class="glass-card rounded-2xl p-5 border-2 border-amber-500/50 shadow-[0_0_28px_rgba(245,158,11,0.14)] space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-gray-800 pb-3.5">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-sm font-black text-white">
+                🧩 Armador Automático de Combo Racing (1 a 8 Carreras)
+              </h3>
+              <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/50">
+                Auto-Llenado Secuencial en BC.GAME
+              </span>
+            </div>
+            <p class="text-xs text-gray-400 mt-0.5">
+              Escribe cuántas carreras quieres (ej. <b>1</b> directa, o combo de <b>2</b> hasta <b>8</b>): el bot escoge las más seguras en carreras distintas y las mete todas seguidas en tu cupón <b>Combo</b>.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 text-xs">
+            <div class="flex items-center gap-1.5 bg-gray-900 border-2 border-amber-400/70 px-3 py-1.5 rounded-xl">
+              <span class="text-amber-200 font-black">Cantidad (1–8):</span>
+              <input type="number" id="input-combo-cant" value="3" min="1" max="8" step="1" oninput="cambiarCantidadCombo(this.value)" class="w-12 bg-gray-800 border border-gray-700 rounded px-1.5 py-0.5 text-white font-black text-center focus:outline-none" />
+              <div class="hidden sm:flex items-center gap-1 ml-1">
+                <button onclick="cambiarCantidadCombo(2)" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-amber-500/30 text-gray-300 font-bold cursor-pointer">2</button>
+                <button onclick="cambiarCantidadCombo(3)" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-amber-500/30 text-gray-300 font-bold cursor-pointer">3</button>
+                <button onclick="cambiarCantidadCombo(4)" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-amber-500/30 text-gray-300 font-bold cursor-pointer">4</button>
+                <button onclick="cambiarCantidadCombo(6)" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-amber-500/30 text-gray-300 font-bold cursor-pointer">6</button>
+                <button onclick="cambiarCantidadCombo(8)" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-amber-500/30 text-gray-300 font-bold cursor-pointer">8</button>
+              </div>
+            </div>
+
+            <select id="select-combo-modo" onchange="armarComboAutomatico(true)" class="bg-gray-900 border border-gray-700 rounded-xl px-2.5 py-2 text-emerald-300 font-bold focus:outline-none">
+              <option value="SAFE" selected>🛡️ Ultra Seguro (Top 3 / Top 2 más altos)</option>
+              <option value="VALUE">💎 Valor + Cuota (≥ Cuota Mín)</option>
+            </select>
+
+            <select id="select-combo-sport" onchange="armarComboAutomatico(true)" class="bg-gray-900 border border-gray-700 rounded-xl px-2.5 py-2 text-gray-200 font-bold focus:outline-none">
+              <option value="ALL" selected>🏇 Caballos + Galgos + Harness</option>
+              <option value="55">🐎 Solo Horse racing</option>
+              <option value="58">🐕 Solo Greyhound</option>
+              <option value="202">🛞 Solo Harness</option>
+            </select>
+
+            <button onclick="rotarVarianteCombo()" class="px-3 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-amber-300 border border-gray-700 font-bold transition cursor-pointer" title="Probar otro grupo de carreras disponibles">
+              <i class="fa-solid fa-shuffle"></i> Rotar
+            </button>
+          </div>
+        </div>
+
+        <div id="contenido-armador-combo" class="space-y-3">
+          <div class="text-xs text-gray-400 py-3 text-center">Cargando las mejores carreras disponibles para armar tu selección...</div>
+        </div>
+      </section>
+
       <!-- LOADING RACING -->
       <div id="spinner-racing" class="hidden py-16 text-center text-gray-400">
         <i class="fa-solid fa-horse-head fa-bounce text-4xl text-emerald-400 mb-3"></i>
@@ -408,6 +461,7 @@
       const val = Math.max(parseFloat(inpR.value) || 1, 0.5);
       document.getElementById('input-stake').value = val;
       guardarConfig();
+      renderizarPanelCombo();
       renderizarTableroRacing();
     }
 
@@ -1762,10 +1816,424 @@
       setTxt('nav-cnt-racing-58', c58);
       setTxt('nav-cnt-racing-202', c202);
 
+      armarComboAutomatico(false);
+
       if (entornoActivo === 'racing') {
         setTxt('status-radar', `${carrerasCrudasList.length} carreras abiertas · ${cAll} con Mejor Dato ahora`);
         renderizarTableroRacing();
       }
+    }
+
+    // =========================================================================
+    // ARMADOR AUTOMÁTICO DE COMBO RACING (DE 1 A 8 CARRERAS)
+    // =========================================================================
+    let comboPatasActuales = [];    // Array de patas activas en el armador
+    let comboOverridesMkt = {};     // { [eid]: 'WIN' | 'TOP2' | 'PLACE' }
+    let comboExcluidasSet = new Set();
+    let comboRotacionIdx = 0;
+
+    function cambiarCantidadCombo(val) {
+      let n = parseInt(val, 10);
+      if (isNaN(n)) return;
+      n = Math.max(1, Math.min(8, n));
+      const inp = document.getElementById('input-combo-cant');
+      if (inp && String(inp.value) !== String(n)) inp.value = n;
+      comboExcluidasSet.clear();
+      armarComboAutomatico(false);
+    }
+
+    function rotarVarianteCombo() {
+      comboRotacionIdx += 1;
+      comboExcluidasSet.clear();
+      armarComboAutomatico(false);
+    }
+
+    function reemplazarPataCombo(eidQuitar) {
+      comboExcluidasSet.add(String(eidQuitar));
+      armarComboAutomatico(false);
+    }
+
+    function cambiarMercadoPataCombo(eid, nuevoMkt) {
+      comboOverridesMkt[String(eid)] = nuevoMkt;
+      renderizarPanelCombo();
+    }
+
+    function construirCandidataComboParaCarrera(c, modoCombo, minKTabla) {
+      const probs = desvigarPowerMethod(c.winMap);
+      const { top2, top3 } = calcularHarvilleExacto(probs);
+
+      const ranking = Object.entries(probs)
+        .map(([cid, p1]) => {
+          const comp = c.compsById[cid] || {};
+          return {
+            cid,
+            num: comp.num || '?',
+            name: comp.name || 'Corredor',
+            p1,
+            p2: top2[cid] || p1,
+            p3: top3[cid] || top2[cid] || p1,
+            kWin: c.winMap[cid] || 0,
+            kTop2: c.top2Map[cid] || 0,
+            kPlace: c.placeMap[cid] || 0
+          };
+        })
+        .sort((a, b) => b.p1 - a.p1);
+
+      if (ranking.length < 4) return null;
+
+      let mejor = null;
+      for (const r of ranking.slice(0, 2)) {
+        const opciones = [];
+        if (modoCombo === 'SAFE') {
+          // Modo Ultra Seguro para Combos: prioriza el mayor % real de podio (Posición Top 3 o Top 2 desde cuota >= 1.06x)
+          if (r.kPlace >= 1.06 && r.kPlace <= 2.25 && r.p3 >= 0.64) {
+            opciones.push({ mkt: 'PLACE', k: r.kPlace, prob: r.p3, score: r.p3 * 130 + (r.p3 * r.kPlace - 1) * 25 + 10 });
+          }
+          if (r.kTop2 >= 1.08 && r.kTop2 <= 2.30 && r.p2 >= 0.60) {
+            opciones.push({ mkt: 'TOP2', k: r.kTop2, prob: r.p2, score: r.p2 * 125 + (r.p2 * r.kTop2 - 1) * 25 + 6 });
+          }
+          if (r.cid === ranking[0].cid && r.kWin >= 1.12 && r.kWin <= 2.15 && r.p1 >= 0.50) {
+            opciones.push({ mkt: 'WIN', k: r.kWin, prob: r.p1, score: r.p1 * 115 + (r.p1 * r.kWin - 1) * 20 });
+          }
+        } else {
+          // Modo Valor + Cuota (>= Cuota Mínima elegida arriba)
+          if (r.kPlace >= minKTabla && r.kPlace <= 2.65 && r.p3 >= 0.56) {
+            opciones.push({ mkt: 'PLACE', k: r.kPlace, prob: r.p3, score: r.p3 * 100 + (r.p3 * r.kPlace - 1) * 180 + 8 });
+          }
+          if (r.kTop2 >= minKTabla && r.kTop2 <= 2.65 && r.p2 >= 0.55) {
+            opciones.push({ mkt: 'TOP2', k: r.kTop2, prob: r.p2, score: r.p2 * 100 + (r.p2 * r.kTop2 - 1) * 180 + 5 });
+          }
+          if (r.cid === ranking[0].cid && r.kWin >= minKTabla && r.kWin <= 2.40 && r.p1 >= 0.45) {
+            opciones.push({ mkt: 'WIN', k: r.kWin, prob: r.p1, score: r.p1 * 100 + (r.p1 * r.kWin - 1) * 150 });
+          }
+        }
+
+        for (const op of opciones) {
+          if (!mejor || op.score > mejor.score) {
+            mejor = { ...op, runner: r };
+          }
+        }
+      }
+
+      if (!mejor) return null;
+
+      return {
+        eid: c.eid,
+        sp: c.sp,
+        pais: c.pais,
+        pista: c.pista,
+        numCarrera: c.numCarrera,
+        scheduled: c.scheduled,
+        urlBc: c.urlBc,
+        urlPath: c.urlBc.replace('https://playbc.fun', ''),
+        runner: mejor.runner,
+        defaultMkt: mejor.mkt,
+        scoreCombo: mejor.score
+      };
+    }
+
+    function armarComboAutomatico(resetRotacion = false) {
+      if (resetRotacion) {
+        comboRotacionIdx = 0;
+        comboExcluidasSet.clear();
+      }
+      const cantDeseada = Math.max(1, Math.min(8, parseInt((document.getElementById('input-combo-cant') || {}).value || '3', 10) || 3));
+      const modoCombo = (document.getElementById('select-combo-modo') || {}).value || 'SAFE';
+      const sportCombo = (document.getElementById('select-combo-sport') || {}).value || 'ALL';
+      const winMin = Math.max(180, parseInt((document.getElementById('select-racing-window') || {}).value || '180', 10));
+      const minKTabla = parseFloat((document.getElementById('select-racing-mink') || {}).value || '1.30') || 1.30;
+
+      const ahoraSec = Date.now() / 1000;
+      const maxSched = ahoraSec + winMin * 60;
+
+      // Filtrar carreras con al menos +140 seg antes de salir para que dé tiempo sobrado de meter todas las patas
+      const pool = [];
+      for (const c of carrerasCrudasList) {
+        if (sportCombo !== 'ALL' && c.sp !== sportCombo) continue;
+        if (comboExcluidasSet.has(String(c.eid))) continue;
+        if (c.scheduled <= ahoraSec + 140 || c.scheduled > maxSched) continue;
+        const cand = construirCandidataComboParaCarrera(c, modoCombo, minKTabla);
+        if (cand) pool.push(cand);
+      }
+
+      pool.sort((a, b) => b.scoreCombo - a.scoreCombo);
+
+      if (pool.length === 0) {
+        comboPatasActuales = [];
+      } else if (pool.length <= cantDeseada) {
+        comboPatasActuales = pool.slice(0, cantDeseada);
+      } else {
+        const seleccion = [];
+        const start = (comboRotacionIdx * 2) % pool.length;
+        for (let i = 0; i < cantDeseada; i++) {
+          seleccion.push(pool[(start + i) % pool.length]);
+        }
+        // Ordenar cronológicamente para ir viendo cómo se resuelven en orden
+        seleccion.sort((a, b) => a.scheduled - b.scheduled);
+        comboPatasActuales = seleccion;
+      }
+
+      renderizarPanelCombo(cantDeseada, pool.length);
+    }
+
+    function obtenerDatosEfectivosPataCombo(pata) {
+      const r = pata.runner;
+      const mktDeseado = comboOverridesMkt[String(pata.eid)] || pata.defaultMkt;
+      let mkt = mktDeseado;
+      let k = mkt === 'WIN' ? r.kWin : (mkt === 'TOP2' ? r.kTop2 : r.kPlace);
+      if (!k || k <= 1.0) {
+        mkt = pata.defaultMkt;
+        k = mkt === 'WIN' ? r.kWin : (mkt === 'TOP2' ? r.kTop2 : r.kPlace);
+      }
+      const prob = mkt === 'WIN' ? r.p1 : (mkt === 'TOP2' ? r.p2 : r.p3);
+      const mktLabel = mkt === 'WIN' ? 'Victoria (1º)' : (mkt === 'TOP2' ? 'Top 2 (1º-2º)' : 'Posición (Top 3)');
+      return { mkt, mktLabel, k, prob };
+    }
+
+    function renderizarPanelCombo(cantDeseadaOverride = null, totalPool = null) {
+      const box = document.getElementById('contenido-armador-combo');
+      if (!box) return;
+
+      const cantDeseada = cantDeseadaOverride || Math.max(1, Math.min(8, parseInt((document.getElementById('input-combo-cant') || {}).value || '3', 10) || 3));
+      if (comboPatasActuales.length === 0) {
+        box.innerHTML = `
+          <div class="p-4 rounded-xl bg-gray-900/90 border border-gray-800 text-xs text-gray-400 text-center">
+            En este minuto no hay suficientes carreras con cuotas fijas abiertas en este filtro. Cambia arriba <b>«Salida en: Próximas 8 horas»</b> o <b>«Caballos + Galgos + Harness»</b>.
+          </div>
+        `;
+        return;
+      }
+
+      const stake = configApp.stake || 1.0;
+      let cuotaTotal = 1.0;
+      let probConjunta = 1.0;
+
+      const clsOn = 'bg-amber-500/35 text-amber-200 border-2 border-amber-400 font-black';
+      const clsOff = 'bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 font-semibold';
+
+      const filasHtml = comboPatasActuales.map((pata, idx) => {
+        const spInfo = infoDeporteRacing(pata.sp);
+        const ef = obtenerDatosEfectivosPataCombo(pata);
+        const r = pata.runner;
+        cuotaTotal *= ef.k;
+        probConjunta *= ef.prob;
+
+        const btnW = r.kWin > 1
+          ? `<button onclick="cambiarMercadoPataCombo('${pata.eid}', 'WIN')" class="px-2 py-1 rounded text-[11px] cursor-pointer transition ${ef.mkt === 'WIN' ? clsOn : clsOff}" title="Cambiar a Victoria (1º)">V ${r.kWin.toFixed(2)}</button>`
+          : '';
+        const btnT2 = r.kTop2 > 1
+          ? `<button onclick="cambiarMercadoPataCombo('${pata.eid}', 'TOP2')" class="px-2 py-1 rounded text-[11px] cursor-pointer transition ${ef.mkt === 'TOP2' ? clsOn : clsOff}" title="Cambiar a Top 2">T2 ${r.kTop2.toFixed(2)}</button>`
+          : '';
+        const btnPl = r.kPlace > 1
+          ? `<button onclick="cambiarMercadoPataCombo('${pata.eid}', 'PLACE')" class="px-2 py-1 rounded text-[11px] cursor-pointer transition ${ef.mkt === 'PLACE' ? clsOn : clsOff}" title="Cambiar a Posición (Top 3)">Pos ${r.kPlace.toFixed(2)}</button>`
+          : '';
+
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-gray-900/95 border border-gray-800 hover:border-amber-500/40 transition text-xs">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="shrink-0 w-6 h-6 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-black flex items-center justify-center text-[11px]">
+                ${idx + 1}
+              </span>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-black text-white">#${escHtml(r.num)} ${escHtml(r.name)}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">
+                    ${(ef.prob * 100).toFixed(1)}% Real
+                  </span>
+                </div>
+                <div class="text-[11px] text-gray-400 truncate">
+                  ${spInfo.icono} ${escHtml(pata.pista)} ${escHtml(pata.numCarrera)} (${escHtml(pata.pais)}) · <span class="text-amber-300 font-semibold racing-countdown" data-sched="${pata.scheduled}">${formatearCuentaRegresiva(pata.scheduled)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+              ${btnW}
+              ${btnT2}
+              ${btnPl}
+              <button onclick="reemplazarPataCombo('${pata.eid}')" class="ml-1 px-2 py-1 rounded bg-gray-800 hover:bg-red-900/40 text-gray-400 hover:text-amber-200 border border-gray-700 cursor-pointer" title="Cambiar esta carrera por otra disponible">
+                <i class="fa-solid fa-rotate"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const nEfectivas = comboPatasActuales.length;
+      const cobroTotal = (stake * cuotaTotal).toFixed(2);
+      const gananciaLimpia = (stake * (cuotaTotal - 1.0)).toFixed(2);
+      const avisoMenos = nEfectivas < cantDeseada
+        ? `<div class="text-[11px] text-amber-300">⚠️ Pediste ${cantDeseada}, pero ahorita solo hay <b>${nEfectivas}</b> carreras abiertas que cumplen la seguridad en esta ventana de tiempo.</div>`
+        : '';
+
+      const textoBotonBC = nEfectivas === 1
+        ? `⚡ Jugar esta #1 Directa en BC ($${stake.toFixed(2)})`
+        : `🚀 Enviar Combo de ${nEfectivas} Carreras a BC ($${stake.toFixed(2)})`;
+
+      box.innerHTML = `
+        ${avisoMenos}
+        <div class="space-y-2">${filasHtml}</div>
+
+        <div class="p-3.5 rounded-xl bg-gradient-to-r from-amber-950/50 via-gray-900 to-emerald-950/50 border border-amber-400/50 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-4 text-xs">
+            <div>
+              <span class="block text-[10px] text-gray-400 uppercase font-bold">${nEfectivas === 1 ? 'Jugada Única' : `Combo (${nEfectivas} Patas)`}</span>
+              <span class="text-lg font-black text-amber-300 font-mono">${cuotaTotal.toFixed(2)}x</span>
+            </div>
+            <div class="h-7 w-px bg-gray-800 hidden sm:block"></div>
+            <div>
+              <span class="block text-[10px] text-gray-400 uppercase font-bold">Prob. Conjunta Real</span>
+              <span class="text-base font-black text-cyan-300 font-mono">${(probConjunta * 100).toFixed(1)}%</span>
+            </div>
+            <div class="h-7 w-px bg-gray-800 hidden sm:block"></div>
+            <div>
+              <span class="block text-[10px] text-gray-400 uppercase font-bold">Con $${stake.toFixed(2)} Cobras</span>
+              <span class="text-base font-black text-emerald-300 font-mono">$${cobroTotal} <span class="text-xs">(+$${gananciaLimpia} limpios)</span></span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="fijarComboActualRacing(false)" class="px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 font-black text-xs flex items-center gap-1.5 transition cursor-pointer">
+              <i class="fa-solid fa-thumbtack"></i>
+              <span>Fijar ${nEfectivas === 1 ? 'Dato' : `Combo (${nEfectivas})`}</span>
+            </button>
+
+            <button onclick="jugarComboActualEnBC()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-emerald-400 to-teal-400 hover:from-amber-300 hover:to-teal-300 text-gray-950 font-black text-xs flex items-center gap-2 shadow-lg transition cursor-pointer">
+              <i class="fa-solid fa-rocket"></i>
+              <span>${textoBotonBC}</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function fijarComboActualRacing(silencioso = false) {
+      if (comboPatasActuales.length === 0) return null;
+
+      if (comboPatasActuales.length === 1) {
+        const p0 = comboPatasActuales[0];
+        const ef0 = obtenerDatosEfectivosPataCombo(p0);
+        return fijarDatoRacing(p0.eid, p0.runner.cid, ef0.mkt, ef0.k, silencioso);
+      }
+
+      const patasGuardar = comboPatasActuales.map(p => {
+        const ef = obtenerDatosEfectivosPataCombo(p);
+        return {
+          eid: p.eid,
+          sp: p.sp,
+          pais: p.pais,
+          pista: p.pista,
+          numCarrera: p.numCarrera,
+          scheduled: p.scheduled,
+          urlBc: p.urlBc,
+          urlPath: p.urlPath,
+          cid: String(p.runner.cid),
+          num: p.runner.num,
+          name: p.runner.name,
+          mkt: ef.mkt,
+          mktLabel: ef.mktLabel,
+          k: Number(ef.k),
+          prob: ef.prob,
+          estadoPata: 'PENDIENTE',
+          detalleRes: ''
+        };
+      });
+
+      const firma = patasGuardar.map(x => `${x.eid}_${x.cid}_${x.mkt}`).join('|');
+      let hashNum = 0;
+      for (let i = 0; i < firma.length; i++) hashNum = ((hashNum << 5) - hashNum + firma.charCodeAt(i)) | 0;
+      const pinId = `rcombo_${patasGuardar.length}_${Math.abs(hashNum)}`;
+
+      if (fijadasRacing[pinId]) {
+        if (!silencioso) {
+          alert('Este mismo Combo ya está fijado arriba en tu marcador.');
+        }
+        return pinId;
+      }
+
+      const kTotal = patasGuardar.reduce((acc, x) => acc * x.k, 1.0);
+      const probConj = patasGuardar.reduce((acc, x) => acc * x.prob, 1.0);
+
+      fijadasRacing[pinId] = {
+        pinId,
+        esCombo: true,
+        eid: patasGuardar[0].eid,
+        sp: 'ALL',
+        scheduled: patasGuardar[0].scheduled,
+        stake: configApp.stake || 1.0,
+        estado: 'PENDIENTE',
+        pnlUsd: 0,
+        podioOficial: '',
+        horaFijada: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        patas: patasGuardar,
+        jugada: {
+          cid: 'COMBO',
+          num: `${patasGuardar.length}x`,
+          name: `Combo ${patasGuardar.length} Carreras`,
+          mkt: 'COMBO',
+          mktLabel: `Combo (${patasGuardar.length} patas)`,
+          k: parseFloat(kTotal.toFixed(2)),
+          probReal: probConj
+        }
+      };
+
+      guardarFijadasRacing();
+      renderizarTableroRacing();
+      return pinId;
+    }
+
+    function abrirUrlComboEnBC(patasLista) {
+      if (!patasLista || patasLista.length === 0) return;
+      guardarConfig();
+
+      if (patasLista.length === 1) {
+        const u = patasLista[0];
+        jugarYFijarRacingBC(u.eid, u.cid, u.mkt, u.k);
+        return;
+      }
+
+      const payloadObj = {
+        oid: `cmb_${Date.now()}`,
+        stake: String(configApp.stake || 1),
+        autoconfirm: configApp.oneClickBC ? 1 : 0,
+        legs: patasLista.map(x => ({
+          eid: String(x.eid),
+          sp: String(x.sp),
+          pista: String(x.pista || ''),
+          rnumRace: String(x.numCarrera || ''),
+          urlPath: String(x.urlPath || (x.urlBc || '').replace('https://playbc.fun', '')),
+          rmkt: String(x.mkt),
+          rnum: String(x.num || ''),
+          rname: String(x.name || ''),
+          cuota: Number(x.k)
+        }))
+      };
+
+      const jsonStr = JSON.stringify(payloadObj);
+      const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
+      const urlInicial = patasLista[0].urlBc || `https://playbc.fun${patasLista[0].urlPath}`;
+      window.open(`${urlInicial}#polyedge_combo=1&data=${encodeURIComponent(b64)}`, '_blank');
+    }
+
+    function jugarComboActualEnBC() {
+      if (comboPatasActuales.length === 0) return;
+      if (comboPatasActuales.length === 1) {
+        const p0 = comboPatasActuales[0];
+        const ef0 = obtenerDatosEfectivosPataCombo(p0);
+        jugarYFijarRacingBC(p0.eid, p0.runner.cid, ef0.mkt, ef0.k);
+        return;
+      }
+      const pinId = fijarComboActualRacing(true);
+      const f = fijadasRacing[pinId];
+      if (f && f.patas) {
+        abrirUrlComboEnBC(f.patas);
+      }
+    }
+
+    function reenviarComboFijadoBC(pinId) {
+      const f = fijadasRacing[pinId];
+      if (!f || !f.patas) return;
+      abrirUrlComboEnBC(f.patas);
     }
 
     function liquidarFijadaRacing(pinId, resManual = null, textoPodio = '') {
@@ -1805,6 +2273,64 @@
       let cambio = false;
       for (const [pinId, f] of Object.entries(fijadasRacing)) {
         if (f.estado === 'WIN' || f.estado === 'LOSS' || f.estado === 'VOID') continue;
+
+        // CASO A: COMBO FIJADO DE MÚLTIPLES CARRERAS
+        if (f.esCombo && Array.isArray(f.patas)) {
+          let huboCambioPata = false;
+          for (const pata of f.patas) {
+            if (pata.estadoPata === 'WIN' || pata.estadoPata === 'LOSS' || pata.estadoPata === 'VOID') continue;
+            const evP = allEvents[pata.eid];
+            if (!evP) continue;
+            const compsP = (evP.desc || {}).competitors || [];
+            const mapP = {};
+            for (const c of compsP) mapP[String(c.id)] = c;
+
+            const miCompP = mapP[String(pata.cid)];
+            if (miCompP && miCompP.scratched_at) {
+              pata.estadoPata = 'VOID';
+              pata.detalleRes = 'Retirado (cuota 1.00x)';
+              huboCambioPata = true;
+              continue;
+            }
+
+            const stP = Number((evP.state || {}).match_status || 0);
+            const resP = ((evP.score || {}).extra_info || {}).animal_race_result;
+            if (stP === 100 && Array.isArray(resP) && resP.length > 0) {
+              const miR = resP.find(r => String(r.competitorId) === String(pata.cid));
+              const posP = miR ? Number(miR.finishPosition) : 99;
+              let ganoPata = false;
+              if (pata.mkt === 'WIN') ganoPata = (posP === 1);
+              else if (pata.mkt === 'TOP2') ganoPata = (posP >= 1 && posP <= 2);
+              else if (pata.mkt === 'PLACE') ganoPata = (posP >= 1 && posP <= 3);
+
+              pata.estadoPata = ganoPata ? 'WIN' : 'LOSS';
+              pata.detalleRes = posP < 99 ? `Llegó ${posP}º` : 'Fuera de podio';
+              huboCambioPata = true;
+            }
+          }
+
+          if (huboCambioPata) {
+            cambio = true;
+            const perdioAlguna = f.patas.find(p => p.estadoPata === 'LOSS');
+            const todasResueltas = f.patas.every(p => p.estadoPata !== 'PENDIENTE');
+            if (perdioAlguna) {
+              liquidarFijadaRacing(pinId, 'LOSS', `Falló #${perdioAlguna.num} ${perdioAlguna.name} en ${perdioAlguna.pista} (${perdioAlguna.detalleRes})`);
+            } else if (todasResueltas) {
+              const kEf = f.patas.reduce((acc, p) => acc * (p.estadoPata === 'VOID' ? 1.0 : p.k), 1.0);
+              f.jugada.k = parseFloat(kEf.toFixed(2));
+              if (kEf <= 1.001) {
+                liquidarFijadaRacing(pinId, 'VOID', 'Todas las patas fueron retiradas (Reembolsada)');
+              } else {
+                liquidarFijadaRacing(pinId, 'WIN', `¡Acertaron las ${f.patas.length} patas del Combo! (Cuota final ${f.jugada.k.toFixed(2)}x)`);
+              }
+            } else {
+              guardarFijadasRacing();
+            }
+          }
+          continue;
+        }
+
+        // CASO B: CARRERA INDIVIDUAL FIJADA
         const ev = allEvents[f.eid];
         if (!ev) continue;
 
@@ -2044,9 +2570,96 @@
     }
 
     function renderizarTarjetaFijadaRacing(f) {
-      const spInfo = infoDeporteRacing(f.sp);
       const cobro = (f.stake * f.jugada.k).toFixed(2);
       const ganPot = (f.stake * (f.jugada.k - 1.0)).toFixed(2);
+
+      // Si es un COMBO FIJADO de 2 a 8 carreras: mostrar el desglose vivo pata por pata
+      if (f.esCombo && Array.isArray(f.patas)) {
+        const ganadasCnt = f.patas.filter(p => p.estadoPata === 'WIN').length;
+        let bordeCombo = 'border-2 border-amber-400 shadow-[0_0_22px_rgba(251,191,36,0.2)]';
+        let bannerCombo = '';
+
+        if (f.estado === 'WIN') {
+          bordeCombo = 'border-2 border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.3)]';
+          bannerCombo = `
+            <div class="p-3 rounded-xl bg-emerald-500/25 border-2 border-emerald-400 text-center space-y-1">
+              <div class="text-sm font-black text-emerald-200">🏆 ¡COMBO GANADO! (+$${(f.pnlUsd || parseFloat(ganPot)).toFixed(2)})</div>
+              <div class="text-[11px] text-white">${escHtml(f.podioOficial)}</div>
+            </div>
+          `;
+        } else if (f.estado === 'LOSS') {
+          bordeCombo = 'border-2 border-red-500/80 shadow-[0_0_20px_rgba(239,68,68,0.2)]';
+          bannerCombo = `
+            <div class="p-3 rounded-xl bg-red-950/70 border-2 border-red-500 text-center space-y-1">
+              <div class="text-sm font-black text-red-200">❌ COMBO PERDIDO (-$${Math.abs(f.pnlUsd || f.stake).toFixed(2)})</div>
+              <div class="text-[11px] text-gray-200">${escHtml(f.podioOficial)}</div>
+            </div>
+          `;
+        } else {
+          bannerCombo = `
+            <div class="p-3 rounded-xl bg-amber-950/55 border border-amber-400/60 space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-black text-amber-200">🧩 COMBO EN JUEGO (${ganadasCnt}/${f.patas.length} OK)</span>
+                <span class="font-bold text-emerald-300">Cuota ${f.jugada.k.toFixed(2)}x</span>
+              </div>
+              <div class="flex items-center gap-1.5 pt-1 text-[10px] text-gray-400">
+                <span>¿Liquidar manual?:</span>
+                <button onclick="liquidarFijadaRacing('${f.pinId}', 'WIN', 'Combo marcado manual Ganado'); renderizarTableroRacing();" class="px-2 py-0.5 rounded bg-emerald-900/60 hover:bg-emerald-600 text-emerald-200 border border-emerald-500/40 font-bold cursor-pointer">✅ Ganó</button>
+                <button onclick="liquidarFijadaRacing('${f.pinId}', 'LOSS', 'Combo marcado manual Perdido'); renderizarTableroRacing();" class="px-2 py-0.5 rounded bg-red-900/60 hover:bg-red-600 text-red-200 border border-red-500/40 font-bold cursor-pointer">❌ Perdió</button>
+              </div>
+            </div>
+          `;
+        }
+
+        const patasHtml = f.patas.map((p, idx) => {
+          const ico = p.estadoPata === 'WIN' ? '✅' : (p.estadoPata === 'LOSS' ? '❌' : (p.estadoPata === 'VOID' ? '⚪' : '⏳'));
+          return `
+            <div class="flex items-center justify-between gap-2 text-[11px] px-2.5 py-1.5 rounded bg-gray-950/80 border border-gray-800">
+              <div class="truncate">
+                <span class="font-bold text-white">${ico} ${idx + 1}. #${escHtml(p.num)} ${escHtml(p.name)}</span>
+                <span class="block text-[10px] text-gray-400">${escHtml(p.pista)} ${escHtml(p.numCarrera)} · ${p.detalleRes ? escHtml(p.detalleRes) : `<span class="racing-countdown text-amber-300" data-sched="${p.scheduled}">${formatearCuentaRegresiva(p.scheduled)}</span>`}</span>
+              </div>
+              <span class="shrink-0 font-black text-emerald-300">${escHtml(p.mktLabel.split(' ')[0])} ${p.k.toFixed(2)}x</span>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="glass-card rounded-2xl p-5 ${bordeCombo} flex flex-col justify-between space-y-3.5">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-amber-400 text-gray-950">
+                  📌 COMBO FIJADO (${f.patas.length} PATAS)
+                </span>
+                <button onclick="quitarFijadaRacing('${f.pinId}')" class="px-2.5 py-0.5 rounded-lg bg-gray-800 hover:bg-red-900/50 text-gray-300 hover:text-red-200 text-[11px] border border-gray-700 cursor-pointer">
+                  Quitar ✕
+                </button>
+              </div>
+              ${bannerCombo}
+              <div class="space-y-1.5 max-h-60 overflow-y-auto pr-1">${patasHtml}</div>
+            </div>
+            ${f.estado === 'PENDIENTE' ? `
+              <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-800">
+                  <span>Apostado: <b>$${f.stake.toFixed(2)}</b></span>
+                  <span>Retorno Combo: <b class="text-emerald-300">$${cobro}</b></span>
+                </div>
+                <button onclick="reenviarComboFijadoBC('${f.pinId}')" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 via-emerald-400 to-teal-400 hover:from-amber-300 hover:to-teal-300 text-gray-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-lg transition cursor-pointer">
+                  <i class="fa-solid fa-rocket"></i>
+                  <span>Enviar Combo (${f.patas.length}) a BC ($${f.stake.toFixed(2)})</span>
+                </button>
+              </div>
+            ` : `
+              <div class="flex items-center justify-between text-xs px-3 py-2 rounded-lg bg-gray-900 border border-gray-800">
+                <span>Apostado: <b>$${f.stake.toFixed(2)}</b> · Retorno: <b>$${cobro}</b></span>
+                <span class="text-gray-400 font-semibold">Cuota ${f.jugada.k.toFixed(2)}x</span>
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      const spInfo = infoDeporteRacing(f.sp);
 
       let bordeCls = 'border-2 border-cyan-400 shadow-[0_0_22px_rgba(34,211,238,0.2)]';
       let banner = '';
