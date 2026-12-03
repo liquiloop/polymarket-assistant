@@ -2,6 +2,7 @@
   "use strict";
 
   const SINGLE_STORAGE_KEY = "polyedge_autobet_active_cfg";
+  const COMBO_STORAGE_KEY = "polyedge_autobet_combo_cfg";
   const EXECUTED_BC_VAULT_KEY = "polyedge_bc_executed_orders_v1";
 
   function yaFueEjecutadaOrdenBC(oid) {
@@ -76,6 +77,38 @@
     return null;
   }
 
+  function capturarComboBC() {
+    const hash = window.location.hash || "";
+    if (hash.includes("polyedge_combo=1")) {
+      try {
+        const params = new URLSearchParams(hash.replace(/^#/, ""));
+        const b64 = params.get("data") || "";
+        if (b64) {
+          const jsonStr = decodeURIComponent(escape(atob(b64)));
+          const parsed = JSON.parse(jsonStr);
+          if (parsed && Array.isArray(parsed.legs) && parsed.legs.length >= 2) {
+            parsed.ts = Date.now();
+            sessionStorage.setItem(COMBO_STORAGE_KEY, JSON.stringify(parsed));
+            sessionStorage.removeItem(SINGLE_STORAGE_KEY);
+            return parsed;
+          }
+        }
+      } catch (e) {}
+    }
+
+    try {
+      const saved = sessionStorage.getItem(COMBO_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && Array.isArray(parsed.legs) && (Date.now() - (parsed.ts || 0) < 90000)) {
+          return parsed;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  capturarComboBC();
   capturarEstadoBC();
 
   function querySelectorAllDeep(selector, root = document) {
@@ -128,7 +161,7 @@
       document.body.appendChild(banner);
     }
     banner.style.background = colorBg;
-    banner.innerHTML = `<span>⚡ <b>BC Strategy v2.3:</b> ${texto}</span>`;
+    banner.innerHTML = `<span>⚡ <b>BC Strategy v2.4:</b> ${texto}</span>`;
   }
 
   // En world: "MAIN", _valueTracker de React 18 existe directamente en el input!
@@ -499,10 +532,341 @@
     return true;
   }
 
+  function colapsarBetslipSiAbierto() {
+    const hdr = querySelectorDeep('[data-editor-id="betslipHeader"]');
+    if (!hdr) return;
+    const r = hdr.getBoundingClientRect();
+    // Si el header del Betslip subió a la mitad superior de la pantalla, está expandido
+    if (r.top > 0 && r.top < window.innerHeight - 160) {
+      const quickEl = hdr.querySelector('[data-editor-id="quickBetSwitcher"], [data-editor-id="quickBetSwitcherLabel"], [data-editor-id="quickBetSwitcherButton"]');
+      const hijos = Array.from(hdr.querySelectorAll("div, span"));
+      const tituloIzq = hijos.find(el => {
+        if (quickEl && (el === quickEl || quickEl.contains(el) || el.contains(quickEl))) return false;
+        const t = (el.textContent || "").trim().toLowerCase();
+        return t.startsWith("betslip") || t.startsWith("cupón");
+      });
+      try { (tituloIzq || hdr).click(); } catch (e) {}
+    }
+  }
+
+  function obtenerRutaConIdiomaBC(urlPath) {
+    const clean = (urlPath || "").startsWith("/") ? urlPath : `/${urlPath || ""}`;
+    const mLoc = (window.location.pathname || "").match(/^\/([a-z]{2}(?:-[a-z]{2})?)\/sports\b/i);
+    if (mLoc && !clean.startsWith(`/${mLoc[1]}/`)) {
+      return `/${mLoc[1]}${clean}`;
+    }
+    return clean;
+  }
+
+  // Navega internamente (SPA sin recargar documento) hacia la siguiente carrera para NO borrar el Betslip de Betby!
+  async function navegarSpaACarreraBC(leg, legCfg) {
+    colapsarBetslipSiAbierto();
+    await new Promise(r => setTimeout(r, 180));
+
+    // Paso 1: Si ya existe el enlace React Router <a data-discover="true" href="...-eid"> en el DOM, clic directo!
+    const linkDirecto = querySelectorAllDeep("a[href]").find(a => (a.getAttribute("href") || "").includes(`-${leg.eid}`));
+    if (linkDirecto) {
+      try { linkDirecto.click(); } catch (e) {}
+      for (let w = 0; w < 12; w++) {
+        await new Promise(r => setTimeout(r, 320));
+        const chk = buscarBotonRacingBC(legCfg);
+        if (chk.btn && chk.btn.isConnected) return chk;
+      }
+    }
+
+    // Paso 2: Probar pushState + PopStateEvent (React Router v7 de playbc.fun)
+    try {
+      const fullPath = obtenerRutaConIdiomaBC(leg.urlPath);
+      window.history.pushState({}, "", fullPath);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    } catch (e) {}
+
+    for (let w = 0; w < 6; w++) {
+      await new Promise(r => setTimeout(r, 320));
+      const chk = buscarBotonRacingBC(legCfg);
+      if (chk.btn && chk.btn.isConnected) return chk;
+    }
+
+    // Paso 3 (100% verificado en Betby): Navegar con los pillButtons internos de Betby (Deporte -> Hoy -> Pista -> Carrera)
+    const sportIdx = leg.sp === "55" ? 0 : (leg.sp === "58" ? 1 : 2);
+    const pills1 = querySelectorAllDeep('[data-editor-id="pillButton"]').filter(p => p.isConnected);
+    if (pills1[sportIdx]) {
+      try { pills1[sportIdx].click(); } catch (e) {}
+      await new Promise(r => setTimeout(r, 650));
+    }
+
+    // ¿Apareció ya el link directo en Próxima salida?
+    let linkRace = querySelectorAllDeep("a[href]").find(a => (a.getAttribute("href") || "").includes(`-${leg.eid}`));
+    if (!linkRace) {
+      // Clic en la pestaña "Hoy" / "Today" (índice 4 o por texto)
+      const pills2 = querySelectorAllDeep('[data-editor-id="pillButton"]').filter(p => p.isConnected);
+      const pillHoy = pills2.find(p => /^(hoy|today)\b/i.test((p.textContent || "").trim())) || pills2[4];
+      if (pillHoy) {
+        try { pillHoy.click(); } catch (e) {}
+        await new Promise(r => setTimeout(r, 650));
+      }
+
+      // Buscar acordeón de la pista (ej. "Kempton Park" / "Geelong") y expandirlo
+      linkRace = querySelectorAllDeep("a[href]").find(a => (a.getAttribute("href") || "").includes(`-${leg.eid}`));
+      if (!linkRace && leg.pista) {
+        const pistaLower = leg.pista.trim().toLowerCase();
+        // Primero revisar si hay un pillButton de pista arriba
+        const pills3 = querySelectorAllDeep('[data-editor-id="pillButton"]').filter(p => p.isConnected);
+        const pillPista = pills3.slice(5).find(p => (p.textContent || "").trim().toLowerCase() === pistaLower);
+        if (pillPista) {
+          try { pillPista.click(); } catch (e) {}
+          await new Promise(r => setTimeout(r, 550));
+          if (leg.rnumRace) {
+            const rItems = querySelectorAllDeep('[data-editor-id="racesListItem"]').filter(x => x.isConnected);
+            const rTab = rItems.find(x => (x.textContent || "").trim().toUpperCase().startsWith(leg.rnumRace.toUpperCase()));
+            if (rTab) {
+              try { rTab.click(); } catch (e) {}
+              await new Promise(r => setTimeout(r, 550));
+            }
+          }
+        } else {
+          // Acordeón en vista Hoy
+          const bloques = querySelectorAllDeep("div, span").filter(el => {
+            if (!el.isConnected || el.children.length > 5) return false;
+            const t = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+            return t === pistaLower || t.startsWith(pistaLower + " ");
+          });
+          if (bloques[0]) {
+            try { bloques[0].click(); } catch (e) {}
+            await new Promise(r => setTimeout(r, 550));
+          }
+          linkRace = querySelectorAllDeep("a[href]").find(a => (a.getAttribute("href") || "").includes(`-${leg.eid}`));
+        }
+      }
+    }
+
+    if (linkRace && linkRace.isConnected) {
+      try { linkRace.click(); } catch (e) {}
+    }
+
+    for (let w = 0; w < 22; w++) {
+      await new Promise(r => setTimeout(r, 360));
+      const chk = buscarBotonRacingBC(legCfg);
+      if (chk.btn && chk.btn.isConnected) return chk;
+    }
+
+    return buscarBotonRacingBC(legCfg);
+  }
+
+  function seleccionarTabComboBetslip() {
+    const tabsWrap = querySelectorDeep('[data-editor-id="betslipTabs"]');
+    if (!tabsWrap) return;
+    const candidatos = Array.from(tabsWrap.querySelectorAll("div, button, span"));
+    const tabCombo = candidatos.find(el => {
+      if (el.children.length > 0) return false;
+      const t = (el.textContent || "").trim().toLowerCase();
+      return t === "combo" || t === "combinada" || t === "parlay" || t === "múltiple" || t === "multiple";
+    });
+    if (tabCombo) {
+      try { tabCombo.click(); } catch (e) {}
+    }
+  }
+
+  function obtenerInputVisibleComboStake() {
+    const todos = querySelectorAllDeep('[data-editor-id="betslipStakeInput"] input, [data-editor-id="betslipContent"] input[inputmode="decimal"]');
+    const visibles = todos.filter(inp => {
+      const r = inp.getBoundingClientRect();
+      return r.width > 12 && r.height > 8;
+    });
+    if (visibles.length > 0) {
+      // En modo Combo, los primeros wrappers están vacíos/ocultos y el último visible es la apuesta total del Combo!
+      return visibles[visibles.length - 1];
+    }
+    return todos.length > 0 ? todos[todos.length - 1] : null;
+  }
+
+  async function iniciarComboRacingBC(comboCfg) {
+    ejecutando = true;
+    try {
+      while (!document.body) {
+        await new Promise(r => setTimeout(r, 100));
+      }
+
+      if (comboCfg.oid && yaFueEjecutadaOrdenBC(comboCfg.oid)) {
+        try { sessionStorage.removeItem(COMBO_STORAGE_KEY); } catch (e) {}
+        mostrarBannerEstado(`🛡️ Este Combo ya fue ejecutado anteriormente.`, "#0284c7");
+        return;
+      }
+
+      const legs = comboCfg.legs || [];
+      const totalLegs = legs.length;
+      mostrarBannerEstado(`🧩 Armando Combo de ${totalLegs} carreras: cargando Pata 1/${totalLegs} (#${legs[0].rnum} ${legs[0].rname})...`, "#047857");
+
+      // 1. Esperar que cargue la Carrera #1 (donde se abrió la pestaña)
+      const cfg0 = {
+        tipo: "RACING",
+        rmkt: (legs[0].rmkt || "PLACE").toUpperCase(),
+        rnum: String(legs[0].rnum || ""),
+        rname: String(legs[0].rname || ""),
+        linea: `#${legs[0].rnum} ${legs[0].rname}`,
+        min_k: 1.01
+      };
+
+      let hallazgo0 = null;
+      for (let i = 0; i < 38; i++) {
+        const res0 = buscarBotonRacingBC(cfg0);
+        if (res0.btn && res0.btn.isConnected) {
+          hallazgo0 = res0;
+          break;
+        }
+        await new Promise(r => setTimeout(r, 380));
+      }
+
+      // Ya cargó BC (pasó cualquier redirección inicial /es/sports/...), limpiamos sessionStorage para que no repita al refrescar
+      try { sessionStorage.removeItem(COMBO_STORAGE_KEY); } catch (e) {}
+
+      // 2. Vaciar selecciones viejas UNA SOLA VEZ antes de empezar a meter las patas del Combo!
+      await limpiarSeleccionesPreviasBetslip();
+      await new Promise(r => setTimeout(r, 250));
+
+      let agregadasOk = 0;
+      const saltadas = [];
+
+      // 3. Recorrer secuencialmente de Pata 1 hasta Pata N sin recargar la página!
+      for (let idx = 0; idx < totalLegs; idx++) {
+        const leg = legs[idx];
+        const legCfg = {
+          tipo: "RACING",
+          rmkt: (leg.rmkt || "PLACE").toUpperCase(),
+          rnum: String(leg.rnum || ""),
+          rname: String(leg.rname || ""),
+          linea: `#${leg.rnum} ${leg.rname}`,
+          min_k: 1.01
+        };
+
+        mostrarBannerEstado(`🧩 Combo (${idx + 1}/${totalLegs}): buscando #${leg.rnum} ${leg.rname} en ${leg.pista} ${leg.rnumRace}...`, "#047857");
+
+        let hallazgo = null;
+        if (idx === 0 && hallazgo0 && hallazgo0.btn && hallazgo0.btn.isConnected) {
+          hallazgo = hallazgo0;
+        } else {
+          hallazgo = await navegarSpaACarreraBC(leg, legCfg);
+        }
+
+        if (!hallazgo || !hallazgo.btn || !hallazgo.btn.isConnected) {
+          saltadas.push(`#${leg.rnum} ${leg.rname}`);
+          continue;
+        }
+
+        const prevSelCount = querySelectorAllDeep('[data-editor-id="betslipSelection"]').length;
+        let entroPata = false;
+
+        for (let intento = 0; intento < 8; intento++) {
+          const ahoraCount = querySelectorAllDeep('[data-editor-id="betslipSelection"]').length;
+          if (ahoraCount > prevSelCount) {
+            entroPata = true;
+            break;
+          }
+          const fresco = buscarBotonRacingBC(legCfg);
+          if (!fresco.btn || !fresco.btn.isConnected) {
+            await new Promise(r => setTimeout(r, 300));
+            continue;
+          }
+          hacerClicEnPlateConectado(fresco.btn, intento);
+          await new Promise(r => setTimeout(r, 420));
+          if (querySelectorAllDeep('[data-editor-id="betslipSelection"]').length > prevSelCount) {
+            entroPata = true;
+            break;
+          }
+        }
+
+        if (entroPata) {
+          agregadasOk += 1;
+          mostrarBannerEstado(`✅ Pata ${idx + 1}/${totalLegs} lista: #${leg.rnum} ${leg.rname} (${leg.rmkt})`, "#059669");
+          await new Promise(r => setTimeout(r, 260));
+        } else {
+          saltadas.push(`#${leg.rnum} ${leg.rname}`);
+        }
+      }
+
+      if (agregadasOk === 0) {
+        mostrarBannerEstado(`🛑 No se pudo marcar ninguna carrera del Combo (cerraron puertas o cuotas). Tu saldo no fue tocado.`, "#b45309");
+        return;
+      }
+
+      // 4. Desplegar el Betslip verde, activar pestaña "Combo" y escribir el monto total ($1, etc.)
+      asegurarBetslipExpandido();
+      await new Promise(r => setTimeout(r, 400));
+
+      if (agregadasOk >= 2) {
+        seleccionarTabComboBetslip();
+        await new Promise(r => setTimeout(r, 320));
+      }
+
+      let inputCombo = null;
+      for (let i = 0; i < 16; i++) {
+        inputCombo = obtenerInputVisibleComboStake();
+        if (inputCombo) break;
+        if (i === 2 || i === 7) {
+          asegurarBetslipExpandido();
+          if (agregadasOk >= 2) seleccionarTabComboBetslip();
+        }
+        await new Promise(r => setTimeout(r, 280));
+      }
+
+      if (inputCombo) {
+        inputCombo.style.outline = "3px solid #fbbf24";
+        for (let k = 0; k < 4; k++) {
+          inputCombo.focus();
+          setReactInputValue(inputCombo, comboCfg.stake);
+          await new Promise(r => setTimeout(r, 260));
+          const valLimpio = String(inputCombo.value || "").replace(/[^0-9.]/g, "");
+          if (valLimpio === String(comboCfg.stake)) break;
+        }
+      }
+
+      // Leer cuota total visible del Combo en BC si aparece
+      let txtCuotaTotal = "";
+      const lineasTotal = querySelectorAllDeep('[data-editor-id="betslipTotalLine"]');
+      if (lineasTotal.length > 0) {
+        const rawT = (lineasTotal[0].textContent || "").replace(",", ".");
+        const mC = rawT.match(/(\d+\.\d+)/);
+        if (mC) txtCuotaTotal = ` · Cuota Total BC: ${mC[1]}x`;
+      }
+
+      const posiblesBotones = querySelectorAllDeep('button[data-editor-id="betslipPlaceBetButton"], [data-editor-id="betslipContent"] button');
+      const btnApostar = posiblesBotones.find(b => {
+        const idEd = b.getAttribute("data-editor-id") || "";
+        const txt = (b.textContent || "").trim().toLowerCase();
+        return idEd === "betslipPlaceBetButton" || txt.includes("place bet") || txt.includes("realizar apuesta") || txt.includes("apostar");
+      });
+
+      if (btnApostar) {
+        btnApostar.style.outline = "4px solid #fbbf24";
+        btnApostar.style.boxShadow = "0 0 22px rgba(251, 191, 36, 0.9)";
+        // Solo auto-confirmar si 1-Clic está ON y entraron TODAS las patas pedidas sin ninguna saltada!
+        if (comboCfg.autoconfirm && saltadas.length === 0 && !btnApostar.disabled) {
+          if (comboCfg.oid) marcarOrdenEjecutadaBC(comboCfg.oid);
+          btnApostar.click();
+          mostrarBannerEstado(`✅ ¡COMBO DE ${agregadasOk} CARRERAS ENVIADO! ($${comboCfg.stake}${txtCuotaTotal})`, "#059669");
+          return;
+        }
+      }
+
+      const notaSaltadas = saltadas.length > 0 ? ` (⚠️ Cerró antes: ${saltadas.join(", ")})` : "";
+      mostrarBannerEstado(
+        `✅ ¡COMBO DE ${agregadasOk}/${totalLegs} CARRERAS LISTO EN TU CAJA VERDE! ($${comboCfg.stake}${txtCuotaTotal})${notaSaltadas}. Solo revisa y dale a «Place Bet».`,
+        "#059669"
+      );
+    } finally {
+      ejecutando = false;
+    }
+  }
+
   let ejecutando = false;
 
   async function iniciarBC() {
     if (ejecutando) return;
+    const comboCfg = capturarComboBC();
+    if (comboCfg && Array.isArray(comboCfg.legs) && comboCfg.legs.length >= 2) {
+      await iniciarComboRacingBC(comboCfg);
+      return;
+    }
     const cfg = capturarEstadoBC();
     if (!cfg) return;
 
