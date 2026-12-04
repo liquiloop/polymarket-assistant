@@ -280,6 +280,9 @@
           <button onclick="cambiarSubfiltroRacing('202')" id="rtab-202" class="px-3.5 py-2 rounded-xl border border-purple-400/50 bg-purple-500/10 text-purple-200 font-bold transition cursor-pointer">
             🛞 Harness (<span id="rcount-202">0</span>)
           </button>
+          <button onclick="cambiarSubfiltroRacing('EXCEL')" id="rtab-EXCEL" class="px-3.5 py-2 rounded-xl border border-fuchsia-400/70 bg-fuchsia-500/20 text-fuchsia-200 font-black transition cursor-pointer" title="Ver únicamente las carreras que activaron el Doble Candado: Fórmula Excel (Col. B ≥ 40) + Harville (+EV ≥ 3%)">
+            📊 Joyas Excel (<span id="rcount-EXCEL">0</span>)
+          </button>
           <button onclick="cambiarSubfiltroRacing('FIJADAS')" id="rtab-FIJADAS" class="px-3.5 py-2 rounded-xl border border-cyan-400/60 bg-cyan-500/15 text-cyan-200 font-black transition cursor-pointer">
             📌 Solo Mis Fijadas (<span id="rcount-FIJADAS">0</span>)
           </button>
@@ -1441,7 +1444,7 @@
     }
 
     function sincronizarPillsSubfiltroRacing() {
-      ['ALL', '55', '58', '202', 'FIJADAS'].forEach(k => {
+      ['ALL', '55', '58', '202', 'EXCEL', 'FIJADAS'].forEach(k => {
         const el = document.getElementById('rtab-' + k);
         if (!el) return;
         if (k === subfiltroRacing) el.classList.add('ring-2', 'ring-white', 'scale-105');
@@ -1593,6 +1596,39 @@
 
       for (const r of ranking) {
         const opcionesRunner = [];
+        const excelB = (r.kWin > 1.0 && r.kPlace > 1.0 && r.kTop2 > 1.0)
+          ? ((r.kTop2 / (r.kWin + r.kPlace)) * 100.0)
+          : 0;
+
+        // Si es caballo > 1,200m, SOLO se admite si pasa el Doble Candado Excel (B >= 40) + Harville (EV >= +3%) en Top 2!
+        if (c.esExtraLargaCaballo) {
+          if (c.sp === '55' && r.kTop2 >= minK && r.kTop2 <= 2.55 && excelB >= 40.0 && r.p2 >= 0.55) {
+            const evPct = (r.p2 * r.kTop2 - 1.0) * 100;
+            if (evPct >= 3.0) {
+              const score = r.p2 * 100 + evPct * 2.5 + 26;
+              opcionesRunner.push({
+                mkt: 'TOP2',
+                mktLabel: 'Top 2 (1º o 2º)',
+                mktCorto: 'TOP 2 (1º o 2º)',
+                k: r.kTop2,
+                probReal: r.p2,
+                fairK: 1.0 / r.p2,
+                evPct,
+                score,
+                esJoyaExcel: true,
+                excelB,
+                sello: `👑 FÓRMULA EXCEL (B=${excelB.toFixed(1)}) · +${evPct.toFixed(1)}% EV`,
+                selloColor: 'fuchsia',
+                explicacion: `📊 Doble Candado Excel: Top2÷(Win+Place)=${excelB.toFixed(1)} (≥40) · Extra >1200m · Prob. ${(r.p2 * 100).toFixed(1)}%`
+              });
+            }
+          }
+          for (const op of opcionesRunner) {
+            const cand = { ...op, runner: r };
+            if (!mejorDato || cand.score > mejorDato.score) mejorDato = cand;
+          }
+          continue;
+        }
 
         // 1) POSICIÓN (Top 3 — mercado 50402): el mayor colchón (ganas llegando 1º, 2º o 3º!)
         if (r.kPlace >= minK && r.kPlace <= 2.65) {
@@ -1608,6 +1644,8 @@
               fairK: 1.0 / r.p3,
               evPct,
               score,
+              esJoyaExcel: false,
+              excelB,
               sello: evPct > 0 ? `💎 JOYA +EV (+${evPct.toFixed(1)}% Valor)` : `🛡️ PODIO TOP 3 (${(r.p3 * 100).toFixed(1)}% Real)`,
               selloColor: evPct > 0 ? 'emerald' : 'teal',
               explicacion: `Cobra llegando 1º, 2º o 3º entre ${c.nActive} activos · Prob. Harville ${(r.p3 * 100).toFixed(1)}%`
@@ -1615,11 +1653,12 @@
           }
         }
 
-        // 2) TOP 2 (1º o 2º — mercado 50401): excelente equilibrio cuota/seguridad
+        // 2) TOP 2 (1º o 2º — mercado 50401): excelente equilibrio cuota/seguridad + detector de Fórmula Excel!
         if (r.kTop2 >= minK && r.kTop2 <= 2.65) {
           const evPct = (r.p2 * r.kTop2 - 1.0) * 100;
           if ((evPct >= 0 && r.p2 >= 0.55) || (r.p2 >= 0.61 && evPct >= -9.5)) {
-            const score = r.p2 * 100 + evPct * 2.3 + (evPct > 0 ? 14 : 0) + 4;
+            const cumpleExcel = (c.sp === '55' && excelB >= 40.0 && evPct >= 3.0 && r.kTop2 <= 2.55);
+            const score = r.p2 * 100 + evPct * 2.3 + (cumpleExcel ? 26 : (evPct > 0 ? 14 : 0)) + 4;
             opcionesRunner.push({
               mkt: 'TOP2',
               mktLabel: 'Top 2 (1º o 2º)',
@@ -1629,9 +1668,15 @@
               fairK: 1.0 / r.p2,
               evPct,
               score,
-              sello: evPct > 0 ? `💎 JOYA +EV (+${evPct.toFixed(1)}% Valor)` : `🛡️ ESCUDO TOP 2 (${(r.p2 * 100).toFixed(1)}% Real)`,
-              selloColor: evPct > 0 ? 'emerald' : 'cyan',
-              explicacion: `Cobra llegando 1º o 2º entre ${c.nActive} activos · Prob. Harville ${(r.p2 * 100).toFixed(1)}%`
+              esJoyaExcel: cumpleExcel,
+              excelB,
+              sello: cumpleExcel
+                ? `👑 FÓRMULA EXCEL (B=${excelB.toFixed(1)}) · +${evPct.toFixed(1)}% EV`
+                : (evPct > 0 ? `💎 JOYA +EV (+${evPct.toFixed(1)}% Valor)` : `🛡️ ESCUDO TOP 2 (${(r.p2 * 100).toFixed(1)}% Real)`),
+              selloColor: cumpleExcel ? 'fuchsia' : (evPct > 0 ? 'emerald' : 'cyan'),
+              explicacion: cumpleExcel
+                ? `📊 Doble Candado Excel: Top2÷(Win+Place)=${excelB.toFixed(1)} (≥40) · Sprint ≤1200m · Prob. ${(r.p2 * 100).toFixed(1)}%`
+                : `Cobra llegando 1º o 2º entre ${c.nActive} activos · Prob. Harville ${(r.p2 * 100).toFixed(1)}%`
             });
           }
         }
@@ -1650,6 +1695,8 @@
               fairK: 1.0 / r.p1,
               evPct,
               score,
+              esJoyaExcel: false,
+              excelB,
               sello: `🔥 SÚPER FAVORITO (+${(gapFav * 100).toFixed(0)}% ventaja)`,
               selloColor: 'amber',
               explicacion: `Favorito #1 indiscutible: ${(r.p1 * 100).toFixed(1)}% vs ${(sec.p1 * 100).toFixed(1)}% del 2do lugar`
@@ -1709,10 +1756,10 @@
           const sp = String(desc.sport || '');
           if (sp !== '55' && sp !== '58' && sp !== '202') continue;
 
-          // Regla estricta en Caballos (sp === '55'): escoger SOLO sprints de 1,200 metros o menos
+          // En Caballos (sp === '55'), las regulares son <= 1,200m; las > 1,200m se marcan como esExtraLargaCaballo (solo entrarán si cumplen Fórmula Excel + Harville!)
           const rMeta = desc.race || {};
           const distMetros = parseInt(rMeta.trackDistance || 0, 10) || 0;
-          if (sp === '55' && (distMetros <= 0 || distMetros > 1200)) continue;
+          const esExtraLargaCaballo = (sp === '55' && (distMetros <= 0 || distMetros > 1200));
 
           const sched = Number(desc.scheduled || 0);
           const matchStatus = Number((ev.state || {}).match_status || 0);
@@ -1759,6 +1806,8 @@
             pista: rMeta.trackName || tObj.name || 'Hipódromo',
             numCarrera: rMeta.number || '',
             distancia: rMeta.trackDistance ? `${rMeta.trackDistance}m` : '',
+            distMetros,
+            esExtraLargaCaballo,
             nActive: winInfo.count,
             compsById,
             winMap: winInfo.map,
@@ -1809,9 +1858,10 @@
       carrerasEvaluadas = evaluadas;
 
       const cAll = evaluadas.length;
-      const c55 = evaluadas.filter(x => x.sp === '55').length;
+      const c55 = evaluadas.filter(x => x.sp === '55' && !x.esExtraLargaCaballo).length;
       const c58 = evaluadas.filter(x => x.sp === '58').length;
       const c202 = evaluadas.filter(x => x.sp === '202').length;
+      const cExcel = evaluadas.filter(x => x.mejorDato && x.mejorDato.esJoyaExcel).length;
       const cFij = Object.keys(fijadasRacing).length;
 
       const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
@@ -1819,6 +1869,7 @@
       setTxt('rcount-55', c55);
       setTxt('rcount-58', c58);
       setTxt('rcount-202', c202);
+      setTxt('rcount-EXCEL', cExcel);
       setTxt('rcount-FIJADAS', cFij);
 
       setTxt('nav-cnt-racing-all', cAll);
@@ -1974,6 +2025,7 @@
         };
       }
 
+      if (c.esExtraLargaCaballo) return null;
       const probs = desvigarPowerMethod(c.winMap);
       const { top2, top3 } = calcularHarvilleExacto(probs);
 
@@ -2903,11 +2955,14 @@
       const yaFijada = Boolean(fijadasRacing[pinId]);
 
       const esJoya = md.evPct > 0;
+      const esExcelCard = Boolean(md.esJoyaExcel || (c.mejorDato && c.mejorDato.esJoyaExcel && !md.esManual));
       const bordeCard = md.esManual
         ? 'border-2 border-amber-400 shadow-[0_0_24px_rgba(251,191,36,0.22)]'
-        : (esJoya
-            ? 'border-2 border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.22)]'
-            : 'border border-teal-500/50 shadow-[0_0_18px_rgba(20,184,166,0.12)]');
+        : (esExcelCard
+            ? 'border-2 border-fuchsia-400 shadow-[0_0_28px_rgba(217,70,239,0.32)]'
+            : (esJoya
+                ? 'border-2 border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.22)]'
+                : 'border border-teal-500/50 shadow-[0_0_18px_rgba(20,184,166,0.12)]'));
 
       const jtParts = [];
       if (r.jockey) jtParts.push(`J: ${escHtml(r.jockey)}`);
@@ -2945,10 +3000,17 @@
         <div class="glass-card rounded-2xl p-5 ${bordeCard} flex flex-col justify-between space-y-3.5">
           <div class="space-y-3">
             <!-- CABECERA DE CARRERA -->
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${spInfo.badgeCls}">
-                ${spInfo.icono} ${spInfo.nombre}
-              </span>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${spInfo.badgeCls}">
+                  ${spInfo.icono} ${spInfo.nombre}
+                </span>
+                ${esExcelCard ? `
+                  <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-400 shadow-sm">
+                    📊 FÓRMULA EXCEL
+                  </span>
+                ` : ''}
+              </div>
               <span class="text-xs font-black text-amber-300 racing-countdown" data-sched="${c.scheduled}">
                 ${formatearCuentaRegresiva(c.scheduled)}
               </span>
@@ -2959,8 +3021,9 @@
                 <h3 class="text-base font-black text-white leading-tight truncate">
                   ${escHtml(c.pista)} ${c.numCarrera ? `<span class="text-emerald-400">${escHtml(c.numCarrera)}</span>` : ''}
                 </h3>
-                <p class="text-[11px] text-gray-400 mt-0.5">
-                  ${escHtml(c.pais)} ${c.distancia ? `· <b>${c.distancia}</b>` : ''} · <b>${c.nActive}</b> corredores activos
+                <p class="text-[11px] text-gray-400 mt-0.5 flex flex-wrap items-center gap-1">
+                  <span>${escHtml(c.pais)} ${c.distancia ? `· <b class="${c.esExtraLargaCaballo ? 'text-fuchsia-300' : 'text-gray-200'}">${c.distancia}</b>` : ''} · <b>${c.nActive}</b> activos</span>
+                  ${c.esExtraLargaCaballo ? `<span class="px-1.5 py-0.2 rounded bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-400/50 text-[10px] font-bold">⚡ >1200m por Excel</span>` : ''}
                 </p>
               </div>
               <div class="shrink-0 px-2.5 py-1 rounded-xl bg-gray-900 border border-emerald-500/50 text-center">
@@ -2970,9 +3033,9 @@
             </div>
 
             <!-- CAJA PRINCIPAL: JUGADA ACTIVA (RECOMENDADA O CAMBIADA POR TI) -->
-            <div class="p-3.5 rounded-xl bg-gradient-to-br ${md.esManual ? 'from-amber-950/55 via-gray-900 to-gray-900 border border-amber-400/70' : 'from-emerald-950/70 via-gray-900 to-gray-900 border border-emerald-400/60'} space-y-2">
+            <div class="p-3.5 rounded-xl bg-gradient-to-br ${md.esManual ? 'from-amber-950/55 via-gray-900 to-gray-900 border border-amber-400/70' : (esExcelCard ? 'from-fuchsia-950/65 via-gray-900 to-gray-900 border border-fuchsia-400/70' : 'from-emerald-950/70 via-gray-900 to-gray-900 border border-emerald-400/60')} space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] font-black uppercase tracking-wide px-2 py-0.5 rounded ${md.esManual ? 'bg-amber-400/20 text-amber-200 border border-amber-400/50' : 'bg-emerald-400/20 text-emerald-200 border border-emerald-400/40'}">
+                <span class="text-[10px] font-black uppercase tracking-wide px-2 py-0.5 rounded ${md.esManual ? 'bg-amber-400/20 text-amber-200 border border-amber-400/50' : (esExcelCard ? 'bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-400/60' : 'bg-emerald-400/20 text-emerald-200 border border-emerald-400/40')}">
                   ${md.sello}
                 </span>
                 ${md.esManual ? `
@@ -3083,7 +3146,12 @@
 
         const eidsFijadosPend = new Set(listaFijadas.filter(f => f.estado === 'PENDIENTE').map(f => f.eid));
         carrerasEvaluadas
-          .filter(c => (subfiltroRacing === 'ALL' || c.sp === subfiltroRacing) && !eidsFijadosPend.has(c.eid))
+          .filter(c => {
+            if (eidsFijadosPend.has(c.eid)) return false;
+            if (subfiltroRacing === 'EXCEL') return Boolean(c.mejorDato && c.mejorDato.esJoyaExcel);
+            if (subfiltroRacing === '55') return c.sp === '55' && !c.esExtraLargaCaballo;
+            return subfiltroRacing === 'ALL' || c.sp === subfiltroRacing;
+          })
           .slice(0, 36)
           .forEach(c => bloques.push(renderizarTarjetaCarreraRacing(c)));
       }
