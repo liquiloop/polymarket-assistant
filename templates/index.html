@@ -60,7 +60,7 @@
           🏇 Racing: El Mejor Dato (<span id="nav-cnt-racing-all">0</span>)
         </button>
         <button onclick="cambiarEntornoPrincipal('racing', '55')" id="nav-env-racing-55" class="px-3 py-1.5 rounded-xl font-bold border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60">
-          🐎 Horse racing (<span id="nav-cnt-racing-55">0</span>)
+          🐎 Horse ≤1200m (<span id="nav-cnt-racing-55">0</span>)
         </button>
         <button onclick="cambiarEntornoPrincipal('racing', '58')" id="nav-env-racing-58" class="px-3 py-1.5 rounded-xl font-bold border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60">
           🐕 Greyhound (<span id="nav-cnt-racing-58">0</span>)
@@ -272,7 +272,7 @@
             💎 El Mejor Dato · Todas (<span id="rcount-ALL">0</span>)
           </button>
           <button onclick="cambiarSubfiltroRacing('55')" id="rtab-55" class="px-3.5 py-2 rounded-xl border border-amber-400/50 bg-amber-500/10 text-amber-200 font-bold transition cursor-pointer">
-            🐎 Horse racing (<span id="rcount-55">0</span>)
+            🐎 Horse ≤1200m (<span id="rcount-55">0</span>)
           </button>
           <button onclick="cambiarSubfiltroRacing('58')" id="rtab-58" class="px-3.5 py-2 rounded-xl border border-teal-400/50 bg-teal-500/10 text-teal-200 font-bold transition cursor-pointer">
             🐕 Greyhound (<span id="rcount-58">0</span>)
@@ -1709,6 +1709,11 @@
           const sp = String(desc.sport || '');
           if (sp !== '55' && sp !== '58' && sp !== '202') continue;
 
+          // Regla estricta en Caballos (sp === '55'): escoger SOLO sprints de 1,200 metros o menos
+          const rMeta = desc.race || {};
+          const distMetros = parseInt(rMeta.trackDistance || 0, 10) || 0;
+          if (sp === '55' && (distMetros <= 0 || distMetros > 1200)) continue;
+
           const sched = Number(desc.scheduled || 0);
           const matchStatus = Number((ev.state || {}).match_status || 0);
           // Solo carreras que aún no han salido (con margen de +20 seg antes del timbre) y dentro de las próximas 10h
@@ -1743,7 +1748,6 @@
           const spSlug = (sports[sp] || {}).slug || (sp === '55' ? 'horse-racing' : (sp === '58' ? 'greyhound' : 'harness'));
           const cObj = cats[String(desc.category)] || {};
           const tObj = tourns[String(desc.tournament)] || {};
-          const rMeta = desc.race || {};
 
           const urlBc = `https://playbc.fun/sports/${spSlug}/${cObj.slug || 'all'}/${tObj.slug || 'all'}/${desc.slug || 'race'}-${eid}`;
 
