@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "BC Strategy v2.4 — eBasket O/U + Racing & Armador de Combos (1-8)",
-  "version": "2.4.0",
-  "description": "Selecciona Over/Under en eBasket o arma Combos automáticos de 1 a 8 carreras en BC Racing directamente en tu Betslip verde.",
+  "name": "PolyEdge & BC Strategy v2.5 — Hockey Polymarket + eBasket + Racing",
+  "version": "2.5.0",
+  "description": "Auto-compra y Cash-Out en Polymarket Hockey NHL (Moneyline, Spreads, Totals) + Auto-Betslip en BC.GAME.",
   "permissions": ["tabs", "storage"],
   "background": {
     "service_worker": "background.js"
