@@ -50,9 +50,12 @@
         </div>
       </div>
 
-      <!-- BARRA SELECTORA DE ENTORNO: eBASKET vs LAS 3 OPCIONES DE BC RACING -->
+      <!-- BARRA SELECTORA DE ENTORNO: POLYMARKET NHL + eBASKET + BC RACING -->
       <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-800/80 text-xs">
-        <span class="text-[11px] font-bold text-gray-400 mr-1">Modo BC.GAME:</span>
+        <span class="text-[11px] font-bold text-gray-400 mr-1">Estrategia:</span>
+        <button onclick="cambiarEntornoPrincipal('nhl')" id="nav-env-nhl" class="px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-sky-500/20 border-sky-400/70 text-sky-200 hover:bg-sky-500/30">
+          🏒 Hockey Polymarket (<span id="nav-cnt-nhl">0</span>)
+        </button>
         <button onclick="cambiarEntornoPrincipal('ebasket')" id="nav-env-ebasket" class="px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-amber-500/20 border-amber-400 text-amber-200 ring-2 ring-white">
           🏀 eBasket Over/Under
         </button>
@@ -400,6 +403,139 @@
 
     </div><!-- FIN #vista-racing -->
 
+    <!-- ==================== VISTA 3: HOCKEY NHL POLYMARKET (LA MEJOR OPORTUNIDAD vs VEGAS) ==================== -->
+    <div id="vista-nhl" class="hidden space-y-6">
+
+      <!-- MARCADOR OFICIAL HOCKEY POLYMARKET -->
+      <section class="glass-card rounded-2xl p-5 border-2 border-sky-500/50 shadow-[0_0_28px_rgba(14,165,233,0.16)] space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-800 pb-3.5">
+          <div>
+            <h2 class="text-sm font-black text-white flex flex-wrap items-center gap-2">
+              🏒 Marcador Oficial Hockey NHL — Polymarket vs. Las Vegas
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/50 font-bold">Spread ~1¢ · Cash-Out Anticipado Disponible</span>
+            </h2>
+            <p class="text-xs text-gray-400 mt-0.5">
+              Compara en vivo las probabilidades reales desvigadas de <b>Las Vegas (DraftKings NHL)</b> contra los 15 mercados de cada partido en <b>Polymarket</b> (incluye prórroga y penaltis).
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 text-xs">
+            <div class="flex items-center gap-1.5 bg-gray-900 border border-sky-500/40 px-3 py-1.5 rounded-lg">
+              <span class="text-gray-300 font-semibold">Compra Base: $</span>
+              <input type="number" id="input-stake-nhl" value="1" min="1" step="0.5" onchange="sincronizarStakeDesdeNhl()" class="w-16 bg-gray-800 border border-gray-700 rounded px-1.5 py-0.5 text-sky-300 font-black text-right focus:outline-none" />
+            </div>
+
+            <button onclick="toggleAutoTradePoly()" id="btn-autotrade-poly" class="px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 font-bold transition cursor-pointer" title="Si está en ON, la extensión hace clic también en el botón azul Trade automáticamente al abrir Polymarket">
+              🤖 1-Clic Trade Poly: OFF
+            </button>
+
+            <button onclick="limpiarResueltasNhl()" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition cursor-pointer">
+              <i class="fa-solid fa-broom"></i> Limpiar Cerradas
+            </button>
+
+            <button onclick="reiniciarContadorNhl()" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-red-900/40 text-gray-400 hover:text-red-300 border border-gray-700 transition cursor-pointer">
+              <i class="fa-solid fa-trash-can"></i> Reiniciar 0-0
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div onclick="cambiarSubfiltroNhl('PIN')" class="bg-gray-900/90 hover:bg-gray-800/80 cursor-pointer transition rounded-xl p-3.5 border border-cyan-500/40">
+            <div class="text-[11px] text-cyan-300 font-bold">📌 Posiciones Abiertas</div>
+            <div class="text-2xl font-black text-cyan-300 mt-0.5" id="nkpi-vivas">0</div>
+            <div class="text-[10px] text-gray-400">Cotizando precio en vivo</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-emerald-500/40">
+            <div class="text-[11px] text-emerald-300 font-bold">🏆 Ganadas NHL</div>
+            <div class="text-2xl font-black text-emerald-400 mt-0.5" id="nkpi-ganadas">0</div>
+            <div class="text-[10px] text-gray-400">Resueltas o Cash-Out +</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-red-500/40">
+            <div class="text-[11px] text-red-300 font-bold">❌ Perdidas NHL</div>
+            <div class="text-2xl font-black text-red-400 mt-0.5" id="nkpi-perdidas">0</div>
+            <div class="text-[10px] text-gray-400">Resueltas oficialmente</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-amber-500/40">
+            <div class="text-[11px] text-amber-300 font-bold">🎯 Efectividad</div>
+            <div class="text-2xl font-black text-amber-300 mt-0.5" id="nkpi-winrate">0%</div>
+            <div class="text-[10px] text-gray-400" id="nkpi-total">0 resueltas</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-gray-800 col-span-2 sm:col-span-1">
+            <div class="text-[11px] text-gray-400 font-bold">💰 Balance NHL ($)</div>
+            <div class="text-2xl font-black font-mono text-gray-200 mt-0.5" id="nkpi-pnl">$0.00</div>
+            <div class="text-[10px] text-gray-400">Cero comisión casino</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FILTROS DE OPORTUNIDAD NHL -->
+      <section class="glass-card rounded-xl p-3.5 border border-gray-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button onclick="cambiarSubfiltroNhl('ALL')" id="ntab-ALL" class="px-3.5 py-2 rounded-xl border border-sky-400/70 bg-sky-500/20 text-sky-200 font-black transition cursor-pointer ring-2 ring-white">
+            💎 Mejor Oportunidad · Todos (<span id="ncount-ALL">0</span>)
+          </button>
+          <button onclick="cambiarSubfiltroNhl('EV')" id="ntab-EV" class="px-3.5 py-2 rounded-xl border border-emerald-400/60 bg-emerald-500/15 text-emerald-200 font-black transition cursor-pointer" title="Donde Polymarket vende más barato que la probabilidad real de Las Vegas">
+            ⚡ Precio Regalo +EV (<span id="ncount-EV">0</span>)
+          </button>
+          <button onclick="cambiarSubfiltroNhl('SAFE')" id="ntab-SAFE" class="px-3.5 py-2 rounded-xl border border-teal-400/50 bg-teal-500/10 text-teal-200 font-bold transition cursor-pointer" title="Colchones de alta probabilidad: +1.5 goles de ventaja, Over 4.5 o Under 7.5">
+            🛡️ Colchones Seguros (<span id="ncount-SAFE">0</span>)
+          </button>
+          <button onclick="cambiarSubfiltroNhl('LIVE')" id="ntab-LIVE" class="px-3.5 py-2 rounded-xl border border-red-400/60 bg-red-500/15 text-red-200 font-bold transition cursor-pointer">
+            🔴 En Vivo (<span id="ncount-LIVE">0</span>)
+          </button>
+          <button onclick="cambiarSubfiltroNhl('PIN')" id="ntab-PIN" class="px-3.5 py-2 rounded-xl border border-cyan-400/60 bg-cyan-500/15 text-cyan-200 font-black transition cursor-pointer">
+            📌 Solo Mis Fijadas (<span id="ncount-PIN">0</span>)
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+          <div class="flex items-center gap-1.5">
+            <span class="text-gray-400">Ordenar:</span>
+            <select id="select-nhl-sort" onchange="recalcularTableroNhl()" class="bg-gray-900 border border-gray-700 rounded-lg px-2 py-1.5 text-sky-300 font-bold focus:outline-none">
+              <option value="BEST" selected>💎 Mejor Oportunidad (Valor + %)</option>
+              <option value="EDGE">⚡ Mayor Descuento vs Vegas (+¢)</option>
+              <option value="PROB">🛡️ Mayor % Probabilidad Real</option>
+              <option value="SOON">⏱️ Hora de Inicio</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <span class="text-gray-400">Ganancia Mín:</span>
+            <select id="select-nhl-minroi" onchange="recalcularTableroNhl()" class="bg-gray-900 border border-gray-700 rounded-lg px-2 py-1.5 text-amber-300 font-black focus:outline-none">
+              <option value="22">+22% (≤82¢ · 1.22x)</option>
+              <option value="30" selected>+30% (≤77¢ · 1.30x)</option>
+              <option value="40">+40% (≤71¢ · 1.40x)</option>
+              <option value="55">+55% (≤64¢ · 1.55x)</option>
+              <option value="75">+75% (≤57¢ · 1.75x)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOADING NHL -->
+      <div id="spinner-nhl" class="hidden py-16 text-center text-gray-400">
+        <i class="fa-solid fa-hockey-puck fa-bounce text-4xl text-sky-400 mb-3"></i>
+        <p class="text-sm font-bold text-gray-200">Cruzando libros de órdenes de Polymarket NHL contra las cuotas profesionales de Las Vegas...</p>
+      </div>
+
+      <!-- GRILLA DE PARTIDOS NHL -->
+      <div id="grilla-nhl" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <!-- VACÍO NHL -->
+      <div id="vacio-nhl" class="hidden glass-card rounded-2xl border border-gray-800 p-8 text-center space-y-2">
+        <i class="fa-solid fa-hockey-puck text-4xl text-gray-600 mb-1"></i>
+        <h3 class="text-base font-black text-white">No hay mercados NHL que cumplan este filtro específico ahora mismo</h3>
+        <p class="text-xs text-gray-400 max-w-xl mx-auto">
+          Prueba cambiando a <b>«💎 Mejor Oportunidad · Todos»</b> o bajando <b>«Ganancia Mín»</b> a <b>+22% / +30%</b> para ver todos los colchones abiertos.
+        </p>
+      </div>
+
+    </div><!-- FIN #vista-nhl -->
+
   </main>
 
   <script>
@@ -422,7 +558,8 @@
     let configApp = {
       stake: 1.0,
       minK: 1.30,
-      oneClickBC: false
+      oneClickBC: false,
+      autoTradePoly: false
     };
 
     function cargarTodoLocal() {
@@ -431,6 +568,7 @@
         if (c.stake) configApp.stake = Math.max(parseFloat(c.stake) || 1, 0.5);
         if (c.minK) configApp.minK = parseFloat(c.minK) || 1.30;
         if (typeof c.oneClickBC === 'boolean') configApp.oneClickBC = c.oneClickBC;
+        if (typeof c.autoTradePoly === 'boolean') configApp.autoTradePoly = c.autoTradePoly;
       } catch (e) {}
 
       try {
@@ -448,8 +586,11 @@
       document.getElementById('input-stake').value = configApp.stake;
       const inpR = document.getElementById('input-stake-racing');
       if (inpR) inpR.value = configApp.stake;
+      const inpN = document.getElementById('input-stake-nhl');
+      if (inpN) inpN.value = Math.max(configApp.stake, 1);
       document.getElementById('select-min-k').value = String(configApp.minK.toFixed(2));
       actualizarBotonOneClickUI();
+      actualizarBotonAutoPolyUI();
       renderizarKPIs();
     }
 
@@ -1383,7 +1524,9 @@
     }
 
     function actualizarModoActivo() {
-      if (entornoActivo === 'racing') {
+      if (entornoActivo === 'nhl') {
+        escanearHockeyPolymarket(false);
+      } else if (entornoActivo === 'racing') {
         escanearBcRacing(false);
       } else {
         escanearBcEbasket(false);
@@ -1392,13 +1535,14 @@
 
     function cambiarEntornoPrincipal(modo, sportFiltro = null) {
       entornoActivo = modo;
-      if (sportFiltro) subfiltroRacing = sportFiltro;
+      if (modo === 'racing' && sportFiltro) subfiltroRacing = sportFiltro;
       try {
         localStorage.setItem(STORAGE_ENV_MODE_KEY, JSON.stringify({ modo: entornoActivo, sub: subfiltroRacing }));
       } catch (e) {}
 
       const vEbasket = document.getElementById('vista-ebasket');
       const vRacing = document.getElementById('vista-racing');
+      const vNhl = document.getElementById('vista-nhl');
       const hIconBox = document.getElementById('header-badge-icon');
       const hFa = document.getElementById('header-fa-icon');
       const hTitle = document.getElementById('header-main-title');
@@ -1406,16 +1550,34 @@
       const hSub = document.getElementById('header-subtitle');
 
       // Resaltar botón superior activo
-      const navIds = ['nav-env-ebasket', 'nav-env-racing-ALL', 'nav-env-racing-55', 'nav-env-racing-58', 'nav-env-racing-202'];
+      const navIds = ['nav-env-nhl', 'nav-env-ebasket', 'nav-env-racing-ALL', 'nav-env-racing-55', 'nav-env-racing-58', 'nav-env-racing-202'];
       navIds.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         el.className = 'px-3.5 py-1.5 rounded-xl font-bold border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60';
       });
 
-      if (modo === 'ebasket') {
+      if (modo === 'nhl') {
+        vEbasket.classList.add('hidden');
+        vRacing.classList.add('hidden');
+        if (vNhl) vNhl.classList.remove('hidden');
+        const activeBtn = document.getElementById('nav-env-nhl');
+        if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-sky-500/25 border-sky-400 text-sky-200 ring-2 ring-white';
+        hIconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 via-cyan-500 to-blue-600 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-sky-500/25';
+        hFa.className = 'fa-solid fa-hockey-puck';
+        hTitle.innerHTML = 'Hockey NHL <span class="text-sky-400">POLYMARKET PRO</span>';
+        hPill.innerText = 'Vegas vs Polymarket · Spread ~1¢';
+        hSub.innerHTML = '<b>Precio Regalo +EV</b> · <b>Spread +1.5 / −1.5</b> · <b>Over / Under Goles</b> &nbsp;·&nbsp; Sin el 30% de comisión de casino y con Cash-Out en vivo';
+        sincronizarPillsSubfiltroNhl();
+        if (juegosNhlCrudos.length === 0) {
+          escanearHockeyPolymarket(false);
+        } else {
+          recalcularTableroNhl();
+        }
+      } else if (modo === 'ebasket') {
         vEbasket.classList.remove('hidden');
         vRacing.classList.add('hidden');
+        if (vNhl) vNhl.classList.add('hidden');
         const activeBtn = document.getElementById('nav-env-ebasket');
         if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-amber-500/20 border-amber-400 text-amber-200 ring-2 ring-white';
         hIconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 via-amber-500 to-emerald-500 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-orange-500/25';
@@ -1426,6 +1588,7 @@
       } else {
         vEbasket.classList.add('hidden');
         vRacing.classList.remove('hidden');
+        if (vNhl) vNhl.classList.add('hidden');
         const navKey = ['55', '58', '202'].includes(subfiltroRacing) ? `nav-env-racing-${subfiltroRacing}` : 'nav-env-racing-ALL';
         const activeBtn = document.getElementById(navKey);
         if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-emerald-500/25 border-emerald-400 text-emerald-200 ring-2 ring-white';
@@ -3174,24 +3337,1021 @@
       });
     }, 1000);
 
+    // =========================================================================
+    // MOTOR CUANTITATIVO HOCKEY NHL: POLYMARKET vs. LAS VEGAS (DRAFTKINGS/ESPN)
+    // Modelo Bivariado Poisson + OT/Shootout Calibrado + Cash-Out en Vivo
+    // =========================================================================
+    const STORAGE_NHL_STATS_KEY = 'poly_nhl_vegas_stats_v1';
+    const STORAGE_NHL_PINNED_KEY = 'poly_nhl_vegas_pinned_v1';
+
+    let subfiltroNhl = 'ALL'; // 'ALL' | 'EV' | 'SAFE' | 'LIVE' | 'PIN'
+    let juegosNhlCrudos = [];
+    let juegosNhlEvaluados = [];
+    let seleccionManualNhl = {}; // { [slug]: mktKey }
+    let fijadasNhl = {};
+    let statsNhl = { wins: 0, losses: 0, pnlUsd: 0, historialIds: {} };
+
+    function cargarLocalNhl() {
+      try {
+        const sn = JSON.parse(localStorage.getItem(STORAGE_NHL_STATS_KEY) || '{}');
+        statsNhl = Object.assign({ wins: 0, losses: 0, pnlUsd: 0, historialIds: {} }, sn);
+        if (!statsNhl.historialIds) statsNhl.historialIds = {};
+      } catch (e) {}
+
+      try {
+        fijadasNhl = JSON.parse(localStorage.getItem(STORAGE_NHL_PINNED_KEY) || '{}') || {};
+      } catch (e) {
+        fijadasNhl = {};
+      }
+      renderizarKPIsNhl();
+    }
+
+    function guardarFijadasNhl() {
+      try { localStorage.setItem(STORAGE_NHL_PINNED_KEY, JSON.stringify(fijadasNhl)); } catch (e) {}
+      renderizarKPIsNhl();
+    }
+
+    function guardarStatsNhl() {
+      try { localStorage.setItem(STORAGE_NHL_STATS_KEY, JSON.stringify(statsNhl)); } catch (e) {}
+      renderizarKPIsNhl();
+    }
+
+    function sincronizarStakeDesdeNhl() {
+      const inpN = document.getElementById('input-stake-nhl');
+      if (!inpN) return;
+      const val = Math.max(parseFloat(inpN.value) || 1, 1);
+      inpN.value = val;
+      document.getElementById('input-stake').value = val;
+      guardarConfig();
+      renderizarTableroNhl();
+    }
+
+    function toggleAutoTradePoly() {
+      configApp.autoTradePoly = !configApp.autoTradePoly;
+      guardarConfig();
+      actualizarBotonAutoPolyUI();
+    }
+
+    function actualizarBotonAutoPolyUI() {
+      const btn = document.getElementById('btn-autotrade-poly');
+      if (!btn) return;
+      btn.className = configApp.autoTradePoly
+        ? 'px-3 py-1.5 rounded-lg bg-sky-500/25 border border-sky-400 text-sky-200 font-black transition cursor-pointer'
+        : 'px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 font-bold transition cursor-pointer';
+      btn.innerText = `🤖 1-Clic Trade Poly: ${configApp.autoTradePoly ? 'ON' : 'OFF'}`;
+    }
+
+    function sincronizarPillsSubfiltroNhl() {
+      ['ALL', 'EV', 'SAFE', 'LIVE', 'PIN'].forEach(k => {
+        const el = document.getElementById('ntab-' + k);
+        if (!el) return;
+        if (k === subfiltroNhl) el.classList.add('ring-2', 'ring-white', 'scale-105');
+        else el.classList.remove('ring-2', 'ring-white', 'scale-105');
+      });
+    }
+
+    function cambiarSubfiltroNhl(nuevo) {
+      subfiltroNhl = nuevo;
+      sincronizarPillsSubfiltroNhl();
+      renderizarTableroNhl();
+    }
+
+    function americanAProb(oddStr) {
+      if (!oddStr) return 0;
+      const s = String(oddStr).trim().toUpperCase();
+      if (s === 'EVEN') return 0.5;
+      const v = parseFloat(s);
+      if (isNaN(v) || v === 0) return 0;
+      return v < 0 ? (-v) / ((-v) + 100.0) : 100.0 / (v + 100.0);
+    }
+
+    function desvigarPar(p1, p2) {
+      const t = p1 + p2;
+      return t > 0 ? [p1 / t, p2 / t] : [0.5, 0.5];
+    }
+
+    function pmfPoissonArr(lam, maxK = 15) {
+      const arr = new Array(maxK + 1).fill(0);
+      const l = Math.max(0.05, lam);
+      arr[0] = Math.exp(-l);
+      for (let k = 1; k <= maxK; k++) {
+        arr[k] = arr[k - 1] * (l / k);
+      }
+      return arr;
+    }
+
+    // Construye distribución conjunta NHL incluyendo Prórroga + Shootout (+1 gol al ganador de OT/SO, regla exacta de Polymarket!)
+    function construirModeloGolesNhlOT(lamTotalReg, probHomeWinMeta, liveAway = 0, liveHome = 0) {
+      let loS = 0.22, hiS = 0.78;
+      for (let it = 0; it < 16; it++) {
+        const midS = (loS + hiS) / 2.0;
+        const pA = pmfPoissonArr(lamTotalReg * (1.0 - midS), 14);
+        const pH = pmfPoissonArr(lamTotalReg * midS, 14);
+        let pHome = 0;
+        for (let a = 0; a <= 14; a++) {
+          for (let h = 0; h <= 14; h++) {
+            const ga = liveAway + a;
+            const gh = liveHome + h;
+            const pr = pA[a] * pH[h];
+            if (gh > ga) pHome += pr;
+            else if (gh === ga) pHome += pr * probHomeWinMeta;
+          }
+        }
+        if (pHome < probHomeWinMeta) loS = midS;
+        else hiS = midS;
+      }
+      const shareH = (loS + hiS) / 2.0;
+      const pA = pmfPoissonArr(lamTotalReg * (1.0 - shareH), 14);
+      const pH = pmfPoissonArr(lamTotalReg * shareH, 14);
+
+      const celdas = [];
+      for (let a = 0; a <= 14; a++) {
+        for (let h = 0; h <= 14; h++) {
+          const pr = pA[a] * pH[h];
+          if (pr < 1e-7) continue;
+          const ga = liveAway + a;
+          const gh = liveHome + h;
+          if (ga === gh) {
+            // Empate en tiempo regular -> OT / Penaltis suma +1 gol al ganador!
+            celdas.push({ ga: ga, gh: gh + 1, pr: pr * probHomeWinMeta });
+            celdas.push({ ga: ga + 1, gh: gh, pr: pr * (1.0 - probHomeWinMeta) });
+          } else {
+            celdas.push({ ga, gh, pr });
+          }
+        }
+      }
+      return celdas;
+    }
+
+    function calibrarLambdaDesdeTotalVegas(lineaTotal, probOverMeta, probHomeMeta) {
+      let lo = 3.2, hi = 8.4;
+      for (let it = 0; it < 16; it++) {
+        const mid = (lo + hi) / 2.0;
+        const celdas = construirModeloGolesNhlOT(mid, probHomeMeta, 0, 0);
+        let pOv = 0;
+        for (const c of celdas) {
+          if ((c.ga + c.gh) > lineaTotal) pOv += c.pr;
+        }
+        if (pOv < probOverMeta) lo = mid;
+        else hi = mid;
+      }
+      return (lo + hi) / 2.0;
+    }
+
+    function formatearFechaEspn(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}${m}${d}`;
+    }
+
+    function parsearMinutosJugadosNhl(period, displayClock) {
+      const p = Math.max(1, Number(period || 1));
+      if (p > 3) return 60;
+      const partes = String(displayClock || '20:00').split(':');
+      const minRestPeriodo = partes.length === 2 ? (parseInt(partes[0], 10) + parseInt(partes[1], 10) / 60.0) : 10;
+      const jugadosEnPeriodo = Math.max(0, 20.0 - minRestPeriodo);
+      return Math.min(60, (p - 1) * 20.0 + jugadosEnPeriodo);
+    }
+
+    async function escanearHockeyPolymarket(silencioso = false) {
+      const icon = document.getElementById('scan-icon');
+      const spn = document.getElementById('spinner-nhl');
+      if (icon && entornoActivo === 'nhl') icon.classList.add('fa-spin');
+      if (!silencioso && juegosNhlCrudos.length === 0 && spn) spn.classList.remove('hidden');
+
+      try {
+        const hoy = new Date();
+        const manana = new Date(Date.now() + 86400000);
+        const fHoy = formatearFechaEspn(hoy);
+        const fMan = formatearFechaEspn(manana);
+
+        const [pmEvents, espnHoy, espnMan] = await Promise.all([
+          fetch('https://gamma-api.polymarket.com/events?tag_slug=nhl&active=true&closed=false&order=endDate&ascending=true&limit=40').then(r => r.json()).catch(() => []),
+          fetch(`https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=${fHoy}`).then(r => r.json()).catch(() => ({})),
+          fetch(`https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=${fMan}`).then(r => r.json()).catch(() => ({}))
+        ]);
+
+        // Indexar partidos ESPN (con cuotas DraftKings Vegas + marcador en vivo)
+        const espnMap = {};
+        const todosEspn = [...(espnHoy.events || []), ...(espnMan.events || [])];
+        for (const ev of todosEspn) {
+          const comp = (ev.competitions || [])[0] || {};
+          const comps = comp.competitors || [];
+          if (comps.length !== 2) continue;
+          const homeObj = comps.find(c => c.homeAway === 'home') || comps[0];
+          const awayObj = comps.find(c => c.homeAway === 'away') || comps[1];
+          const hShort = ((homeObj.team || {}).shortDisplayName || '').trim();
+          const aShort = ((awayObj.team || {}).shortDisplayName || '').trim();
+          const fIso = (ev.date || '').slice(0, 10);
+          espnMap[`${aShort.toLowerCase()}|${hShort.toLowerCase()}|${fIso}`] = { ev, comp, homeObj, awayObj };
+          espnMap[`${aShort.toLowerCase()}|${hShort.toLowerCase()}`] = { ev, comp, homeObj, awayObj };
+          espnMap[`${hShort.toLowerCase()}|${aShort.toLowerCase()}`] = { ev, comp, homeObj, awayObj };
+        }
+
+        const juegos = [];
+        for (const g of (pmEvents || [])) {
+          const titulo = (g.title || '').trim();
+          if (!titulo.includes(' vs. ') && !titulo.includes(' vs ')) continue;
+          const partes = titulo.replace(' vs. ', '|').replace(' vs ', '|').split('|').map(s => s.trim());
+          if (partes.length !== 2) continue;
+
+          const slug = g.slug || '';
+          // Extraer abreviaturas exactas de 3 letras del slug nhl-fla-mon-2026-12-05 -> FLA, MON
+          const mSlug = slug.match(/^nhl-([a-z]{2,4})-([a-z]{2,4})-(\d{4}-\d{2}-\d{2})/i);
+          const abbr0 = mSlug ? mSlug[1].toUpperCase() : partes[0].slice(0, 3).toUpperCase();
+          const abbr1 = mSlug ? mSlug[2].toUpperCase() : partes[1].slice(0, 3).toUpperCase();
+          const fechaSlug = mSlug ? mSlug[3] : '';
+
+          const matchEspn = espnMap[`${partes[0].toLowerCase()}|${partes[1].toLowerCase()}|${fechaSlug}`]
+            || espnMap[`${partes[0].toLowerCase()}|${partes[1].toLowerCase()}`]
+            || null;
+
+          let esVivo = false;
+          let yaTermino = false;
+          let estadoTexto = '';
+          let horaInicioMs = Date.parse(g.endDate || g.startDate || '') || (Date.now() + 7200000);
+          let score0 = 0, score1 = 0;
+          let logo0 = '', logo1 = '';
+          let vegas = null;
+          let nombreHome = partes[1];
+          let minJugados = 0;
+
+          if (matchEspn) {
+            const { ev, comp, homeObj, awayObj } = matchEspn;
+            horaInicioMs = Date.parse(ev.date || '') || horaInicioMs;
+            const stType = (ev.status || {}).type || {};
+            esVivo = stType.state === 'in';
+            yaTermino = stType.state === 'post';
+            estadoTexto = stType.shortDetail || '';
+            minJugados = esVivo ? parsearMinutosJugadosNhl((ev.status || {}).period, (ev.status || {}).displayClock) : 0;
+
+            const hShort = ((homeObj.team || {}).shortDisplayName || '').trim();
+            nombreHome = hShort;
+            const p0EsHome = partes[0].toLowerCase() === hShort.toLowerCase();
+            score0 = parseInt((p0EsHome ? homeObj.score : awayObj.score) || '0', 10) || 0;
+            score1 = parseInt((p0EsHome ? awayObj.score : homeObj.score) || '0', 10) || 0;
+            logo0 = ((p0EsHome ? homeObj.team : awayObj.team) || {}).logo || '';
+            logo1 = ((p0EsHome ? awayObj.team : homeObj.team) || {}).logo || '';
+
+            const oddsObj = (comp.odds || [])[0];
+            if (oddsObj) {
+              const ml = oddsObj.moneyline || {};
+              const phRaw = americanAProb(((ml.home || {}).close || {}).odds);
+              const paRaw = americanAProb(((ml.away || {}).close || {}).odds);
+              const [phFair, paFair] = (phRaw > 0 && paRaw > 0) ? desvigarPar(phRaw, paRaw) : [0.5, 0.5];
+
+              const spObj = oddsObj.pointSpread || {};
+              const shLine = ((spObj.home || {}).close || {}).line || '';
+              const saLine = ((spObj.away || {}).close || {}).line || '';
+              const pshRaw = americanAProb(((spObj.home || {}).close || {}).odds);
+              const psaRaw = americanAProb(((spObj.away || {}).close || {}).odds);
+              const [pshFair, psaFair] = (pshRaw > 0 && psaRaw > 0) ? desvigarPar(pshRaw, psaRaw) : [0, 0];
+
+              const totObj = oddsObj.total || {};
+              const ovLineStr = (((totObj.over || {}).close || {}).line || '').replace(/^[oOuU]/, '');
+              const vegasLine = parseFloat(ovLineStr) || 0;
+              const povRaw = americanAProb(((totObj.over || {}).close || {}).odds);
+              const punRaw = americanAProb(((totObj.under || {}).close || {}).odds);
+              const [povFair, punFair] = (povRaw > 0 && punRaw > 0) ? desvigarPar(povRaw, punRaw) : [0.5, 0.5];
+
+              if (phRaw > 0) {
+                vegas = {
+                  tieneVegas: true,
+                  hShort,
+                  aShort: ((awayObj.team || {}).shortDisplayName || '').trim(),
+                  phFair,
+                  paFair,
+                  shLine,
+                  saLine,
+                  pshFair,
+                  psaFair,
+                  vegasLine,
+                  povFair,
+                  punFair
+                };
+              }
+            }
+          }
+
+          if (yaTermino) continue;
+
+          // Si el partido aún no tiene cuotas Vegas (ej. falta mucho), calibrar base con el punto medio limpio de Polymarket
+          const mktsRaw = g.markets || [];
+          const mlMkt = mktsRaw.find(m => m.sportsMarketType === 'moneyline');
+          let polyPHome = 0.52;
+          if (mlMkt) {
+            const outsMl = typeof mlMkt.outcomes === 'string' ? JSON.parse(mlMkt.outcomes) : (mlMkt.outcomes || []);
+            const prsMl = (typeof mlMkt.outcomePrices === 'string' ? JSON.parse(mlMkt.outcomePrices) : (mlMkt.outcomePrices || [])).map(Number);
+            const idxHome = outsMl.findIndex(o => o.toLowerCase() === nombreHome.toLowerCase());
+            if (idxHome >= 0 && prsMl[idxHome] > 0) polyPHome = prsMl[idxHome];
+          }
+
+          const probHomeBase = (vegas && vegas.tieneVegas) ? vegas.phFair : polyPHome;
+          const lamPre = (vegas && vegas.vegasLine > 0)
+            ? calibrarLambdaDesdeTotalVegas(vegas.vegasLine, vegas.povFair, probHomeBase)
+            : 5.55;
+
+          const fracRestante = esVivo ? Math.max(0.05, (60.0 - minJugados) / 60.0) : 1.0;
+          const p0EsHome = partes[0].toLowerCase() === nombreHome.toLowerCase();
+          const liveHome = p0EsHome ? score0 : score1;
+          const liveAway = p0EsHome ? score1 : score0;
+          const celdasModelo = construirModeloGolesNhlOT(lamPre * fracRestante, probHomeBase, liveAway, liveHome);
+
+          // Evaluar los 15 sub-mercados de Polymarket en este juego
+          const candidatos = [];
+          for (const m of mktsRaw) {
+            const mType = m.sportsMarketType || '';
+            if (mType !== 'moneyline' && mType !== 'totals' && mType !== 'spreads') continue;
+
+            const outs = typeof m.outcomes === 'string' ? JSON.parse(m.outcomes) : (m.outcomes || []);
+            const prices = (typeof m.outcomePrices === 'string' ? JSON.parse(m.outcomePrices) : (m.outcomePrices || [])).map(Number);
+            if (outs.length !== 2) continue;
+
+            const hasBook = m.bestBid !== null && m.bestBid !== undefined && m.bestAsk !== null && m.bestAsk !== undefined;
+            const bid0 = hasBook ? parseFloat(m.bestBid) : (prices[0] || 0);
+            const ask0 = hasBook ? parseFloat(m.bestAsk) : (prices[0] || 0);
+            const spreadBookCents = hasBook ? Math.max(0, (ask0 - bid0) * 100) : 2.0;
+            // Descartar libros vacíos con spread abierto > 5.5¢
+            if (spreadBookCents > 5.5) continue;
+
+            const asks = [ask0, hasBook ? parseFloat((1.0 - bid0).toFixed(4)) : (prices[1] || 0)];
+            const bids = [bid0, hasBook ? parseFloat((1.0 - ask0).toFixed(4)) : (prices[1] || 0)];
+
+            if (mType === 'moneyline') {
+              for (let idx = 0; idx < 2; idx++) {
+                const eqName = outs[idx];
+                const ask = asks[idx];
+                if (ask < 0.34 || ask > 0.84) continue;
+                const esEqHome = eqName.toLowerCase() === nombreHome.toLowerCase();
+                let fairP = 0.5;
+                let fuenteRef = 'Modelo NHL';
+                if (!esVivo && vegas && vegas.tieneVegas) {
+                  fairP = esEqHome ? vegas.phFair : vegas.paFair;
+                  fuenteRef = 'Vegas Directo';
+                } else {
+                  fairP = celdasModelo.reduce((s, c) => s + ((esEqHome ? c.gh > c.ga : c.ga > c.gh) ? c.pr : 0), 0);
+                  fuenteRef = esVivo ? 'Vegas + Score Vivo' : 'Modelo Poisson OT';
+                }
+                const abbrEq = eqName.toLowerCase() === partes[0].toLowerCase() ? abbr0 : abbr1;
+                candidatos.push({
+                  mktKey: `${m.id}_${idx}`,
+                  marketId: String(m.id),
+                  polyTipo: 'ML',
+                  linea: '',
+                  side: '',
+                  outcome: eqName,
+                  abbr: abbrEq,
+                  etiqueta: `Ganador: ${eqName}`,
+                  subtipo: 'GANADOR (incl. OT/Pen.)',
+                  esColchon: false,
+                  ask,
+                  bid: bids[idx],
+                  spreadCents: spreadBookCents,
+                  fairP,
+                  fuenteRef
+                });
+              }
+            } else if (mType === 'totals') {
+              const lin = parseFloat(m.line || 0);
+              if (!lin || lin < 3.5 || lin > 8.5) continue;
+              for (let idx = 0; idx < 2; idx++) {
+                const sideName = outs[idx]; // "Over" | "Under"
+                const esOv = sideName.toLowerCase() === 'over';
+                const ask = asks[idx];
+                if (ask < 0.34 || ask > 0.84) continue;
+                let fairP = 0.5;
+                let fuenteRef = 'Poisson NHL OT';
+                if (!esVivo && vegas && vegas.vegasLine === lin) {
+                  fairP = esOv ? vegas.povFair : vegas.punFair;
+                  fuenteRef = 'Vegas Directo';
+                } else {
+                  fairP = celdasModelo.reduce((s, c) => s + ((esOv ? (c.ga + c.gh) > lin : (c.ga + c.gh) < lin) ? c.pr : 0), 0);
+                  if (esVivo) fuenteRef = 'Vegas + Score Vivo';
+                }
+                const esColchon = (esOv && lin <= 4.5) || (!esOv && lin >= 7.5);
+                candidatos.push({
+                  mktKey: `${m.id}_${idx}`,
+                  marketId: String(m.id),
+                  polyTipo: 'OU',
+                  linea: String(lin),
+                  side: esOv ? 'OVER' : 'UNDER',
+                  outcome: sideName,
+                  abbr: '',
+                  etiqueta: `${esOv ? 'OVER (Más de)' : 'UNDER (Menos de)'} ${lin} Goles`,
+                  subtipo: esColchon ? 'COLCHÓN DE GOLES' : 'TOTAL DE GOLES',
+                  esColchon,
+                  ask,
+                  bid: bids[idx],
+                  spreadCents: spreadBookCents,
+                  fairP,
+                  fuenteRef
+                });
+              }
+            } else if (mType === 'spreads') {
+              const absLin = Math.abs(parseFloat(m.line || 0));
+              if (absLin !== 1.5 && absLin !== 2.5) continue;
+              // En Polymarket spreads: outs[0] tiene -absLin (gana por >= absLin+0.5), outs[1] tiene +absLin!
+              for (let idx = 0; idx < 2; idx++) {
+                const eqName = outs[idx];
+                const esMenos = idx === 0;
+                const signoStr = esMenos ? `-${absLin}` : `+${absLin}`;
+                const ask = asks[idx];
+                if (ask < 0.34 || ask > 0.84) continue;
+                const esEqHome = eqName.toLowerCase() === nombreHome.toLowerCase();
+
+                let fairP = 0.5;
+                let fuenteRef = 'Poisson NHL OT';
+                if (!esVivo && absLin === 1.5 && vegas && vegas.pshFair > 0) {
+                  const vegasHomeMenos = vegas.shLine === '-1.5';
+                  if ((esEqHome && esMenos && vegasHomeMenos) || (!esEqHome && !esMenos && vegasHomeMenos)) {
+                    fairP = esMenos ? vegas.pshFair : vegas.psaFair;
+                    fuenteRef = 'Vegas Directo';
+                  } else if ((!esEqHome && esMenos && !vegasHomeMenos) || (esEqHome && !esMenos && !vegasHomeMenos)) {
+                    fairP = esMenos ? vegas.psaFair : vegas.pshFair;
+                    fuenteRef = 'Vegas Directo';
+                  } else {
+                    fairP = celdasModelo.reduce((s, c) => {
+                      const diffEq = esEqHome ? (c.gh - c.ga) : (c.ga - c.gh);
+                      return s + ((esMenos ? diffEq > absLin : diffEq > -absLin) ? c.pr : 0);
+                    }, 0);
+                  }
+                } else {
+                  fairP = celdasModelo.reduce((s, c) => {
+                    const diffEq = esEqHome ? (c.gh - c.ga) : (c.ga - c.gh);
+                    return s + ((esMenos ? diffEq > absLin : diffEq > -absLin) ? c.pr : 0);
+                  }, 0);
+                  if (esVivo) fuenteRef = 'Vegas + Score Vivo';
+                }
+
+                const abbrEq = eqName.toLowerCase() === partes[0].toLowerCase() ? abbr0 : abbr1;
+                candidatos.push({
+                  mktKey: `${m.id}_${idx}`,
+                  marketId: String(m.id),
+                  polyTipo: 'SPREAD',
+                  linea: signoStr,
+                  absLinea: String(absLin),
+                  side: esMenos ? 'MINUS' : 'PLUS',
+                  outcome: eqName,
+                  abbr: abbrEq,
+                  etiqueta: `${eqName} ${signoStr} Goles`,
+                  subtipo: !esMenos ? `VENTAJA +${absLin} GOLES` : `HÁNDICAP -${absLin}`,
+                  esColchon: !esMenos,
+                  ask,
+                  bid: bids[idx],
+                  spreadCents: spreadBookCents,
+                  fairP,
+                  fuenteRef
+                });
+              }
+            }
+          }
+
+          if (candidatos.length === 0) continue;
+
+          juegos.push({
+            slug,
+            titulo,
+            team0: partes[0],
+            team1: partes[1],
+            abbr0,
+            abbr1,
+            logo0,
+            logo1,
+            score0,
+            score1,
+            esVivo,
+            estadoTexto,
+            horaInicioMs,
+            volumenUsd: parseFloat(g.volume || 0) || 0,
+            tieneVegas: Boolean(vegas && vegas.tieneVegas),
+            urlPoly: `https://polymarket.com/sports/nhl/${slug}`,
+            candidatos
+          });
+        }
+
+        juegosNhlCrudos = juegos;
+        recalcularTableroNhl();
+        actualizarPosicionesFijadasNhl();
+      } catch (err) {
+        console.error('Error escaneando Hockey Polymarket:', err);
+      } finally {
+        if (icon && entornoActivo === 'nhl') icon.classList.remove('fa-spin');
+        if (spn) spn.classList.add('hidden');
+      }
+    }
+
+    function recalcularTableroNhl() {
+      const minRoiPct = parseFloat((document.getElementById('select-nhl-minroi') || {}).value || '30') || 30;
+      const maxAskPermitido = 1.0 / (1.0 + minRoiPct / 100.0);
+      const sortMode = (document.getElementById('select-nhl-sort') || {}).value || 'BEST';
+
+      const evaluados = [];
+      for (const j of juegosNhlCrudos) {
+        const opcionesCalificadas = j.candidatos
+          .filter(op => op.ask <= maxAskPermitido + 0.004 && op.fairP >= 0.44)
+          .map(op => {
+            const edgeCents = (op.fairP - op.ask) * 100.0;
+            const cuotaEq = 1.0 / op.ask;
+            const roiPct = (cuotaEq - 1.0) * 100.0;
+            const evPct = (op.fairP * cuotaEq - 1.0) * 100.0;
+            const esDirecta = op.fuenteRef === 'Vegas Directo';
+
+            // Puntaje cuantitativo: premia ventaja real sobre Vegas (+EV), alta probabilidad real y spread cerrado de 1¢
+            const score = op.fairP * 100
+              + edgeCents * (esDirecta ? 5.5 : 3.2)
+              + (op.esColchon ? 6 : 0)
+              - op.spreadCents * 1.5;
+
+            let sello = '';
+            if (edgeCents >= 0.6) {
+              sello = `⚡ PRECIO REGALO (+${edgeCents.toFixed(1)}¢ vs ${op.fuenteRef})`;
+            } else if (op.esColchon && op.fairP >= 0.64) {
+              sello = `🛡️ COLCHÓN SEGURO (${(op.fairP * 100).toFixed(1)}% Real)`;
+            } else {
+              sello = `🔥 SÓLIDA NHL (${(op.fairP * 100).toFixed(1)}% Real)`;
+            }
+
+            return {
+              ...op,
+              edgeCents,
+              cuotaEq,
+              roiPct,
+              evPct,
+              score,
+              sello
+            };
+          })
+          .sort((a, b) => b.score - a.score);
+
+        if (opcionesCalificadas.length === 0) continue;
+        evaluados.push({
+          ...j,
+          mejorOp: opcionesCalificadas[0],
+          topOpciones: opcionesCalificadas.slice(0, 5)
+        });
+      }
+
+      if (sortMode === 'EDGE') {
+        evaluados.sort((a, b) => b.mejorOp.edgeCents - a.mejorOp.edgeCents);
+      } else if (sortMode === 'PROB') {
+        evaluados.sort((a, b) => b.mejorOp.fairP - a.mejorOp.fairP);
+      } else if (sortMode === 'SOON') {
+        evaluados.sort((a, b) => a.horaInicioMs - b.horaInicioMs);
+      } else {
+        evaluados.sort((a, b) => (b.esVivo ? 25 : 0) + b.mejorOp.score - ((a.esVivo ? 25 : 0) + a.mejorOp.score));
+      }
+
+      juegosNhlEvaluados = evaluados;
+
+      const cntAll = evaluados.length;
+      const cntEv = evaluados.filter(x => x.mejorOp.edgeCents >= 0.5).length;
+      const cntSafe = evaluados.filter(x => x.mejorOp.esColchon && x.mejorOp.fairP >= 0.62).length;
+      const cntLive = evaluados.filter(x => x.esVivo).length;
+      const cntPin = Object.keys(fijadasNhl).length;
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      setTxt('nav-cnt-nhl', cntAll);
+      setTxt('ncount-ALL', cntAll);
+      setTxt('ncount-EV', cntEv);
+      setTxt('ncount-SAFE', cntSafe);
+      setTxt('ncount-LIVE', cntLive);
+      setTxt('ncount-PIN', cntPin);
+
+      if (entornoActivo === 'nhl') {
+        setTxt('status-radar', `${juegosNhlCrudos.length} juegos NHL en Polymarket · ${cntEv} con ventaja sobre Las Vegas`);
+        renderizarTableroNhl();
+      }
+    }
+
+    function seleccionarOpcionTarjetaNhl(slug, mktKey) {
+      if (!mktKey) delete seleccionManualNhl[slug];
+      else seleccionManualNhl[slug] = mktKey;
+      renderizarTableroNhl();
+    }
+
+    function obtenerOpcionActivaNhl(j) {
+      const key = seleccionManualNhl[j.slug];
+      if (!key) return { ...j.mejorOp, esManual: false };
+      if (j.mejorOp && j.mejorOp.mktKey === key) return { ...j.mejorOp, esManual: false };
+      const encontrada = (j.topOpciones || []).find(o => o.mktKey === key);
+      if (!encontrada) return { ...j.mejorOp, esManual: false };
+      return { ...encontrada, esManual: true, sello: `✏️ ELEGIDA POR TI (${(encontrada.fairP * 100).toFixed(1)}% Real)` };
+    }
+
+    function fijarJugadaNhl(slug, mktKey, silenciarToggle = false) {
+      const j = juegosNhlEvaluados.find(x => x.slug === slug);
+      const pinId = `nhl_${mktKey}`;
+
+      if (fijadasNhl[pinId]) {
+        if (!silenciarToggle) {
+          delete fijadasNhl[pinId];
+          guardarFijadasNhl();
+          renderizarTableroNhl();
+        }
+        return pinId;
+      }
+
+      if (!j) return null;
+      const op = (j.topOpciones || []).find(o => o.mktKey === mktKey) || j.mejorOp;
+      const stake = Math.max(configApp.stake || 1.0, 1.0);
+
+      fijadasNhl[pinId] = {
+        pinId,
+        slug: j.slug,
+        titulo: j.titulo,
+        urlPoly: j.urlPoly,
+        stake,
+        estado: 'ABIERTA',
+        pnlUsd: 0,
+        horaFijada: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        precioActual: op.ask,
+        jugada: {
+          mktKey: op.mktKey,
+          marketId: op.marketId,
+          polyTipo: op.polyTipo,
+          linea: op.linea,
+          absLinea: op.absLinea || op.linea,
+          side: op.side,
+          outcome: op.outcome,
+          abbr: op.abbr || '',
+          etiqueta: op.etiqueta,
+          askEntrada: op.ask,
+          cuotaEq: op.cuotaEq,
+          fairP: op.fairP
+        }
+      };
+
+      guardarFijadasNhl();
+      renderizarTableroNhl();
+      return pinId;
+    }
+
+    function abrirOrdenPolymarketNhl(slug, op, accion = 'BUY') {
+      guardarConfig();
+      const j = juegosNhlEvaluados.find(x => x.slug === slug) || Object.values(fijadasNhl).find(x => x.slug === slug);
+      if (!j) return;
+
+      const stake = Math.max(configApp.stake || 1.0, 1.0);
+      const cents = ((op.ask || op.askEntrada || 0.5) * 100).toFixed(1);
+      const params = new URLSearchParams({
+        polyedge_poly: '1',
+        master: configApp.autoTradePoly ? '1' : '0',
+        oid: `nhl_${op.mktKey}_${accion}_${Date.now()}`,
+        accion,
+        tipo: op.polyTipo,
+        linea: String(op.linea || ''),
+        abs_linea: String(op.absLinea || op.linea || ''),
+        side: String(op.side || ''),
+        outcome: String(op.outcome || ''),
+        abbr: String(op.abbr || ''),
+        stake: String(stake),
+        cents,
+        max_c: String((parseFloat(cents) + 2.5).toFixed(1)),
+        q: j.titulo
+      });
+
+      const urlBase = j.urlPoly || `https://polymarket.com/sports/nhl/${slug}`;
+      window.open(`${urlBase}#${params.toString()}`, '_blank');
+    }
+
+    function comprarYFijarNhlPolymarket(slug, mktKey) {
+      const j = juegosNhlEvaluados.find(x => x.slug === slug);
+      if (!j) return;
+      const op = (j.topOpciones || []).find(o => o.mktKey === mktKey) || j.mejorOp;
+      fijarJugadaNhl(slug, op.mktKey, true);
+      abrirOrdenPolymarketNhl(slug, op, 'BUY');
+    }
+
+    function venderCashOutFijadaNhl(pinId) {
+      const f = fijadasNhl[pinId];
+      if (!f) return;
+      abrirOrdenPolymarketNhl(f.slug, f.jugada, 'SELL');
+    }
+
+    function liquidarFijadaNhl(pinId, res, precioSalida = null) {
+      const f = fijadasNhl[pinId];
+      if (!f) return;
+      f.estado = res;
+      f.cerradoTs = Date.now();
+
+      if (!statsNhl.historialIds[pinId]) {
+        statsNhl.historialIds[pinId] = res;
+        const st = f.stake || 1.0;
+        const acciones = st / f.jugada.askEntrada;
+        if (res === 'WIN') {
+          statsNhl.wins += 1;
+          const pVenta = precioSalida !== null ? precioSalida : 1.0;
+          const gan = (acciones * pVenta) - st;
+          statsNhl.pnlUsd = parseFloat((statsNhl.pnlUsd + gan).toFixed(2));
+          f.pnlUsd = parseFloat(gan.toFixed(2));
+        } else {
+          statsNhl.losses += 1;
+          statsNhl.pnlUsd = parseFloat((statsNhl.pnlUsd - st).toFixed(2));
+          f.pnlUsd = parseFloat((-st).toFixed(2));
+        }
+        guardarStatsNhl();
+      }
+      guardarFijadasNhl();
+    }
+
+    async function actualizarPosicionesFijadasNhl() {
+      const abiertas = Object.values(fijadasNhl).filter(f => f.estado === 'ABIERTA');
+      if (abiertas.length === 0) return;
+
+      let cambio = false;
+      await Promise.all(abiertas.map(async f => {
+        try {
+          const r = await fetch(`https://gamma-api.polymarket.com/markets/${f.jugada.marketId}`);
+          const m = await r.json();
+          const outs = typeof m.outcomes === 'string' ? JSON.parse(m.outcomes) : (m.outcomes || []);
+          const prs = (typeof m.outcomePrices === 'string' ? JSON.parse(m.outcomePrices) : (m.outcomePrices || [])).map(Number);
+          const idx = parseInt(String(f.jugada.mktKey).split('_').pop() || '0', 10);
+          if (!isNaN(prs[idx])) {
+            f.precioActual = prs[idx];
+            cambio = true;
+            if (m.closed && (prs[idx] >= 0.98 || prs[idx] <= 0.02)) {
+              liquidarFijadaNhl(f.pinId, prs[idx] >= 0.98 ? 'WIN' : 'LOSS', prs[idx] >= 0.98 ? 1.0 : 0.0);
+            }
+          }
+        } catch (e) {}
+      }));
+
+      if (cambio) {
+        guardarFijadasNhl();
+        if (entornoActivo === 'nhl') renderizarTableroNhl();
+      }
+    }
+
+    function quitarFijadaNhl(pinId) {
+      delete fijadasNhl[pinId];
+      guardarFijadasNhl();
+      renderizarTableroNhl();
+    }
+
+    function limpiarResueltasNhl() {
+      for (const [k, v] of Object.entries(fijadasNhl)) {
+        if (v.estado !== 'ABIERTA') delete fijadasNhl[k];
+      }
+      guardarFijadasNhl();
+      renderizarTableroNhl();
+    }
+
+    function reiniciarContadorNhl() {
+      if (!confirm('¿Reiniciar a 0 las Ganadas, Perdidas y el Balance de Hockey Polymarket?')) return;
+      statsNhl = { wins: 0, losses: 0, pnlUsd: 0, historialIds: {} };
+      guardarStatsNhl();
+    }
+
+    function renderizarKPIsNhl() {
+      const vivas = Object.values(fijadasNhl).filter(x => x.estado === 'ABIERTA').length;
+      const w = statsNhl.wins || 0;
+      const l = statsNhl.losses || 0;
+      const tot = w + l;
+      const wr = tot > 0 ? Math.round((w / tot) * 100) : 0;
+      const pnl = statsNhl.pnlUsd || 0;
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      setTxt('nkpi-vivas', vivas);
+      setTxt('nkpi-ganadas', w);
+      setTxt('nkpi-perdidas', l);
+      setTxt('nkpi-winrate', `${wr}%`);
+      setTxt('nkpi-total', `${tot} resueltas`);
+      setTxt('ncount-PIN', Object.keys(fijadasNhl).length);
+
+      const elPnl = document.getElementById('nkpi-pnl');
+      if (elPnl) {
+        elPnl.innerText = `${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)}`;
+        elPnl.className = `text-2xl font-black font-mono mt-0.5 ${pnl > 0 ? 'text-emerald-400' : (pnl < 0 ? 'text-red-400' : 'text-gray-200')}`;
+      }
+    }
+
+    function renderizarTarjetaFijadaNhl(f) {
+      const acciones = f.stake / f.jugada.askEntrada;
+      const valorHoy = acciones * (f.precioActual || f.jugada.askEntrada);
+      const pnlVivo = valorHoy - f.stake;
+      const cobroFinal = acciones.toFixed(2);
+
+      let borde = 'border-2 border-cyan-400 shadow-[0_0_22px_rgba(34,211,238,0.2)]';
+      let banner = '';
+
+      if (f.estado === 'WIN') {
+        borde = 'border-2 border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.3)]';
+        banner = `<div class="p-3 rounded-xl bg-emerald-500/25 border-2 border-emerald-400 text-center text-sm font-black text-emerald-200">🏆 ¡GANADA EN POLYMARKET! (+$${(f.pnlUsd || (acciones - f.stake)).toFixed(2)})</div>`;
+      } else if (f.estado === 'LOSS') {
+        borde = 'border-2 border-red-500/80';
+        banner = `<div class="p-3 rounded-xl bg-red-950/70 border-2 border-red-500 text-center text-sm font-black text-red-200">❌ PERDIDA (-$${f.stake.toFixed(2)})</div>`;
+      } else {
+        const signo = pnlVivo >= 0 ? '+' : '';
+        banner = `
+          <div class="p-3 rounded-xl bg-sky-950/60 border border-sky-400/60 space-y-1.5 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-sky-200">📡 POSICIÓN ABIERTA</span>
+              <span class="font-black ${pnlVivo >= 0 ? 'text-emerald-300' : 'text-amber-300'}">${ (f.precioActual * 100).toFixed(1) }¢ (${signo}$${pnlVivo.toFixed(2)})</span>
+            </div>
+            <div class="flex items-center gap-1.5 pt-1 text-[10px] text-gray-400">
+              <span>¿Cerrar registro?:</span>
+              <button onclick="liquidarFijadaNhl('${f.pinId}', 'WIN', ${f.precioActual > f.jugada.askEntrada ? f.precioActual : 1.0}); renderizarTableroNhl();" class="px-2 py-0.5 rounded bg-emerald-900/60 hover:bg-emerald-600 text-emerald-200 border border-emerald-500/40 font-bold cursor-pointer">✅ Ganó / Vendí +</button>
+              <button onclick="liquidarFijadaNhl('${f.pinId}', 'LOSS'); renderizarTableroNhl();" class="px-2 py-0.5 rounded bg-red-900/60 hover:bg-red-600 text-red-200 border border-red-500/40 font-bold cursor-pointer">❌ Perdió</button>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="glass-card rounded-2xl p-5 ${borde} flex flex-col justify-between space-y-3.5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-sky-400 text-gray-950">📌 FIJADA NHL · ${f.horaFijada}</span>
+              <button onclick="quitarFijadaNhl('${f.pinId}')" class="px-2.5 py-0.5 rounded-lg bg-gray-800 hover:bg-red-900/50 text-gray-300 text-[11px] border border-gray-700 cursor-pointer">Quitar ✕</button>
+            </div>
+            ${banner}
+            <h3 class="text-sm font-black text-white">${escHtml(f.titulo)}</h3>
+            <div class="p-3 rounded-xl bg-gray-900 border border-gray-800 text-xs space-y-1">
+              <div class="flex justify-between"><span class="text-gray-400">Selección:</span><b class="text-sky-300">${escHtml(f.jugada.etiqueta)}</b></div>
+              <div class="flex justify-between"><span class="text-gray-400">Entrada Poly:</span><b class="text-white">${(f.jugada.askEntrada * 100).toFixed(1)}¢ (${f.jugada.cuotaEq.toFixed(2)}x)</b></div>
+              <div class="flex justify-between"><span class="text-gray-400">Si llega a 100¢ cobras:</span><b class="text-emerald-300">$${cobroFinal}</b></div>
+            </div>
+          </div>
+          ${f.estado === 'ABIERTA' ? `
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="abrirOrdenPolymarketNhl('${f.slug}', fijadasNhl['${f.pinId}'].jugada, 'BUY')" class="py-2 px-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 border border-sky-400/60 font-black text-xs cursor-pointer">
+                ⚡ Ir a Comprar
+              </button>
+              <button onclick="venderCashOutFijadaNhl('${f.pinId}')" class="py-2 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-gray-950 font-black text-xs cursor-pointer" title="Abrir Polymarket en modo VENDER (Max) para asegurar ganancia antes de que acabe el partido">
+                💰 Cash-Out / Vender
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderizarTarjetaJuegoNhl(j) {
+      const op = obtenerOpcionActivaNhl(j);
+      const stake = Math.max(configApp.stake || 1.0, 1.0);
+      const pinId = `nhl_${op.mktKey}`;
+      const yaFijada = Boolean(fijadasNhl[pinId]);
+
+      const cobroTotal = (stake * op.cuotaEq).toFixed(2);
+      const ganLimpia = (stake * (op.cuotaEq - 1.0)).toFixed(2);
+
+      const horaFmt = new Date(j.horaInicioMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const badgeEstado = j.esVivo
+        ? `<span class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-red-500/25 text-red-200 border border-red-400 animate-pulse">🔴 EN VIVO · ${escHtml(j.estadoTexto)} (${j.score0}-${j.score1})</span>`
+        : `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gray-800 text-sky-300 border border-gray-700">🏒 ${escHtml(j.estadoTexto || horaFmt)}</span>`;
+
+      const borde = op.esManual
+        ? 'border-2 border-amber-400 shadow-[0_0_24px_rgba(251,191,36,0.2)]'
+        : (op.edgeCents >= 0.5
+            ? 'border-2 border-emerald-400 shadow-[0_0_26px_rgba(16,185,129,0.24)]'
+            : 'border border-sky-500/50 shadow-[0_0_20px_rgba(14,165,233,0.14)]');
+
+      const filasOpciones = (j.topOpciones || []).map(cand => {
+        const activa = cand.mktKey === op.mktKey;
+        const descTag = cand.edgeCents >= 0.4
+          ? `<span class="text-emerald-300 font-black">+${cand.edgeCents.toFixed(1)}¢</span>`
+          : `<span class="text-gray-400">${(cand.fairP * 100).toFixed(0)}%</span>`;
+        return `
+          <button onclick="seleccionarOpcionTarjetaNhl('${j.slug}', '${cand.mktKey}')" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[11px] transition cursor-pointer ${activa ? 'bg-sky-500/25 border-2 border-amber-400 text-white font-black' : 'bg-gray-950/80 hover:bg-gray-800 border border-gray-800 text-gray-300'}">
+            <span class="truncate">${activa ? '🎯 ' : ''}${escHtml(cand.etiqueta)}</span>
+            <span class="shrink-0 flex items-center gap-2 font-mono">
+              ${descTag}
+              <span class="px-1.5 py-0.5 rounded bg-gray-900 border border-gray-700 text-amber-300 font-bold">${(cand.ask * 100).toFixed(0)}¢ (+${cand.roiPct.toFixed(0)}%)</span>
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <div class="glass-card rounded-2xl p-5 ${borde} flex flex-col justify-between space-y-3.5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              ${badgeEstado}
+              <span class="text-[10px] font-bold text-gray-400">Vol: $${Math.round(j.volumenUsd).toLocaleString()} · Spread ${op.spreadCents.toFixed(0)}¢</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                ${j.logo0 ? `<img src="${j.logo0}" class="w-6 h-6 object-contain" alt="" />` : ''}
+                <h3 class="text-base font-black text-white truncate">${escHtml(j.titulo)}</h3>
+                ${j.logo1 ? `<img src="${j.logo1}" class="w-6 h-6 object-contain" alt="" />` : ''}
+              </div>
+              <div class="shrink-0 px-2.5 py-1 rounded-xl bg-gray-900 border border-sky-500/50 text-center">
+                <span class="block text-[9px] uppercase font-bold text-gray-400">Prob. Real</span>
+                <span class="block text-base font-black font-mono text-sky-300">${(op.fairP * 100).toFixed(1)}%</span>
+              </div>
+            </div>
+
+            <!-- CAJA CENTRAL: LA MEJOR OPORTUNIDAD DEL PARTIDO -->
+            <div class="p-3.5 rounded-xl bg-gradient-to-br ${op.edgeCents >= 0.5 ? 'from-emerald-950/70 via-gray-900 to-gray-900 border border-emerald-400/70' : 'from-sky-950/65 via-gray-900 to-gray-900 border border-sky-400/60'} space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-sky-400/20 text-sky-200 border border-sky-400/40">
+                  ${op.sello}
+                </span>
+                ${op.esManual ? `
+                  <button onclick="seleccionarOpcionTarjetaNhl('${j.slug}', null)" class="text-[10px] text-cyan-300 font-bold hover:underline cursor-pointer">↺ Recomendada</button>
+                ` : `
+                  <span class="text-[10px] font-bold text-gray-300">${op.subtipo}</span>
+                `}
+              </div>
+
+              <div class="text-base font-black text-white">${escHtml(op.etiqueta)}</div>
+
+              <div class="pt-1.5 border-t border-gray-800 flex items-center justify-between">
+                <div>
+                  <span class="block text-[10px] text-gray-400">Precio en Polymarket:</span>
+                  <span class="text-sm font-black text-amber-300">${(op.ask * 100).toFixed(1)}¢ <span class="text-xs font-bold text-gray-300">(Cuota ${op.cuotaEq.toFixed(2)}x)</span></span>
+                </div>
+                <div class="text-right">
+                  <span class="block text-[10px] text-gray-400">Con $${stake.toFixed(2)} Ganas:</span>
+                  <span class="text-sm font-black text-emerald-300">+$${ganLimpia} <span class="text-[11px]">(+${op.roiPct.toFixed(0)}%)</span></span>
+                </div>
+              </div>
+
+              <div class="text-[11px] text-gray-300 bg-gray-950/70 px-2.5 py-1.5 rounded-lg border border-gray-800 flex items-center justify-between">
+                <span>📊 Valor Justo (${op.fuenteRef}): <b>${(op.fairP * 100).toFixed(1)}¢</b></span>
+                <span class="font-bold ${op.edgeCents >= 0 ? 'text-emerald-300' : 'text-gray-400'}">${op.edgeCents >= 0 ? `Ventaja +${op.edgeCents.toFixed(1)}¢` : `Dif. ${op.edgeCents.toFixed(1)}¢`}</span>
+              </div>
+            </div>
+
+            <!-- OTRAS OPCIONES LÍQUIDAS DE ESTE PARTIDO (Toca cualquiera para cambiar) -->
+            <div class="space-y-1">
+              <div class="text-[10px] font-bold text-gray-400 px-1">Mejores líneas de este juego (toca para cambiar):</div>
+              <div class="space-y-1">${filasOpciones}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="fijarJugadaNhl('${j.slug}', '${op.mktKey}')" class="py-2.5 px-3 rounded-xl font-black text-xs flex items-center justify-center gap-1.5 border transition cursor-pointer ${yaFijada ? 'bg-cyan-400 text-gray-950 border-cyan-300' : 'bg-gray-800 hover:bg-cyan-500/20 text-cyan-300 border-cyan-500/50'}">
+              <i class="fa-solid fa-thumbtack"></i>
+              <span>${yaFijada ? 'Fijada ✓' : 'Fijar Jugada'}</span>
+            </button>
+
+            <button onclick="comprarYFijarNhlPolymarket('${j.slug}', '${op.mktKey}')" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-sky-400 to-emerald-400 hover:from-sky-300 hover:to-emerald-300 text-gray-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-lg transition cursor-pointer">
+              <i class="fa-solid fa-bolt"></i>
+              <span>Comprar Poly ($${stake.toFixed(2)})</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderizarTableroNhl() {
+      const grilla = document.getElementById('grilla-nhl');
+      const vacio = document.getElementById('vacio-nhl');
+      if (!grilla || !vacio) return;
+
+      const bloques = [];
+      const listaPin = Object.values(fijadasNhl).sort((a, b) => (a.estado === 'ABIERTA' ? -1 : 1));
+
+      if (subfiltroNhl === 'PIN') {
+        listaPin.forEach(f => bloques.push(renderizarTarjetaFijadaNhl(f)));
+      } else {
+        listaPin.forEach(f => bloques.push(renderizarTarjetaFijadaNhl(f)));
+
+        juegosNhlEvaluados
+          .filter(j => {
+            if (subfiltroNhl === 'EV') return j.mejorOp.edgeCents >= 0.5;
+            if (subfiltroNhl === 'SAFE') return j.mejorOp.esColchon && j.mejorOp.fairP >= 0.62;
+            if (subfiltroNhl === 'LIVE') return j.esVivo;
+            return true;
+          })
+          .forEach(j => bloques.push(renderizarTarjetaJuegoNhl(j)));
+      }
+
+      if (bloques.length === 0) {
+        grilla.innerHTML = '';
+        vacio.classList.remove('hidden');
+      } else {
+        vacio.classList.add('hidden');
+        grilla.innerHTML = bloques.join('');
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       cargarTodoLocal();
       cargarLocalRacing();
+      cargarLocalNhl();
 
-      // Restaurar último entorno elegido si el usuario estaba en Racing
+      // Restaurar último entorno elegido (o arrancar en Hockey Polymarket si el usuario lo seleccionó)
       try {
         const savedEnv = JSON.parse(localStorage.getItem(STORAGE_ENV_MODE_KEY) || '{}');
-        if (savedEnv && savedEnv.modo === 'racing') {
+        if (savedEnv && savedEnv.modo === 'nhl') {
+          cambiarEntornoPrincipal('nhl');
+        } else if (savedEnv && savedEnv.modo === 'racing') {
           cambiarEntornoPrincipal('racing', savedEnv.sub || 'ALL');
         }
       } catch (e) {}
 
+      escanearHockeyPolymarket(true);
       escanearBcEbasket(false);
       escanearBcRacing(true);
 
-      // Escaneo rápido cada 10s para eBasket y cada 18s para BC Racing (cuotas + resultados oficiales)
+      // Escaneo continuo en vivo
       setInterval(() => escanearBcEbasket(true), 10000);
       setInterval(() => escanearBcRacing(true), 18000);
+      setInterval(() => escanearHockeyPolymarket(true), 16000);
     });
   </script>
 </body>
