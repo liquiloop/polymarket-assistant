@@ -53,8 +53,10 @@
           accion: (params.get("accion") || "BUY").toUpperCase(),
           tipo: (params.get("tipo") || "OU").toUpperCase(),
           linea: (params.get("linea") || "").trim(),
+          abs_linea: (params.get("abs_linea") || "").trim(),
           side: (params.get("side") || "OVER").toUpperCase(),
           outcome: (params.get("outcome") || "").trim(),
+          abbr: (params.get("abbr") || "").trim().toUpperCase(),
           stake: (params.get("stake") || "").trim(),
           cents: (params.get("cents") || "").trim(),
           q: (params.get("q") || "").trim()
@@ -110,7 +112,7 @@
       document.body.appendChild(banner);
     }
     banner.style.background = colorBg;
-    banner.innerHTML = `<span>🤖 <b>PolyEdge v2.0:</b> ${texto}</span>`;
+    banner.innerHTML = `<span>🏒 <b>PolyEdge v2.5:</b> ${texto}</span>`;
   }
 
   function dispararClickLimpioUnico(el) {
@@ -129,16 +131,27 @@
 
   function setReactInputValue(inputEl, val) {
     if (!inputEl) return;
+    const strVal = String(val);
     const prevVal = inputEl.value;
     const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set;
-    if (nativeSetter) nativeSetter.call(inputEl, String(val));
-    else inputEl.value = String(val);
+    if (nativeSetter) nativeSetter.call(inputEl, strVal);
+    else inputEl.value = strVal;
     const tracker = inputEl._valueTracker;
     if (tracker) {
       try { tracker.setValue(prevVal); } catch (e) {}
     }
-    inputEl.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true, data: String(val), inputType: "insertText" }));
+    inputEl.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true, data: strVal, inputType: "insertText" }));
     inputEl.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+
+    // Puente MAIN-world para que el _valueTracker interno de React 18 en polymarket.com también detecte el cambio
+    if (inputEl.id) {
+      try {
+        const sc = document.createElement("script");
+        sc.textContent = `(function(){var el=document.getElementById(${JSON.stringify(inputEl.id)});if(!el)return;var p=el.value;var s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set;if(s)s.call(el,${JSON.stringify(strVal)});if(el._valueTracker)el._valueTracker.setValue(p);el.dispatchEvent(new InputEvent("input",{bubbles:true,composed:true,data:${JSON.stringify(strVal)},inputType:"insertText"}));el.dispatchEvent(new Event("change",{bubbles:true,composed:true}));})();`;
+        (document.head || document.documentElement).appendChild(sc);
+        sc.remove();
+      } catch (e) {}
+    }
   }
 
   function leerEfectivoVisible() {
@@ -164,6 +177,71 @@
           }
           curr = curr.parentElement;
         }
+      }
+    }
+    return null;
+  }
+
+  function encontrarTarjetaSpreadsCompleta() {
+    const nodos = Array.from(document.querySelectorAll("h2, h3, h4, span, div, p"));
+    for (const h of nodos) {
+      if (h.children.length > 2) continue;
+      const txt = (h.textContent || "").trim().toLowerCase();
+      if (txt === "spreads" || txt === "spread" || txt === "hándicap" || txt === "handicap" || txt === "diferencia") {
+        let curr = h.parentElement;
+        let mejorConBotones = null;
+        for (let up = 0; up < 9 && curr; up++) {
+          const textoBloque = (curr.textContent || "").toLowerCase();
+          if (textoBloque.includes("moneyline") || textoBloque.includes("línea de dinero")) break;
+          const cantTradingBtns = curr.querySelectorAll("button.trading-button").length;
+          const tieneBotonesLinea = Array.from(curr.querySelectorAll("button")).some(b => /^\d+(\.5)?$/.test((b.textContent || "").trim()));
+          if (cantTradingBtns >= 2 && tieneBotonesLinea) return curr;
+          if (cantTradingBtns >= 2 && !mejorConBotones) mejorConBotones = curr;
+          curr = curr.parentElement;
+        }
+        if (mejorConBotones) return mejorConBotones;
+      }
+    }
+    return null;
+  }
+
+  async function seleccionarYClickearSpread(spreadCard, cfg) {
+    if (!spreadCard) return null;
+    const abbrUp = (cfg.abbr || "").toUpperCase();
+    const outLow = (cfg.outcome || "").toLowerCase();
+    const signoLin = cfg.linea; // ej. "+1.5" o "-1.5"
+    const absLin = cfg.abs_linea || signoLin.replace(/^[+-]/, "");
+
+    const buscarTradingBtnActual = () => {
+      const tBtns = Array.from(spreadCard.querySelectorAll("button.trading-button"));
+      for (const b of tBtns) {
+        const rawNoSpace = (b.innerText || b.textContent || "").replace(/\s+/g, "").toUpperCase();
+        const rawLow = (b.innerText || b.textContent || "").replace(/\s+/g, " ").toLowerCase();
+        if (abbrUp && rawNoSpace.includes(`${abbrUp}${signoLin}`)) return b;
+        if (outLow && rawLow.includes(outLow) && rawNoSpace.includes(signoLin)) return b;
+      }
+      return null;
+    };
+
+    // 1) ¿Ya está activa esa línea en los 2 botones superiores de Spreads?
+    let btnDirecto = buscarTradingBtnActual();
+    if (btnDirecto) {
+      dispararClickLimpioUnico(btnDirecto.querySelector("span") || btnDirecto);
+      return btnDirecto;
+    }
+
+    // 2) Recorrer los botones del carrusel simétrico que digan absLin (ej. los dos botones "1.5" o los dos "2.5")
+    const carruselBtns = Array.from(spreadCard.querySelectorAll("button")).filter(
+      b => !b.classList.contains("trading-button") && (b.textContent || "").trim() === absLin
+    );
+
+    for (const cBtn of carruselBtns) {
+      dispararClickLimpioUnico(cBtn.querySelector("p, span") || cBtn);
+      await new Promise(r => setTimeout(r, 260));
+      btnDirecto = buscarTradingBtnActual();
+      if (btnDirecto) {
+        dispararClickLimpioUnico(btnDirecto.querySelector("span") || btnDirecto);
+        return btnDirecto;
       }
     }
     return null;
@@ -222,7 +300,7 @@
     const btnExacto = alcanceBotones.find(b => (b.textContent || "").trim() === lineaBuscada);
     if (!btnExacto) return false;
 
-    dispararClickLimpioUnico(btnExacto);
+    dispararClickLimpioUnico(btnExacto.querySelector("p, span") || btnExacto);
 
     for (let w = 0; w < 8; w++) {
       await new Promise(r => setTimeout(r, 160));
@@ -256,7 +334,7 @@
           tNorm.includes(palabraEsp)
         );
         if (coincideLinea && coincideLado) {
-          dispararClickLimpioUnico(btn);
+          dispararClickLimpioUnico(btn.querySelector("span") || btn);
           return btn;
         }
       }
@@ -265,25 +343,36 @@
   }
 
   function clickBotonEquipoEnMoneyline(mlCard, cfg) {
-    if (!mlCard || !cfg.outcome) return null;
-    const targetWords = cfg.outcome.toLowerCase().split(/\s+/).filter(w => w.length >= 3);
+    if (!mlCard || (!cfg.outcome && !cfg.abbr)) return null;
+    const abbrLow = (cfg.abbr || "").toLowerCase();
+    const targetWords = (cfg.outcome || "").toLowerCase().split(/\s+/).filter(w => w.length >= 3);
     const tradingBtns = Array.from(mlCard.querySelectorAll("button.trading-button"));
 
+    if (abbrLow) {
+      for (const btn of tradingBtns) {
+        const bt = (btn.innerText || btn.textContent || "").replace(/\s+/g, "").toLowerCase();
+        if (bt.startsWith(abbrLow)) {
+          dispararClickLimpioUnico(btn.querySelector("span") || btn);
+          return btn;
+        }
+      }
+    }
+
     const partesQ = (cfg.q || "").split(/\s+vs\.?\s+/i);
-    const esPrimero = partesQ.length === 2 && partesQ[0].toLowerCase().includes(cfg.outcome.toLowerCase());
-    const esSegundo = partesQ.length === 2 && partesQ[1].toLowerCase().includes(cfg.outcome.toLowerCase());
+    const esPrimero = partesQ.length === 2 && partesQ[0].toLowerCase().includes((cfg.outcome || "").toLowerCase());
+    const esSegundo = partesQ.length === 2 && partesQ[1].toLowerCase().includes((cfg.outcome || "").toLowerCase());
 
     for (const btn of tradingBtns) {
       const bt = (btn.innerText || btn.textContent || "").toLowerCase();
       if (targetWords.some(w => bt.includes(w))) {
-        dispararClickLimpioUnico(btn);
+        dispararClickLimpioUnico(btn.querySelector("span") || btn);
         return btn;
       }
     }
 
     if (tradingBtns.length === 2 && (esPrimero || esSegundo)) {
       const elegido = esPrimero ? tradingBtns[0] : tradingBtns[1];
-      dispararClickLimpioUnico(elegido);
+      dispararClickLimpioUnico(elegido.querySelector("span") || elegido);
       return elegido;
     }
     return null;
@@ -337,10 +426,26 @@
     if (contenedorRadios) {
       const radios = Array.from(contenedorRadios.querySelectorAll('button[role="radio"], button.trading-button'));
       if (cfg.tipo === "ML") {
-        const seleccionado = radios.find(r => r.getAttribute("aria-checked") === "true" || r.getAttribute("data-selected") === "true");
+        const seleccionado = radios.find(r => r.getAttribute("aria-checked") === "true" || r.getAttribute("data-selected") === "true" || r.getAttribute("data-state") === "checked");
         if (seleccionado) {
           seleccionado.style.outline = "3px solid #10b981";
           centavosVivos = extraerCentavosDeRadio(seleccionado);
+          verificadoPanelDerecho = true;
+        }
+      } else if (cfg.tipo === "SPREAD") {
+        const abbrUp = (cfg.abbr || "").toUpperCase();
+        const radioSp = radios.find(r => {
+          const t = (r.innerText || r.textContent || "").replace(/\s+/g, "").toUpperCase();
+          return t.includes(cfg.linea) && (!abbrUp || t.includes(abbrUp));
+        }) || radios.find(r => r.getAttribute("aria-checked") === "true" || r.getAttribute("data-state") === "checked");
+
+        if (radioSp) {
+          if (radioSp.getAttribute("aria-checked") === "false" || radioSp.getAttribute("data-state") === "unchecked") {
+            dispararClickLimpioUnico(radioSp);
+            await new Promise(r => setTimeout(r, 250));
+          }
+          radioSp.style.outline = "3px solid #10b981";
+          centavosVivos = extraerCentavosDeRadio(radioSp);
           verificadoPanelDerecho = true;
         }
       } else {
@@ -663,8 +768,10 @@
       }
 
       const etiquetaMeta = cfg.tipo === "ML"
-        ? `Ganador: ${cfg.outcome}`
-        : `${cfg.side === "UNDER" ? "UNDER / U" : "OVER / O"} ${cfg.linea}`;
+        ? `Ganador: ${cfg.outcome || cfg.abbr}`
+        : (cfg.tipo === "SPREAD"
+            ? `${cfg.outcome || cfg.abbr} ${cfg.linea}`
+            : `${cfg.side === "UNDER" ? "UNDER / U" : "OVER / O"} ${cfg.linea}`);
 
       mostrarBannerPoly(
         `${cfg.master ? "🚀 [MASTER v2.0] Ejecutando" : "Marcando"} «${etiquetaMeta}»...`,
@@ -683,6 +790,31 @@
             const btn = clickBotonEquipoEnMoneyline(mlCard, cfg);
             if (btn) {
               btn.style.outline = "3px solid #10b981";
+              await new Promise(r => setTimeout(r, 400));
+              const resVerif = await verificarYPrepararPanelDerecho(cfg);
+              if (resVerif.ok) {
+                completado = true;
+                centavosFinales = resVerif.centavosVivos || 0;
+                break;
+              } else if (resVerif.motivo && resVerif.motivo !== "no_verificado") {
+                motivoAborto = resVerif.motivo;
+                break;
+              }
+            }
+          }
+        } else if (cfg.tipo === "SPREAD") {
+          const spCard = encontrarTarjetaSpreadsCompleta();
+          if (spCard) {
+            if (!scrolleadoUnaVez) {
+              try { spCard.scrollIntoView({ behavior: "instant", block: "center" }); } catch (e) {}
+              scrolleadoUnaVez = true;
+              await new Promise(r => setTimeout(r, 200));
+            }
+            spCard.style.outline = "2px solid rgba(56, 189, 248, 0.7)";
+            spCard.style.borderRadius = "14px";
+            const btnSp = await seleccionarYClickearSpread(spCard, cfg);
+            if (btnSp) {
+              btnSp.style.outline = "3px solid #10b981";
               await new Promise(r => setTimeout(r, 400));
               const resVerif = await verificarYPrepararPanelDerecho(cfg);
               if (resVerif.ok) {
