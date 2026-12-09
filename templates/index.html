@@ -493,13 +493,25 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5 text-xs">
+          <div class="flex items-center gap-1.5 bg-gray-900/90 border border-sky-500/50 rounded-xl px-2.5 py-1">
+            <span class="text-sky-300 font-black">⏱️ Inicio en:</span>
+            <select id="select-nhl-hours" onchange="cambiarHorasFiltroNhl(this.value)" class="bg-gray-950 border border-gray-700 rounded-lg px-2 py-1 text-white font-black focus:outline-none">
+              <option value="1">En Vivo + 1 Hora</option>
+              <option value="3">En Vivo + 3 Horas</option>
+              <option value="6">En Vivo + 6 Horas</option>
+              <option value="12" selected>En Vivo + 12 Horas (Hoy)</option>
+              <option value="24">En Vivo + 24 Horas</option>
+              <option value="999">Todos (+48h)</option>
+            </select>
+          </div>
+
           <div class="flex items-center gap-1.5">
             <span class="text-gray-400">Ordenar:</span>
             <select id="select-nhl-sort" onchange="recalcularTableroNhl()" class="bg-gray-900 border border-gray-700 rounded-lg px-2 py-1.5 text-sky-300 font-bold focus:outline-none">
+              <option value="SOON">⏱️ Más Cercanos Primero</option>
               <option value="BEST" selected>💎 Mejor Oportunidad (Valor + %)</option>
               <option value="EDGE">⚡ Mayor Descuento vs Vegas (+¢)</option>
               <option value="PROB">🛡️ Mayor % Probabilidad Real</option>
-              <option value="SOON">⏱️ Hora de Inicio</option>
             </select>
           </div>
 
@@ -526,12 +538,13 @@
       <div id="grilla-nhl" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
 
       <!-- VACÍO NHL -->
-      <div id="vacio-nhl" class="hidden glass-card rounded-2xl border border-gray-800 p-8 text-center space-y-2">
+      <div id="vacio-nhl" class="hidden glass-card rounded-2xl border border-gray-800 p-8 text-center space-y-2.5">
         <i class="fa-solid fa-hockey-puck text-4xl text-gray-600 mb-1"></i>
-        <h3 class="text-base font-black text-white">No hay mercados NHL que cumplan este filtro específico ahora mismo</h3>
-        <p class="text-xs text-gray-400 max-w-xl mx-auto">
-          Prueba cambiando a <b>«💎 Mejor Oportunidad · Todos»</b> o bajando <b>«Ganancia Mín»</b> a <b>+22% / +30%</b> para ver todos los colchones abiertos.
+        <h3 class="text-base font-black text-white" id="titulo-vacio-nhl">No hay juegos NHL dentro de esta ventana de horas</h3>
+        <p class="text-xs text-gray-400 max-w-xl mx-auto" id="sub-vacio-nhl">
+          Amplía el filtro <b>«⏱️ Inicio en»</b> a <b>6 Horas</b> o <b>12 Horas (Hoy)</b> para ver los próximos partidos cercanos.
         </p>
+        <div id="acciones-vacio-nhl" class="pt-1 flex flex-wrap items-center justify-center gap-2"></div>
       </div>
 
     </div><!-- FIN #vista-nhl -->
@@ -3343,6 +3356,7 @@
     // =========================================================================
     const STORAGE_NHL_STATS_KEY = 'poly_nhl_vegas_stats_v1';
     const STORAGE_NHL_PINNED_KEY = 'poly_nhl_vegas_pinned_v1';
+    const STORAGE_NHL_HOURS_KEY = 'poly_nhl_hours_filter_v1';
 
     let subfiltroNhl = 'ALL'; // 'ALL' | 'EV' | 'SAFE' | 'LIVE' | 'PIN'
     let juegosNhlCrudos = [];
@@ -3351,7 +3365,41 @@
     let fijadasNhl = {};
     let statsNhl = { wins: 0, losses: 0, pnlUsd: 0, historialIds: {} };
 
+    function cambiarHorasFiltroNhl(val) {
+      const sel = document.getElementById('select-nhl-hours');
+      if (sel && String(sel.value) !== String(val)) sel.value = String(val);
+      try { localStorage.setItem(STORAGE_NHL_HOURS_KEY, String(val)); } catch (e) {}
+      recalcularTableroNhl();
+    }
+
+    function formatearTiempoFaltanteNhl(horaInicioMs) {
+      const diffMin = Math.round((horaInicioMs - Date.now()) / 60000);
+      const fechaObj = new Date(horaInicioMs);
+      const hoyStr = new Date().toDateString();
+      const manStr = new Date(Date.now() + 86400000).toDateString();
+      const fStr = fechaObj.toDateString();
+      const horaLocal = fechaObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const diaLbl = fStr === hoyStr
+        ? 'Hoy'
+        : (fStr === manStr ? 'Mañana' : fechaObj.toLocaleDateString([], { day: '2-digit', month: 'short' }));
+
+      if (diffMin <= 0) return { corto: 'Iniciando / En juego', diaHora: `${diaLbl} ${horaLocal}`, horasFaltan: 0 };
+      if (diffMin < 60) return { corto: `En ${diffMin}m`, diaHora: `${diaLbl} ${horaLocal}`, horasFaltan: diffMin / 60.0 };
+      const hs = Math.floor(diffMin / 60);
+      const ms = diffMin % 60;
+      return {
+        corto: `En ${hs}h${ms > 0 ? ` ${ms}m` : ''}`,
+        diaHora: `${diaLbl} ${horaLocal}`,
+        horasFaltan: diffMin / 60.0
+      };
+    }
+
     function cargarLocalNhl() {
+      try {
+        const savedH = localStorage.getItem(STORAGE_NHL_HOURS_KEY);
+        const selH = document.getElementById('select-nhl-hours');
+        if (savedH && selH) selH.value = savedH;
+      } catch (e) {}
       try {
         const sn = JSON.parse(localStorage.getItem(STORAGE_NHL_STATS_KEY) || '{}');
         statsNhl = Object.assign({ wins: 0, losses: 0, pnlUsd: 0, historialIds: {} }, sn);
@@ -3563,14 +3611,24 @@
           const abbr1 = mSlug ? mSlug[2].toUpperCase() : partes[1].slice(0, 3).toUpperCase();
           const fechaSlug = mSlug ? mSlug[3] : '';
 
-          const matchEspn = espnMap[`${partes[0].toLowerCase()}|${partes[1].toLowerCase()}|${fechaSlug}`]
-            || espnMap[`${partes[0].toLowerCase()}|${partes[1].toLowerCase()}`]
-            || null;
+          const startIsoPoly = g.startTime || g.endDate || ((g.markets || [])[0] || {}).gameStartTime || '';
+          let horaInicioMs = Date.parse(startIsoPoly) || (Date.now() + 86400000);
+
+          // Emparejar con ESPN únicamente si coincide la fecha exacta (o dentro de ±14 horas del inicio real) para no mezclar juegos de 2 días después!
+          let matchEspn = espnMap[`${partes[0].toLowerCase()}|${partes[1].toLowerCase()}|${fechaSlug}`] || null;
+          if (!matchEspn) {
+            const candEspn = espnMap[`${partes[0].toLowerCase()}|${partes[1].toLowerCase()}`];
+            if (candEspn) {
+              const msCand = Date.parse((candEspn.ev || {}).date || '') || 0;
+              if (msCand > 0 && Math.abs(msCand - horaInicioMs) < 14 * 3600 * 1000) {
+                matchEspn = candEspn;
+              }
+            }
+          }
 
           let esVivo = false;
           let yaTermino = false;
           let estadoTexto = '';
-          let horaInicioMs = Date.parse(g.endDate || g.startDate || '') || (Date.now() + 7200000);
           let score0 = 0, score1 = 0;
           let logo0 = '', logo1 = '';
           let vegas = null;
@@ -3845,9 +3903,15 @@
       const minRoiPct = parseFloat((document.getElementById('select-nhl-minroi') || {}).value || '30') || 30;
       const maxAskPermitido = 1.0 / (1.0 + minRoiPct / 100.0);
       const sortMode = (document.getElementById('select-nhl-sort') || {}).value || 'BEST';
+      const maxHoras = parseFloat((document.getElementById('select-nhl-hours') || {}).value || '12') || 12;
+      const ahoraMs = Date.now();
+      const limiteMs = ahoraMs + maxHoras * 3600 * 1000;
 
       const evaluados = [];
       for (const j of juegosNhlCrudos) {
+        // Filtrar estrictamente por la ventana de horas elegida (los juegos EN VIVO entran siempre!)
+        if (!j.esVivo && maxHoras < 900 && j.horaInicioMs > limiteMs) continue;
+
         const opcionesCalificadas = j.candidatos
           .filter(op => op.ask <= maxAskPermitido + 0.004 && op.fairP >= 0.44)
           .map(op => {
@@ -4196,10 +4260,11 @@
       const cobroTotal = (stake * op.cuotaEq).toFixed(2);
       const ganLimpia = (stake * (op.cuotaEq - 1.0)).toFixed(2);
 
-      const horaFmt = new Date(j.horaInicioMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const tInfo = formatearTiempoFaltanteNhl(j.horaInicioMs);
+      const esLejano = !j.esVivo && tInfo.horasFaltan > 18;
       const badgeEstado = j.esVivo
         ? `<span class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-red-500/25 text-red-200 border border-red-400 animate-pulse">🔴 EN VIVO · ${escHtml(j.estadoTexto)} (${j.score0}-${j.score1})</span>`
-        : `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gray-800 text-sky-300 border border-gray-700">🏒 ${escHtml(j.estadoTexto || horaFmt)}</span>`;
+        : `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${esLejano ? 'bg-amber-950/70 text-amber-300 border border-amber-500/50' : 'bg-sky-500/20 text-sky-200 border border-sky-400/50'}">⏱️ ${escHtml(tInfo.corto)} · ${escHtml(tInfo.diaHora)}</span>`;
 
       const borde = op.esManual
         ? 'border-2 border-amber-400 shadow-[0_0_24px_rgba(251,191,36,0.2)]'
@@ -4323,6 +4388,26 @@
       if (bloques.length === 0) {
         grilla.innerHTML = '';
         vacio.classList.remove('hidden');
+        const maxHoras = parseFloat((document.getElementById('select-nhl-hours') || {}).value || '12') || 12;
+        const titV = document.getElementById('titulo-vacio-nhl');
+        const subV = document.getElementById('sub-vacio-nhl');
+        const accV = document.getElementById('acciones-vacio-nhl');
+        const proximoJuego = [...juegosNhlCrudos].sort((a, b) => a.horaInicioMs - b.horaInicioMs)[0];
+
+        if (proximoJuego && titV && subV && accV) {
+          const ti = formatearTiempoFaltanteNhl(proximoJuego.horaInicioMs);
+          const hSugerida = ti.horasFaltan <= 3 ? 3 : (ti.horasFaltan <= 6 ? 6 : (ti.horasFaltan <= 12 ? 12 : 24));
+          titV.innerText = `No hay juegos de NHL iniciando en ${maxHoras === 1 ? 'la próxima 1 hora' : `las próximas ${maxHoras} horas`}`;
+          subV.innerHTML = `El partido más cercano es <b>${escHtml(proximoJuego.titulo)}</b> y arranca <b>${escHtml(ti.corto)} (${escHtml(ti.diaHora)})</b>.`;
+          accV.innerHTML = `
+            <button onclick="cambiarHorasFiltroNhl(${hSugerida})" class="px-4 py-2 rounded-xl bg-sky-500/25 hover:bg-sky-500/40 text-sky-200 border border-sky-400 font-black text-xs cursor-pointer transition">
+              ⏱️ Ver próximos de ${hSugerida} Horas
+            </button>
+            <button onclick="cambiarHorasFiltroNhl(24)" class="px-3.5 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 font-bold text-xs cursor-pointer transition">
+              Ver 24 Horas
+            </button>
+          `;
+        }
       } else {
         vacio.classList.add('hidden');
         grilla.innerHTML = bloques.join('');
