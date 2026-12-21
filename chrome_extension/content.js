@@ -164,7 +164,7 @@
       document.body.appendChild(banner);
     }
     banner.style.background = colorBg;
-    banner.innerHTML = `<span>⚡ <b>BC Strategy v2.6:</b> ${texto}</span>`;
+    banner.innerHTML = `<span>⚡ <b>BC Strategy v2.7:</b> ${texto}</span>`;
   }
 
   // En world: "MAIN", _valueTracker de React 18 existe directamente en el input!
@@ -249,13 +249,13 @@
 
   function leerNombreLineaDeBoton(plate) {
     if (!plate) return "";
-    const nameEl = plate.querySelector('[data-editor-id="marketCardOutcomeName"]');
+    const nameEl = plate.querySelector('[data-editor-id="marketCardOutcomeName"], [data-editor-id="outcomePlateName"]');
     return (nameEl ? nameEl.textContent : "").trim();
   }
 
   function leerCuotaDeBoton(plate) {
     if (!plate) return "";
-    const nameEl = plate.querySelector('[data-editor-id="marketCardOutcomeName"]');
+    const nameEl = plate.querySelector('[data-editor-id="marketCardOutcomeName"], [data-editor-id="outcomePlateName"]');
     const spans = Array.from(plate.querySelectorAll("span, div"));
     for (let i = spans.length - 1; i >= 0; i--) {
       const s = spans[i];
@@ -909,36 +909,186 @@
     }
   }
 
-  // Navegación SPA ultrarrápida entre partidas de eGames (10 a 20 equipos) SIN recargar documento ni borrar el Betslip!
-  async function navegarSpaAEgameBC(leg, prevEid, maxKTope) {
-    colapsarBetslipSiAbierto();
-    marcarMarketCardsActualesComoVistas(prevEid);
-    await new Promise(r => setTimeout(r, 110));
+  // Busca el botón [data-editor-id="outcomePlate"] DIRECTAMENTE sobre una tarjeta [data-editor-id="eventCard"] (Lobby o Buscador, sin abrir el partido!)
+  function buscarBotonEnEventCard(card, leg, maxKTope) {
+    if (!card || !card.isConnected) return null;
+    const egmkt = (leg.egmkt || "").toUpperCase();
+    if (egmkt !== "WIN2" && egmkt !== "1X2") return null;
 
-    // Paso 1: Si el enlace React Router <a href="...-eid"> ya existe en barra lateral o listado en vivo, clic nativo!
-    const linkDirecto = querySelectorAllDeep("a[href]").find(a => (a.getAttribute("href") || "").includes(`-${leg.eid}`));
-    if (linkDirecto && linkDirecto.isConnected) {
-      try { linkDirecto.click(); } catch (e) {}
-    } else {
-      // Paso 2: pushState + PopStateEvent en React Router v7 de playbc.fun (verificado que preserva betslipSelection!)
-      try {
-        const fullPath = obtenerRutaConIdiomaBC(leg.urlPath);
-        window.history.pushState({}, "", fullPath);
-        window.dispatchEvent(new PopStateEvent("popstate"));
-      } catch (e) {}
+    const outid = String(leg.outid || "");
+    const titles = Array.from(card.querySelectorAll('[data-editor-id="simpleMarketTitle"]'));
+    let grupoPlates = [];
+
+    if (titles.length > 0) {
+      const targetTitle = titles.find(tEl => {
+        const txt = (tEl.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+        if (egmkt === "WIN2") return txt.startsWith("winner") || txt.startsWith("ganador") || txt === "1x2";
+        if (egmkt === "1X2") return txt === "1x2" || txt.startsWith("winner") || txt.startsWith("ganador");
+        return false;
+      }) || titles[0];
+
+      let box = targetTitle.parentElement;
+      for (let up = 0; up < 3 && box && box !== card; up++) {
+        const pls = Array.from(box.querySelectorAll('div[data-editor-id="outcomePlate"]')).filter(p => p.isConnected);
+        if (pls.length >= 2 && pls.length <= 3) {
+          grupoPlates = pls;
+          break;
+        }
+        box = box.parentElement;
+      }
     }
 
-    for (let w = 0; w < 20; w++) {
-      await new Promise(r => setTimeout(r, 250));
-      if (w === 8) abrirTabTodosMercadosSiExiste();
-      const chk = buscarBotonEgameLockBC(leg, maxKTope, true);
-      if (chk.btn && chk.btn.isConnected) return chk;
+    if (grupoPlates.length === 0) {
+      const allPls = Array.from(card.querySelectorAll('div[data-editor-id="outcomePlate"]')).filter(p => p.isConnected);
+      if (allPls.length >= 2 && allPls.length <= 3) {
+        grupoPlates = allPls;
+      } else if (allPls.length > 3) {
+        // Si hay varias columnas en escritorio (ej. 1x2 + Total), las primeras 2 o 3 corresponden siempre al mercado principal Winner / 1x2!
+        grupoPlates = egmkt === "WIN2" ? allPls.slice(0, 2) : allPls.slice(0, 3);
+      }
     }
 
-    return buscarBotonEgameLockBC(leg, maxKTope, false);
+    let cand = null;
+    if (egmkt === "WIN2" && grupoPlates.length >= 2) {
+      cand = outid === "4" ? grupoPlates[0] : grupoPlates[grupoPlates.length === 3 ? 2 : 1];
+    } else if (egmkt === "1X2") {
+      if (grupoPlates.length === 3) {
+        cand = outid === "1" ? grupoPlates[0] : (outid === "3" ? grupoPlates[2] : grupoPlates[1]);
+      } else if (grupoPlates.length === 2) {
+        cand = outid === "1" ? grupoPlates[0] : grupoPlates[1];
+      }
+    }
+
+    if (!cand || !cand.isConnected) return null;
+    const kVal = parseFloat(leerCuotaDeBoton(cand)) || 0;
+    const topeMax = Math.max(maxKTope || 1.95, (leg.k || 1.5) + 0.25);
+    if (kVal >= 1.05 && kVal <= topeMax) {
+      return { btn: cand, kElegida: kVal };
+    }
+    return null;
   }
 
-  // Si mientras se agregaban 15-20 juegos en vivo alguno se suspendió ("Cerrado" / betslipSelectionInactive), quitarlo para desbloquear Place Bet!
+  function obtenerEventCardVisiblePorEid(eid) {
+    const sufijo = `-${eid}`;
+    const cards = querySelectorAllDeep('[data-editor-id="eventCard"]').filter(c => c.isConnected);
+    for (const c of cards) {
+      const links = Array.from(c.querySelectorAll("a[href]"));
+      if (links.some(a => (a.getAttribute("href") || "").includes(sufijo))) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  async function intentarMarcarPataEnPlate(plateGetter, maxIntentos = 5) {
+    const prevSelCount = querySelectorAllDeep('[data-editor-id="betslipSelection"]').length;
+    let ultimaCuota = 0;
+    for (let intento = 0; intento < maxIntentos; intento++) {
+      if (querySelectorAllDeep('[data-editor-id="betslipSelection"]').length > prevSelCount) {
+        return { ok: true, k: ultimaCuota };
+      }
+      const fresco = plateGetter();
+      if (!fresco || !fresco.btn || !fresco.btn.isConnected) {
+        await new Promise(r => setTimeout(r, 180));
+        continue;
+      }
+      ultimaCuota = fresco.kElegida || ultimaCuota;
+      // En world MAIN, .click() directo dispara el handler de React sin ser bloqueado por overlays flotantes!
+      if (intento === 0) {
+        try { fresco.btn.scrollIntoView({ behavior: "instant", block: "center" }); } catch (e) {}
+        fresco.btn.style.outline = "4px solid #10b981";
+        fresco.btn.click();
+      } else {
+        hacerClicEnPlateConectado(fresco.btn, intento);
+      }
+      await new Promise(r => setTimeout(r, 270));
+      if (querySelectorAllDeep('[data-editor-id="betslipSelection"]').length > prevSelCount) {
+        return { ok: true, k: ultimaCuota };
+      }
+    }
+    return { ok: false, k: 0 };
+  }
+
+  // Abre el buscador interno de Betby (lupa svg[data-cy="ic-search"]) y escribe el término sin recargar la página (100% preserva betslipSelection!)
+  async function escribirEnBuscadorBetby(queryStr) {
+    colapsarBetslipSiAbierto();
+    let inp = querySelectorDeep('[data-editor-id="searchInput"] input');
+    if (!inp || !inp.isConnected) {
+      const lupaSvg = querySelectorDeep('[data-editor-id="navbarIcon"] svg[data-cy="ic-search"], svg[data-cy="ic-search"]');
+      const btnLupa = lupaSvg ? (lupaSvg.closest('[data-editor-id="navbarIcon"]') || lupaSvg.parentElement || lupaSvg) : null;
+      if (btnLupa) {
+        try { btnLupa.click(); } catch (e) {}
+        for (let w = 0; w < 10; w++) {
+          await new Promise(r => setTimeout(r, 140));
+          inp = querySelectorDeep('[data-editor-id="searchInput"] input');
+          if (inp && inp.isConnected) break;
+        }
+      }
+    }
+    if (!inp || !inp.isConnected) return false;
+
+    const btnClear = querySelectorDeep('[data-editor-id="searchInput"] svg[data-cy="close"]');
+    if (btnClear) {
+      const clearClickTarget = btnClear.parentElement || btnClear;
+      try { clearClickTarget.click(); } catch (e) {}
+      await new Promise(r => setTimeout(r, 80));
+    }
+
+    inp.focus();
+    setReactInputValue(inp, queryStr);
+    return true;
+  }
+
+  async function buscarYMarcarPorBuscadorBetby(leg, maxKTope) {
+    const queries = Array.isArray(leg.q) && leg.q.length > 0
+      ? leg.q
+      : [leg.home, leg.away].filter(Boolean);
+
+    for (const qTerm of queries) {
+      if (!qTerm || String(qTerm).trim().length < 3) continue;
+      const abrio = await escribirEnBuscadorBetby(String(qTerm).trim());
+      if (!abrio) return { ok: false, k: 0 };
+
+      let cardEncontrada = null;
+      for (let w = 0; w < 14; w++) {
+        await new Promise(r => setTimeout(r, 230));
+        cardEncontrada = obtenerEventCardVisiblePorEid(leg.eid);
+        if (cardEncontrada) break;
+        // Si Betby ya mostró "Sin resultados", probar de inmediato el siguiente término del equipo sin esperar 3s!
+        if (w >= 4 && querySelectorDeep('[data-editor-id="searchNoResult"]')) break;
+      }
+
+      if (!cardEncontrada) continue;
+
+      // Caso A (Ultra-Rápido 0.25s): WIN2 o 1X2 se marca DIRECTAMENTE en la tarjeta del resultado de búsqueda sin salir del buscador!
+      if (leg.egmkt === "WIN2" || leg.egmkt === "1X2") {
+        const resCard = await intentarMarcarPataEnPlate(() => {
+          const cFresco = obtenerEventCardVisiblePorEid(leg.eid);
+          return cFresco ? buscarBotonEnEventCard(cFresco, leg, maxKTope) : null;
+        }, 4);
+        if (resCard.ok) return resCard;
+      }
+
+      // Caso B (DC / DNB / TOTAL, o si el mercado no salió en la mini-tarjeta): clic en a[data-editor-id="eventCardContent"] para abrir el partido SPA
+      const linkPartido = cardEncontrada.querySelector('a[data-editor-id="eventCardContent"], a[href*="-' + leg.eid + '"]');
+      if (linkPartido) {
+        marcarMarketCardsActualesComoVistas("prev_search");
+        try { linkPartido.click(); } catch (e) {}
+        for (let w = 0; w < 16; w++) {
+          await new Promise(r => setTimeout(r, 240));
+          if (w === 7) abrirTabTodosMercadosSiExiste();
+          const chk = buscarBotonEgameLockBC(leg, maxKTope, true);
+          if (chk.btn && chk.btn.isConnected) {
+            return await intentarMarcarPataEnPlate(() => buscarBotonEgameLockBC(leg, maxKTope, false), 5);
+          }
+        }
+      }
+    }
+
+    return { ok: false, k: 0 };
+  }
+
+  // Si mientras se agregaban los juegos alguno se suspendió ("Cerrado" / betslipSelectionInactive), quitarlo para desbloquear Place Bet!
   async function limpiarSeleccionesCerradasDelCombo() {
     let removidas = 0;
     const sels = querySelectorAllDeep('[data-editor-id="betslipSelection"]').filter(s => s.isConnected);
@@ -973,112 +1123,172 @@
       const principales = Array.isArray(comboCfg.legs) ? comboCfg.legs : [];
       const reservas = Array.isArray(comboCfg.reserves) ? comboCfg.reserves : [];
       const metaEquipos = comboCfg.targetCount || principales.length;
-      const maxKTope = comboCfg.maxK > 1.01 ? comboCfg.maxK : 1.32;
+      const maxKTope = comboCfg.maxK > 1.05 ? comboCfg.maxK : 1.92;
 
       if (principales.length === 0) return;
 
       mostrarBannerEstado(
-        `🎮 Armando Mega-Combo 99% de ${metaEquipos} equipos: cargando Pata 1/${metaEquipos} (${principales[0].home} vs ${principales[0].away})...`,
+        `🚀 Turbo Combo v2.7: cargando Lobby BC para marcar ${metaEquipos} equipos a máxima velocidad...`,
         "#7e22ce"
       );
 
-      // 1. Esperar render inicial del Partido #1
-      let hallazgo0 = null;
-      for (let i = 0; i < 38; i++) {
-        const res0 = buscarBotonEgameLockBC(principales[0], maxKTope, false);
-        if (res0.btn && res0.btn.isConnected) {
-          hallazgo0 = res0;
-          break;
-        }
-        if (i === 10) abrirTabTodosMercadosSiExiste();
-        await new Promise(r => setTimeout(r, 340));
+      // 1. Esperar a que el widget Betby monte tarjetas o su barra superior (superando cualquier redirección inicial /es/sports/...)
+      for (let i = 0; i < 36; i++) {
+        const hayBetby =
+          querySelectorAllDeep('[data-editor-id="eventCard"]').length > 0 ||
+          querySelectorAllDeep('[data-editor-id="marketCard"]').length > 0 ||
+          Boolean(querySelectorDeep('[data-editor-id="navbar"]'));
+        if (hayBetby && i >= 2) break;
+        await new Promise(r => setTimeout(r, 320));
       }
 
-      // Ya superó la redirección inicial de idioma (/es/sports/...), limpiamos sessionStorage
       try { sessionStorage.removeItem(COMBO_STORAGE_KEY); } catch (e) {}
 
-      // 2. Limpiar cualquier selección vieja en el Betslip UNA SOLA VEZ y colapsar cajón para no tapar placas
+      // 2. Vaciar selecciones viejas UNA SOLA VEZ y mantener el Betslip colapsado para no tapar tarjetas
       await limpiarSeleccionesPreviasBetslip();
-      await new Promise(r => setTimeout(r, 200));
+      await new Promise(r => setTimeout(r, 180));
       colapsarBetslipSiAbierto();
 
-      const colaTotal = [...principales, ...reservas];
+      const marcadosEids = new Set();
       let agregadasOk = 0;
-      let prevEid = principales[0].eid;
-      const saltadas = [];
 
-      // 3. Recorrer partidas sin recargar página hasta completar metaEquipos (10 a 20 equipos!)
-      for (let idx = 0; idx < colaTotal.length; idx++) {
+      // Auxiliar: Barrer en RÁFAGA todas las eventCards visibles ahora mismo en pantalla (0.25s por equipo!)
+      const barrerPantallaActual = async (listaCandidatas) => {
+        colapsarBetslipSiAbierto();
+        for (const leg of listaCandidatas) {
+          if (agregadasOk >= metaEquipos) break;
+          if (marcadosEids.has(leg.eid)) continue;
+          const card = obtenerEventCardVisiblePorEid(leg.eid);
+          if (!card) continue;
+          const check = buscarBotonEnEventCard(card, leg, maxKTope);
+          if (!check) continue;
+
+          const res = await intentarMarcarPataEnPlate(() => {
+            const cf = obtenerEventCardVisiblePorEid(leg.eid);
+            return cf ? buscarBotonEnEventCard(cf, leg, maxKTope) : null;
+          }, 4);
+
+          if (res.ok) {
+            marcadosEids.add(leg.eid);
+            agregadasOk += 1;
+            colapsarBetslipSiAbierto();
+            mostrarBannerEstado(`⚡ Ráfaga (${agregadasOk}/${metaEquipos}): ${leg.label} (${res.k || leg.k}x)`, "#059669");
+            await new Promise(r => setTimeout(r, 120));
+          }
+        }
+      };
+
+      // Auxiliar: En un Lobby deportivo, revisar vista actual + pestaña Próximamente/Upcoming + Página 2
+      const barrerLobbyDeportivoActual = async (spId) => {
+        const pendientesDeporte = () => principales.filter(l => !marcadosEids.has(l.eid) && (!spId || String(l.sp) === String(spId)));
+        await barrerPantallaActual(principales);
+        if (agregadasOk >= metaEquipos || pendientesDeporte().length === 0) return;
+
+        // Probar pestaña "Próximamente" / "Upcoming" en ese deporte
+        const tabsSport = querySelectorAllDeep('[data-editor-id="sportPageMatchesTab"]').filter(t => t.isConnected);
+        const tabUpcoming = tabsSport.find(t => /próxim|proxim|upcoming|next/i.test((t.textContent || "").trim()));
+        if (tabUpcoming) {
+          try { tabUpcoming.click(); } catch (e) {}
+          await new Promise(r => setTimeout(r, 600));
+          await barrerPantallaActual(principales);
+        }
+        if (agregadasOk >= metaEquipos || pendientesDeporte().length === 0) return;
+
+        // Probar Página 2 del paginador si existe
+        const arrows = querySelectorAllDeep('[data-editor-id="eventCardPaginatorArrow"]').filter(a => a.isConnected);
+        const nextArrow = arrows.length >= 2 ? arrows[arrows.length - 1] : null;
+        if (nextArrow && !nextArrow.hasAttribute("disabled")) {
+          try { nextArrow.click(); } catch (e) {}
+          await new Promise(r => setTimeout(r, 600));
+          await barrerPantallaActual(principales);
+        }
+      };
+
+      // 3. ETAPA A (RÁFAGA EN LOBBIES): Barrer el Lobby #1 donde abrió la pestaña + saltar por link interno a otros lobbies con >=2 patas!
+      const primerSp = principales[0].sp;
+      await barrerLobbyDeportivoActual(primerSp);
+
+      const otrosLobbies = [];
+      const vistosSp = new Set([String(primerSp)]);
+      for (const l of principales) {
+        if (!marcadosEids.has(l.eid) && l.sp && !vistosSp.has(String(l.sp))) {
+          vistosSp.add(String(l.sp));
+          const cantPend = principales.filter(x => !marcadosEids.has(x.eid) && String(x.sp) === String(l.sp)).length;
+          if (cantPend >= 2) otrosLobbies.push({ sp: l.sp, spLobby: l.spLobby, cantPend });
+        }
+      }
+
+      for (const ob of otrosLobbies) {
         if (agregadasOk >= metaEquipos) break;
-
-        const leg = colaTotal[idx];
-        const esReserva = idx >= principales.length;
-        const tagPaso = esReserva
-          ? `🛡️ Reserva por cierre (${agregadasOk + 1}/${metaEquipos})`
-          : `🎮 Equipo ${agregadasOk + 1}/${metaEquipos}`;
-
-        mostrarBannerEstado(`${tagPaso}: ${leg.home} vs ${leg.away} → ${leg.label}...`, "#6d28d9");
-
-        let hallazgo = null;
-        if (idx === 0 && hallazgo0 && hallazgo0.btn && hallazgo0.btn.isConnected) {
-          hallazgo = hallazgo0;
-        } else {
-          hallazgo = await navegarSpaAEgameBC(leg, prevEid, maxKTope);
+        const linkLobby = querySelectorAllDeep("a[href]").find(a => {
+          const h = a.getAttribute("href") || "";
+          return a.isConnected && (h.endsWith(`-${ob.sp}`) || (ob.spLobby && h.endsWith(ob.spLobby)));
+        });
+        if (linkLobby) {
+          colapsarBetslipSiAbierto();
+          mostrarBannerEstado(`⚡ Saltando al lobby ${ob.spLobby} (${agregadasOk}/${metaEquipos} listos)...`, "#6d28d9");
+          try { linkLobby.click(); } catch (e) {}
+          await new Promise(r => setTimeout(r, 720));
+          await barrerLobbyDeportivoActual(ob.sp);
         }
-        prevEid = leg.eid;
+      }
 
-        if (!hallazgo || !hallazgo.btn || !hallazgo.btn.isConnected) {
-          saltadas.push(`${leg.home}`);
-          continue;
-        }
+      // 4. ETAPA B (100% GARANTÍA CON BUSCADOR INTERNO BETBY + RESERVAS): Completar cualquier pata faltante hasta llegar a metaEquipos (10..15)!
+      const colaRestante = [
+        ...principales.filter(l => !marcadosEids.has(l.eid)),
+        ...reservas.filter(r => !marcadosEids.has(r.eid))
+      ];
 
-        const prevSelCount = querySelectorAllDeep('[data-editor-id="betslipSelection"]').length;
-        let entroPata = false;
+      for (const leg of colaRestante) {
+        if (agregadasOk >= metaEquipos) break;
+        if (marcadosEids.has(leg.eid)) continue;
 
-        for (let intento = 0; intento < 7; intento++) {
-          if (querySelectorAllDeep('[data-editor-id="betslipSelection"]').length > prevSelCount) {
-            entroPata = true;
-            break;
-          }
-          const fresco = buscarBotonEgameLockBC(leg, maxKTope, false);
-          if (!fresco.btn || !fresco.btn.isConnected) {
-            await new Promise(r => setTimeout(r, 240));
-            continue;
-          }
-          hacerClicEnPlateConectado(fresco.btn, intento);
-          await new Promise(r => setTimeout(r, 340));
-          if (querySelectorAllDeep('[data-editor-id="betslipSelection"]').length > prevSelCount) {
-            entroPata = true;
-            break;
-          }
-        }
-
-        if (entroPata) {
+        mostrarBannerEstado(`🔎 Buscando Equipo ${agregadasOk + 1}/${metaEquipos}: ${leg.home} vs ${leg.away} → ${leg.label}...`, "#6d28d9");
+        const resSearch = await buscarYMarcarPorBuscadorBetby(leg, maxKTope);
+        if (resSearch.ok) {
+          marcadosEids.add(leg.eid);
           agregadasOk += 1;
           colapsarBetslipSiAbierto();
-          mostrarBannerEstado(`✅ (${agregadasOk}/${metaEquipos}) Listo: ${leg.label} (${hallazgo.kElegida}x)`, "#059669");
-          await new Promise(r => setTimeout(r, 180));
-        } else {
-          saltadas.push(`${leg.home}`);
+          mostrarBannerEstado(`✅ (${agregadasOk}/${metaEquipos}) Agregado: ${leg.label} (${resSearch.k || leg.k}x)`, "#059669");
+          await new Promise(r => setTimeout(r, 140));
         }
       }
 
       if (agregadasOk === 0) {
-        mostrarBannerEstado(`🛑 No se pudo agregar ninguna partida del Mega-Combo. Tu saldo está intacto.`, "#b45309");
+        mostrarBannerEstado(`🛑 No se pudo agregar ninguna partida del Combo. Tu saldo está intacto.`, "#b45309");
         return;
       }
 
-      // 4. Abrir el Betslip verde, pasar a pestaña "Combinada / Combo", limpiar si alguna se cerró en esos segundos y escribir el monto ($)
+      // 5. ETAPA C: Abrir Betslip verde, pasar a "Combo / Combinada", limpiar cualquier "Cerrado" y reponer con reserva si faltara alguna!
       asegurarBetslipExpandido();
       await new Promise(r => setTimeout(r, 380));
 
       if (agregadasOk >= 2) {
         seleccionarTabComboBetslip();
-        await new Promise(r => setTimeout(r, 320));
+        await new Promise(r => setTimeout(r, 300));
       }
 
-      const cerradasLimpiadas = await limpiarSeleccionesCerradasDelCombo();
-      const activasFinales = querySelectorAllDeep('[data-editor-id="betslipSelection"]').length;
+      let cerradasLimpiadas = await limpiarSeleccionesCerradasDelCombo();
+      let activasFinales = querySelectorAllDeep('[data-editor-id="betslipSelection"]').length;
+
+      // Si alguna en vivo se cerró en esos segundos y tenemos reservas sin usar, reponerla automáticamente!
+      if (activasFinales < metaEquipos) {
+        const reservasLibres = reservas.filter(r => !marcadosEids.has(r.eid));
+        for (const rLeg of reservasLibres) {
+          if (activasFinales >= metaEquipos) break;
+          mostrarBannerEstado(`🛡️ Reponiendo pata cerrada (${activasFinales + 1}/${metaEquipos}): ${rLeg.label}...`, "#6d28d9");
+          const rep = await buscarYMarcarPorBuscadorBetby(rLeg, maxKTope);
+          if (rep.ok) {
+            marcadosEids.add(rLeg.eid);
+            activasFinales = querySelectorAllDeep('[data-editor-id="betslipSelection"]').length;
+          }
+        }
+        asegurarBetslipExpandido();
+        await new Promise(r => setTimeout(r, 320));
+        if (activasFinales >= 2) seleccionarTabComboBetslip();
+        await limpiarSeleccionesCerradasDelCombo();
+        activasFinales = querySelectorAllDeep('[data-editor-id="betslipSelection"]').length;
+      }
 
       let inputCombo = null;
       for (let i = 0; i < 16; i++) {
@@ -1088,7 +1298,7 @@
           asegurarBetslipExpandido();
           if (activasFinales >= 2) seleccionarTabComboBetslip();
         }
-        await new Promise(r => setTimeout(r, 260));
+        await new Promise(r => setTimeout(r, 250));
       }
 
       if (inputCombo) {
@@ -1096,7 +1306,7 @@
         for (let k = 0; k < 4; k++) {
           inputCombo.focus();
           setReactInputValue(inputCombo, comboCfg.stake);
-          await new Promise(r => setTimeout(r, 240));
+          await new Promise(r => setTimeout(r, 230));
           const valLimpio = String(inputCombo.value || "").replace(/[^0-9.]/g, "");
           if (valLimpio === String(comboCfg.stake)) break;
         }
@@ -1107,7 +1317,7 @@
       if (lineasTotal.length > 0) {
         const rawT = (lineasTotal[0].textContent || "").replace(",", ".");
         const mC = rawT.match(/(\d+\.\d+)/);
-        if (mC) txtCuotaTotal = ` · Cuota Total BC: ${mC[1]}x`;
+        if (mC) txtCuotaTotal = ` · Multiplicador BC: x${mC[1]}`;
       }
 
       const posiblesBotones = querySelectorAllDeep('button[data-editor-id="betslipPlaceBetButton"], [data-editor-id="betslipContent"] button');
@@ -1123,14 +1333,13 @@
         if (comboCfg.autoconfirm && activasFinales >= metaEquipos && cerradasLimpiadas === 0 && !btnApostar.disabled) {
           if (comboCfg.oid) marcarOrdenEjecutadaBC(comboCfg.oid);
           btnApostar.click();
-          mostrarBannerEstado(`✅ ¡MEGA-COMBO DE ${activasFinales} EQUIPOS ENVIADO! ($${comboCfg.stake}${txtCuotaTotal})`, "#059669");
+          mostrarBannerEstado(`✅ ¡COMBO DE ${activasFinales} EQUIPOS ENVIADO! ($${comboCfg.stake}${txtCuotaTotal})`, "#059669");
           return;
         }
       }
 
-      const notaCerradas = cerradasLimpiadas > 0 ? ` (🛡️ Se limpiaron ${cerradasLimpiadas} que cerraron en vivo para dejarte el botón listo)` : "";
       mostrarBannerEstado(
-        `✅ ¡MEGA-COMBO DE ${activasFinales} EQUIPOS LISTO EN COMBINADA! ($${comboCfg.stake}${txtCuotaTotal})${notaCerradas}. Revisa y dale a «Realizar apuesta / Place Bet».`,
+        `✅ ¡COMBO COMPLETO DE ${activasFinales}/${metaEquipos} EQUIPOS LISTO! ($${comboCfg.stake}${txtCuotaTotal}). Dale a «PLACE BET / Realizar apuesta».`,
         "#059669"
       );
     } finally {

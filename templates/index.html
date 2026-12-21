@@ -54,7 +54,7 @@
       <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-800/80 text-xs">
         <span class="text-[11px] font-bold text-gray-400 mr-1">Estrategia:</span>
         <button onclick="cambiarEntornoPrincipal('egames')" id="nav-env-egames" class="px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-fuchsia-500/20 border-fuchsia-400/70 text-fuchsia-200 hover:bg-fuchsia-500/30 shadow-sm shadow-fuchsia-500/20">
-          🎮 eGames 99% Combo 10-20 (<span id="nav-cnt-egames">0</span>)
+          🎮 eGames Combo x40-x100 (<span id="nav-cnt-egames">0</span>)
         </button>
         <button onclick="cambiarEntornoPrincipal('nhl')" id="nav-env-nhl" class="px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-sky-500/20 border-sky-400/70 text-sky-200 hover:bg-sky-500/30">
           🏒 Hockey Polymarket (<span id="nav-cnt-nhl">0</span>)
@@ -621,18 +621,18 @@
         </div>
       </section>
 
-      <!-- ARMADOR PRINCIPAL DEL MEGA-COMBO 99% (10 A 20 EQUIPOS) -->
+      <!-- ARMADOR PRINCIPAL DEL MEGA-COMBO TURBO x40 - x100+ (10 A 15 EQUIPOS) -->
       <section class="glass-card rounded-2xl p-5 border-2 border-emerald-400/60 shadow-[0_0_30px_rgba(16,185,129,0.16)] space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-gray-800 pb-3.5">
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <h3 class="text-base font-black text-white" id="eg-titulo-armador">🚀 Armador Mega-Combo eGames 99% Seguro (10 a 20 Equipos)</h3>
+              <h3 class="text-base font-black text-white" id="eg-titulo-armador">🚀 Armador Rápido eGames x40 a x100+ (10 a 15 Equipos)</h3>
               <span id="eg-badge-modo" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/50">
-                Selección Automática + Reservas Anti-Cierre
+                Marcado Turbo por Lobby + Buscador BC
               </span>
             </div>
             <p class="text-xs text-gray-400 mt-0.5">
-              Filtra espejos repetidos, descarta finales en últimos segundos y prioriza <b>ventajas en vivo + doble oportunidad / empate no acción / colchones .5</b>. Si un juego cierra mientras marca en BC, la extensión mete una reserva automática.
+              Escoge los <b>favoritos más sólidos</b> calibrados para pegar un multiplicador real de <b>x40, x70 o x100+</b> en <b>10 a 15 equipos</b> (incluyendo opción <b>ComboBoost x1.5 de BC</b> con cuotas ≥1.50x) y los marca todos en segundos directo desde las tarjetas de lista y buscador de BC.
             </p>
           </div>
 
@@ -641,44 +641,44 @@
               <i class="fa-solid fa-rotate-left"></i> Volver a Auto
             </button>
 
-            <button onclick="rotarMegaComboEgames()" class="px-3 py-1.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-amber-300 border border-amber-500/40 font-bold cursor-pointer transition" title="Rotar entre las mejores combinaciones disponibles">
+            <button onclick="rotarMegaComboEgames()" class="px-3 py-1.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-amber-300 border border-amber-500/40 font-bold cursor-pointer transition" title="Generar otra combinación distinta de favoritos para ese mismo multiplicador">
               <i class="fa-solid fa-shuffle"></i> Otra Combinación
             </button>
           </div>
         </div>
 
-        <!-- CONTROLES DEL MEGA-COMBO: CANTIDAD (10-20), NIVEL DE BLINDAJE Y ORIGEN -->
+        <!-- CONTROLES DEL MEGA-COMBO: CANTIDAD (10-15), META MULTIPLICADOR (x40 - x100+) Y ORIGEN -->
         <div id="eg-controles-auto" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
           <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-3 space-y-2">
             <div class="flex items-center justify-between">
-              <span class="font-bold text-gray-300">1) Cantidad de Equipos / Patas:</span>
-              <input type="number" id="input-eg-cant" value="15" min="2" max="25" onchange="cambiarCantidadMegaComboEgames(this.value)" class="w-16 bg-gray-950 border border-emerald-400/60 rounded-lg px-2 py-1 text-emerald-300 font-black text-center focus:outline-none" />
+              <span class="font-bold text-gray-300">1) Equipos en el Combo:</span>
+              <input type="number" id="input-eg-cant" value="12" min="2" max="20" onchange="cambiarCantidadMegaComboEgames(this.value)" class="w-16 bg-gray-950 border border-emerald-400/60 rounded-lg px-2 py-1 text-emerald-300 font-black text-center focus:outline-none" />
             </div>
-            <div class="grid grid-cols-5 gap-1.5">
-              <button onclick="cambiarCantidadMegaComboEgames(8)" id="eg-qbtn-8" class="py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 font-bold cursor-pointer">8</button>
+            <div class="grid grid-cols-4 gap-1.5">
               <button onclick="cambiarCantidadMegaComboEgames(10)" id="eg-qbtn-10" class="py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 font-bold cursor-pointer">10</button>
-              <button onclick="cambiarCantidadMegaComboEgames(12)" id="eg-qbtn-12" class="py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 font-bold cursor-pointer">12</button>
-              <button onclick="cambiarCantidadMegaComboEgames(15)" id="eg-qbtn-15" class="py-1 rounded-lg bg-emerald-500/25 text-emerald-200 border-2 border-emerald-400 font-black cursor-pointer">15</button>
-              <button onclick="cambiarCantidadMegaComboEgames(20)" id="eg-qbtn-20" class="py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 font-bold cursor-pointer">20</button>
+              <button onclick="cambiarCantidadMegaComboEgames(12)" id="eg-qbtn-12" class="py-1 rounded-lg bg-emerald-500/25 text-emerald-200 border-2 border-emerald-400 font-black cursor-pointer">12</button>
+              <button onclick="cambiarCantidadMegaComboEgames(15)" id="eg-qbtn-15" class="py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 font-bold cursor-pointer">15</button>
+              <button onclick="cambiarCantidadMegaComboEgames(18)" id="eg-qbtn-18" class="py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 font-bold cursor-pointer">18</button>
             </div>
           </div>
 
           <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-3 space-y-2">
-            <span class="block font-bold text-gray-300">2) Nivel de Seguridad (Tope de Cuota):</span>
-            <select id="select-eg-tier" onchange="recalcularTableroEgames()" class="w-full bg-gray-950 border border-fuchsia-400/50 rounded-lg px-2.5 py-2 text-white font-black focus:outline-none">
-              <option value="ULTRA">🛡️ Ultra-Blindado 95%-99% (1.01x a 1.07x)</option>
-              <option value="LOCK" selected>🔒 Candado Ideal 91%-99% (1.01x a 1.12x)</option>
-              <option value="PLUS">⚡ Súper Combo 88%-99% (1.01x a 1.18x)</option>
-              <option value="TURBO">🔥 Turbo Multiplicador 85%-99% (1.02x a 1.24x)</option>
+            <span class="block font-bold text-gray-300">2) Meta de Multiplicador Total:</span>
+            <select id="select-eg-tier" onchange="recalcularTableroEgames()" class="w-full bg-gray-950 border border-fuchsia-400/50 rounded-lg px-2.5 py-2 text-amber-300 font-black focus:outline-none">
+              <option value="M40">🎯 Meta x40 – x50 (Favoritos Sólidos)</option>
+              <option value="M70">🔥 Meta x70 – x85 (Potencia Media-Alta)</option>
+              <option value="M100" selected>🚀 Meta x100 – x120 ($1 → ~$100)</option>
+              <option value="BOOST">💎 ComboBoost BC x130+ (Cuotas ≥1.50x + Bono x1.5)</option>
+              <option value="M15">🛡️ Conservador x12 – x20 (Cuotas Cortas)</option>
             </select>
           </div>
 
           <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-3 space-y-2">
             <span class="block font-bold text-gray-300">3) Origen de Partidas eGames:</span>
             <select id="select-eg-origen" onchange="recalcularTableroEgames()" class="w-full bg-gray-950 border border-cyan-400/50 rounded-lg px-2.5 py-2 text-white font-black focus:outline-none">
-              <option value="MIX" selected>🔥 Mix Óptimo: En Vivo + Próximas ≤90m</option>
-              <option value="LIVE">🔴 Solo En Vivo Ahora (Marcador a favor)</option>
-              <option value="PRE">⏱️ Solo Próximas ≤90m (0% cierres al marcar)</option>
+              <option value="MIX" selected>⚡ Turbo Mix: Próximas ≤3h + En Vivo (100% llenado)</option>
+              <option value="PRE">⏱️ Solo Próximas ≤3h (Cero cierres mientras marca)</option>
+              <option value="LIVE">🔴 Solo En Vivo Ahora</option>
             </select>
           </div>
         </div>
@@ -1775,9 +1775,9 @@
         if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-fuchsia-500/25 border-fuchsia-400 text-fuchsia-200 ring-2 ring-white';
         hIconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-fuchsia-500 via-purple-500 to-emerald-400 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-fuchsia-500/25';
         hFa.className = 'fa-solid fa-gamepad';
-        hTitle.innerHTML = 'BC eGames <span class="text-fuchsia-400">MEGA-COMBO 99%</span>';
-        hPill.innerText = '10 a 20 Equipos · Candados Ultra-Seguros';
-        hSub.innerHTML = '<b>Empate No Acción</b> · <b>Doble Oportunidad 1X/X2</b> · <b>Ganador en Ventaja</b> · <b>Totales Colchón .5</b> &nbsp;·&nbsp; Interés compuesto automático en BC';
+        hTitle.innerHTML = 'BC eGames <span class="text-fuchsia-400">TURBO COMBO x40–x100+</span>';
+        hPill.innerText = '10 a 15 Equipos · Marcado Rápido por Lobby';
+        hSub.innerHTML = '<b>Favoritos Sólidos calibrados a x40, x70 o x100+</b> &nbsp;·&nbsp; Marcado rápido directo en tarjetas de lista + buscador interno de BC';
         sincronizarPillsSubfiltroEgames();
         if (egamesCrudosList.length === 0) {
           escanearBcEgamesCombo(false);
@@ -4797,8 +4797,30 @@
       return false;
     }
 
-    // Extrae todas las opciones ultra-seguras (1.01x .. maxK) con probabilidad real desvigada por Power Method
-    function evaluarOpcionesSegurasEgame(item, maxK, minProbReq) {
+    function generarTerminosBusquedaBetby(homeRaw, awayRaw, homeLimpio, awayLimpio) {
+      const queries = [];
+      // 1) Si tiene nickname de jugador entre paréntesis (ej. "Paris (Lukapaja)" o "Pacers (Wemby)"), es casi único en el buscador de Betby!
+      for (const raw of [homeRaw, awayRaw]) {
+        const mNick = (raw || '').match(/\(([A-Za-z0-9_]{4,18})\)/);
+        if (mNick) {
+          const nick = mNick[1];
+          if (!/^(women|esports|play|min)$/i.test(nick)) queries.push(nick);
+        }
+      }
+      // 2) Nombre limpio de cada equipo o palabra distintiva más larga
+      const genericas = new Set(['united', 'city', 'club', 'real', 'sporting', 'deportivo', 'atletico', 'atlético', 'dinamo', 'dynamo', 'team', 'gaming', 'esports', 'national']);
+      for (const eq of [homeLimpio, awayLimpio]) {
+        const sinParen = (eq || '').replace(/\(.*?\)/g, ' ').replace(/\s+/g, ' ').trim();
+        if (sinParen.length >= 4 && sinParen.length <= 22) queries.push(sinParen);
+        const palabras = sinParen.split(/\s+/).filter(w => w.length >= 4 && !genericas.has(w.toLowerCase()));
+        palabras.sort((a, b) => b.length - a.length);
+        if (palabras[0]) queries.push(palabras[0]);
+      }
+      return Array.from(new Set(queries)).slice(0, 3);
+    }
+
+    // Extrae todas las opciones de favoritos sólidos (desde 1.14x hasta maxK, ej. 1.82x) priorizando mercados instantáneos de Lobby (Ganador 2-Way y 1x2)!
+    function evaluarOpcionesSegurasEgame(item, minK, maxK, minProbReq) {
       const mkts = item.markets || {};
       const h = item.hScore;
       const a = item.aScore;
@@ -4806,7 +4828,6 @@
       const diff = h - a;
       const opciones = [];
 
-      // Auxiliar: leer cuotas abiertas de un mercado/línea
       const leerKMap = (mid, specKey = '') => {
         const outs = ((mkts[mid] || {})[specKey]) || {};
         const res = {};
@@ -4819,217 +4840,174 @@
         return res;
       };
 
-      // 1) EMPATE SIN APUESTA / DRAW NO BET (mid = "11", oid "4" Local, "5" Visitante)
-      // Si empatan NO pierdes el combo (se anula a 1.00x)! Ideal cuando un equipo ya va ganando en vivo
-      const k11 = leerKMap('11', '');
       const k1 = leerKMap('1', '');
       const probs1x2 = Object.keys(k1).length >= 2 ? desvigarPowerMethod(k1) : {};
-      if (Object.keys(k11).length === 2) {
-        const probs11 = desvigarPowerMethod(k11);
-        for (const oid of ['4', '5']) {
-          const kv = k11[oid] || 0;
-          if (kv < 1.01 || kv > maxK) continue;
-          const esHome = oid === '4';
-          const ventajaGoles = esHome ? diff : -diff;
-          if (item.esVivo && ventajaGoles < 0) continue; // Nunca ir con el que va perdiendo
-          const pWinGivenNoDraw = probs11[oid] || (1.0 / (kv * 1.04));
-          // Probabilidad de NO PERDER la pata (Gana o Empata = supervivencia del combo!)
-          const pNoLoss = (probs1x2['1'] && probs1x2['2'] && probs1x2['3'])
-            ? (esHome ? (probs1x2['1'] + probs1x2['2']) : (probs1x2['3'] + probs1x2['2']))
-            : Math.min(0.994, pWinGivenNoDraw + (1.0 - pWinGivenNoDraw) * 0.45);
-          const probEfectiva = Math.max(pWinGivenNoDraw, pNoLoss * 0.992);
-          if (probEfectiva < minProbReq) continue;
-          const eqNombre = esHome ? item.homeLimpio : item.awayLimpio;
-          const bonusVivo = (item.esVivo && ventajaGoles >= 1) ? (8 + ventajaGoles * 5) : 4;
-          opciones.push({
-            opKey: `DNB_${oid}`,
-            egmkt: 'DNB',
-            mid: '11',
-            outid: oid,
-            linea: '',
-            spec: '',
-            k: kv,
-            probReal: Math.min(0.995, probEfectiva),
-            etiqueta: `🛡️ Empate No Acción: ${eqNombre}`,
-            detalle: item.esVivo && ventajaGoles >= 1
-              ? `Gana ${h}-${a} en vivo · Si empatan NO pierdes el combo (1.00x)`
-              : `Blindaje Anti-Empate (si empatan devuelve 1.00x y el combo sigue vivo)`,
-            lockScore: probEfectiva * 100 + bonusVivo + (kv - 1.0) * 35
-          });
-        }
-      }
 
-      // 2) DOBLE OPORTUNIDAD (mid = "10", oid "9" = 1X, "11" = X2, "10" = 12)
-      const k10 = leerKMap('10', '');
-      for (const oid of ['9', '11', '10']) {
-        const kv = k10[oid] || 0;
-        if (kv < 1.01 || kv > maxK) continue;
-        // Regla Anti-Trampa: '12' (Local o Visitante) pierde si empatan! Solo permitir '12' si ya hay >= 2 goles de ventaja en vivo
-        if (oid === '10' && (!item.esVivo || Math.abs(diff) < 2)) continue;
-        if (oid === '9' && item.esVivo && diff < 0) continue;
-        if (oid === '11' && item.esVivo && diff > 0) continue;
-
-        let pReal = 0;
-        if (probs1x2['1'] && probs1x2['2'] && probs1x2['3']) {
-          if (oid === '9') pReal = probs1x2['1'] + probs1x2['2'];
-          else if (oid === '11') pReal = probs1x2['3'] + probs1x2['2'];
-          else pReal = probs1x2['1'] + probs1x2['3'];
-        } else {
-          // Desvigado conservador para doble oportunidad
-          pReal = Math.min(0.992, Math.pow(1.0 / kv, 1.32));
-        }
-        if (pReal < minProbReq) continue;
-
-        const ventaja = oid === '9' ? diff : (oid === '11' ? -diff : Math.abs(diff));
-        const nombreDC = oid === '9'
-          ? `🔒 1X (${item.homeLimpio} o Empate)`
-          : (oid === '11' ? `🔒 X2 (${item.awayLimpio} o Empate)` : `🔒 12 (No Empatan · Dif +${Math.abs(diff)})`);
-        const bonusVivo = (item.esVivo && ventaja >= 1) ? (6 + ventaja * 5) : 2;
-
-        opciones.push({
-          opKey: `DC_${oid}`,
-          egmkt: 'DC',
-          mid: '10',
-          outid: oid,
-          linea: '',
-          spec: '',
-          k: kv,
-          probReal: Math.min(0.994, pReal),
-          etiqueta: nombreDC,
-          detalle: item.esVivo && ventaja >= 1
-            ? `Cobra ganando O empatando (ya arriba ${h}-${a} en vivo)`
-            : `Doble resultado cubierto (Victoria o Empate)`,
-          lockScore: pReal * 100 + bonusVivo + (kv - 1.0) * 32
-        });
-      }
-
-      // 3) GANADOR 2-WAY SIN EMPATE (mid = "219" eBasket OT, "406" eHockey OT, "186" Esports/eTennis/eFighting)
+      // 1) GANADOR 2-WAY EN TARJETA DE LOBBY (mid = "219" eBasket OT, "406" eHockey OT, "186" Esports/eTennis/eFighting) — MARCADO INSTANTÁNEO EN 0.25s!
       for (const mid of ['219', '406', '186']) {
         const km = leerKMap(mid, '');
         if (Object.keys(km).length !== 2) continue;
         const probs2 = desvigarPowerMethod(km);
         for (const oid of ['4', '5']) {
           const kv = km[oid] || 0;
-          if (kv < 1.01 || kv > maxK) continue;
+          if (kv < minK || kv > maxK) continue;
           const esHome = oid === '4';
           const ventaja = esHome ? diff : -diff;
-          if (item.esVivo && item.famInfo.esBasket && ventaja < 4) continue; // En eBasket vivo exigir ir arriba en puntos
-          if (item.esVivo && !item.famInfo.esBasket && ventaja < 0) continue;
+          if (item.esVivo && ventaja < 0) continue;
           const pReal = probs2[oid] || 0;
           if (pReal < minProbReq) continue;
+          const evEdge = pReal * kv - 1.0;
           const eqNombre = esHome ? item.homeLimpio : item.awayLimpio;
-          const bonusLead = item.esVivo
-            ? (item.famInfo.esBasket ? Math.min(14, ventaja * 0.7) : Math.min(10, ventaja * 4))
-            : 0;
           opciones.push({
             opKey: `WIN2_${mid}_${oid}`,
             egmkt: 'WIN2',
+            esLobbyInstant: true,
             mid,
             outid: oid,
             linea: '',
             spec: '',
             k: kv,
-            probReal: Math.min(0.994, pReal),
+            probReal: Math.min(0.99, pReal),
+            evEdge,
             etiqueta: `🏆 Ganador: ${eqNombre}`,
             detalle: item.esVivo && ventaja > 0
-              ? `Dominando ${h}-${a} (+${ventaja}) en vivo · Sin empate`
-              : `Súper favorito 2-Way (${(pReal * 100).toFixed(1)}% real)`,
-            lockScore: pReal * 100 + bonusLead + (kv - 1.0) * 30
+              ? `Arriba ${h}-${a} en vivo · Favorito 2-Way (${(pReal * 100).toFixed(0)}%)`
+              : `Favorito principal 2-Way (${(pReal * 100).toFixed(0)}% prob. real)`,
+            lockScore: pReal * 100 + evEdge * 65 + 14 + (item.esVivo && ventaja > 0 ? 4 : 0)
           });
         }
       }
 
-      // 4) RESULTADO 1X2 DIRECTO (mid = "1", oid "1" o "3") — solo cuando el dominio es aplastante
+      // 2) VICTORIA 1X2 EN TARJETA DE LOBBY (mid = "1", oid "1" o "3") — MARCADO INSTANTÁNEO EN 0.25s EN FC 27 Y eSOCCER!
       if (Object.keys(k1).length >= 2) {
         for (const oid of ['1', '3']) {
           const kv = k1[oid] || 0;
-          if (kv < 1.01 || kv > Math.min(maxK, 1.16)) continue;
+          if (kv < minK || kv > maxK) continue;
           const esHome = oid === '1';
           const ventaja = esHome ? diff : -diff;
-          if (item.esVivo && item.famInfo.esFutbol && ventaja < 2) continue; // En fútbol 1x2 exigir +2 goles de ventaja
-          const pReal = probs1x2[oid] || Math.pow(1.0 / kv, 1.35);
-          if (pReal < Math.max(minProbReq, 0.89)) continue;
+          if (item.esVivo && ventaja < 0) continue;
+          const pReal = probs1x2[oid] || Math.pow(1.0 / kv, 1.15);
+          if (pReal < minProbReq) continue;
+          const evEdge = pReal * kv - 1.0;
           const eqNombre = esHome ? item.homeLimpio : item.awayLimpio;
           opciones.push({
             opKey: `1X2_${oid}`,
             egmkt: '1X2',
+            esLobbyInstant: true,
             mid: '1',
             outid: oid,
             linea: '',
             spec: '',
             k: kv,
-            probReal: Math.min(0.993, pReal),
-            etiqueta: `⚡ Victoria Directa: ${eqNombre}`,
-            detalle: item.esVivo ? `Ventaja sólida ${h}-${a} en vivo` : `Favorito dominante (${(pReal * 100).toFixed(1)}% real)`,
-            lockScore: pReal * 100 + (item.esVivo && ventaja >= 2 ? 7 : 0) + (kv - 1.0) * 28
+            probReal: Math.min(0.99, pReal),
+            evEdge,
+            etiqueta: `⚡ Favorito 1x2: ${eqNombre}`,
+            detalle: item.esVivo && ventaja > 0
+              ? `Ganando ${h}-${a} en vivo · (${(pReal * 100).toFixed(0)}% real)`
+              : `Favorito claro 1x2 (${(pReal * 100).toFixed(0)}% prob. real)`,
+            lockScore: pReal * 100 + evEdge * 65 + 12 + (item.esVivo && ventaja > 0 ? 4 : 0)
           });
         }
       }
 
-      // 5) TOTALES ESTRICTAMENTE .5 (mid = "18" o "225" — cero líneas asiáticas .25/.75!)
+      // 3) EMPATE SIN APUESTA / DRAW NO BET (mid = "11", oid "4" Local, "5" Visitante)
+      const k11 = leerKMap('11', '');
+      if (Object.keys(k11).length === 2) {
+        const probs11 = desvigarPowerMethod(k11);
+        for (const oid of ['4', '5']) {
+          const kv = k11[oid] || 0;
+          if (kv < minK || kv > maxK) continue;
+          const esHome = oid === '4';
+          const ventaja = esHome ? diff : -diff;
+          if (item.esVivo && ventaja < 0) continue;
+          const pReal = probs11[oid] || 0;
+          if (pReal < minProbReq) continue;
+          const evEdge = pReal * kv - 1.0;
+          const eqNombre = esHome ? item.homeLimpio : item.awayLimpio;
+          opciones.push({
+            opKey: `DNB_${oid}`,
+            egmkt: 'DNB',
+            esLobbyInstant: false,
+            mid: '11',
+            outid: oid,
+            linea: '',
+            spec: '',
+            k: kv,
+            probReal: Math.min(0.992, pReal),
+            evEdge,
+            etiqueta: `🛡️ Empate No Acción: ${eqNombre}`,
+            detalle: `Si empatan devuelve 1.00x y el combo sigue vivo (${(pReal * 100).toFixed(0)}% real)`,
+            lockScore: pReal * 100 + evEdge * 60 + 4
+          });
+        }
+      }
+
+      // 4) DOBLE OPORTUNIDAD (mid = "10", oid "9" = 1X, "11" = X2)
+      const k10 = leerKMap('10', '');
+      for (const oid of ['9', '11']) {
+        const kv = k10[oid] || 0;
+        if (kv < minK || kv > maxK) continue;
+        if (oid === '9' && item.esVivo && diff < 0) continue;
+        if (oid === '11' && item.esVivo && diff > 0) continue;
+        const pReal = (probs1x2['1'] && probs1x2['2'] && probs1x2['3'])
+          ? (oid === '9' ? (probs1x2['1'] + probs1x2['2']) : (probs1x2['3'] + probs1x2['2']))
+          : Math.min(0.985, Math.pow(1.0 / kv, 1.2));
+        if (pReal < minProbReq) continue;
+        const evEdge = pReal * kv - 1.0;
+        const nombreDC = oid === '9' ? `🔒 1X (${item.homeLimpio} o Empate)` : `🔒 X2 (${item.awayLimpio} o Empate)`;
+        opciones.push({
+          opKey: `DC_${oid}`,
+          egmkt: 'DC',
+          esLobbyInstant: false,
+          mid: '10',
+          outid: oid,
+          linea: '',
+          spec: '',
+          k: kv,
+          probReal: Math.min(0.992, pReal),
+          evEdge,
+          etiqueta: nombreDC,
+          detalle: `Cobra ganando O empatando (${(pReal * 100).toFixed(0)}% real)`,
+          lockScore: pReal * 100 + evEdge * 60 + 3
+        });
+      }
+
+      // 5) TOTALES .5 (mid = "18" o "225")
       for (const mid of ['18', '225']) {
         const mObj = mkts[mid] || {};
         for (const [spec, outs] of Object.entries(mObj)) {
           if (!spec.startsWith('total=')) continue;
           const linea = parseFloat(spec.replace('total=', ''));
-          if (isNaN(linea)) continue;
-          // Solo líneas terminadas en .5 (ej. 1.5, 2.5, 4.5, 5.5, 115.5) para liquidación limpia 100% dentro de la tarjeta Total principal
-          if (Math.abs((linea % 1) - 0.5) > 0.01) continue;
+          if (isNaN(linea) || Math.abs((linea % 1) - 0.5) > 0.01) continue;
           if (item.famInfo.esBasket && linea < 35) continue;
-
           const km = leerKMap(mid, spec);
           if (Object.keys(km).length !== 2) continue;
           const probsT = desvigarPowerMethod(km);
-
-          // OVER (oid "12") y UNDER (oid "13")
           for (const oid of ['12', '13']) {
             const kv = km[oid] || 0;
-            if (kv < 1.01 || kv > maxK) continue;
-            const esOver = oid === '12';
+            if (kv < minK || kv > maxK) continue;
             const pReal = probsT[oid] || 0;
             if (pReal < minProbReq) continue;
-
-            if (esOver) {
-              const faltan = Math.ceil(linea - totActual);
-              if (faltan <= 0) continue; // Ya superada/cerrada
-              if (item.famInfo.esFutbol && item.esVivo && faltan > 2) continue;
-              const unidad = item.famInfo.esBasket ? 'pts' : 'goles';
-              opciones.push({
-                opKey: `TOT_O_${linea}`,
-                egmkt: 'TOTAL',
-                mid,
-                outid: '12',
-                linea: String(linea),
-                spec,
-                k: kv,
-                probReal: Math.min(0.994, pReal),
-                etiqueta: `🔥 OVER ${linea} ${unidad}`,
-                detalle: item.esVivo
-                  ? `Van ${totActual} ${unidad} (${h}-${a}) · Solo ${faltan === 1 ? 'falta 1 más' : `faltan ${faltan}`}`
-                  : `Línea baja ultra-segura (${(pReal * 100).toFixed(1)}% real)`,
-                lockScore: pReal * 100 + (item.esVivo && faltan === 1 ? 6 : 1) + (kv - 1.0) * 30
-              });
-            } else {
-              const margen = linea - totActual;
-              if (item.famInfo.esFutbol && margen < 2.5) continue; // Exigir mínimo 3 goles de colchón para perder!
-              if (item.famInfo.esBasket && margen < 16.5) continue;
-              const unidad = item.famInfo.esBasket ? 'pts' : 'goles';
-              opciones.push({
-                opKey: `TOT_U_${linea}`,
-                egmkt: 'TOTAL',
-                mid,
-                outid: '13',
-                linea: String(linea),
-                spec,
-                k: kv,
-                probReal: Math.min(0.994, pReal),
-                etiqueta: `❄️ UNDER ${linea} ${unidad}`,
-                detalle: item.esVivo
-                  ? `Van ${totActual} ${unidad} (${h}-${a}) · Colchón de +${margen.toFixed(1)} ${unidad}`
-                  : `Techo alto con colchón amplio (${(pReal * 100).toFixed(1)}% real)`,
-                lockScore: pReal * 100 + (item.esVivo ? 4 : 1) + (kv - 1.0) * 30
-              });
-            }
+            const esOver = oid === '12';
+            if (esOver && Math.ceil(linea - totActual) <= 0) continue;
+            if (!esOver && (linea - totActual) < (item.famInfo.esBasket ? 14.5 : 1.5)) continue;
+            const unidad = item.famInfo.esBasket ? 'pts' : 'goles';
+            const evEdge = pReal * kv - 1.0;
+            opciones.push({
+              opKey: `TOT_${esOver ? 'O' : 'U'}_${linea}`,
+              egmkt: 'TOTAL',
+              esLobbyInstant: false,
+              mid,
+              outid: oid,
+              linea: String(linea),
+              spec,
+              k: kv,
+              probReal: Math.min(0.99, pReal),
+              evEdge,
+              etiqueta: `${esOver ? '🔥 OVER' : '❄️ UNDER'} ${linea} ${unidad}`,
+              detalle: `Prob. real desvigada ${(pReal * 100).toFixed(0)}%`,
+              lockScore: pReal * 100 + evEdge * 55
+            });
           }
         }
       }
@@ -5048,7 +5026,7 @@
         const cargarModo = async (modo) => {
           const r0 = await fetch(`${API_BC}/${modo}/brand/${BRAND_BC}/en/0`);
           const init = await r0.json();
-          const versions = [...(init.top_events_versions || []), ...(init.rest_events_versions || [])].slice(0, 6);
+          const versions = [...(init.top_events_versions || []), ...(init.rest_events_versions || [])].slice(0, 8);
           const chunks = await Promise.all(
             versions.map(v => fetch(`${API_BC}/${modo}/brand/${BRAND_BC}/en/${v}`).then(r => r.json()).catch(() => ({})))
           );
@@ -5098,17 +5076,22 @@
               const clockStr = (st.clock && st.clock.match_time) ? st.clock.match_time : '';
 
               const spSlug = spObj.slug || 'esoccer';
+              const spLobbyPath = `/sports/${spSlug}-${sp}`;
               const urlPath = `/sports/${spSlug}/${cObj.slug || 'all'}/${tObj.slug || 'all'}/${desc.slug || 'match'}-${eid}`;
               const urlBc = `https://playbc.fun${urlPath}`;
               const homeLimpio = limpiarNombreEquipo(homeRaw);
               const awayLimpio = limpiarNombreEquipo(awayRaw);
               const mirrorKey = `${limpiarClaveEspejoEgame(homeRaw)}|${limpiarClaveEspejoEgame(awayRaw)}`;
+              const searchQueries = generarTerminosBusquedaBetby(homeRaw, awayRaw, homeLimpio, awayLimpio);
 
               const obj = {
                 eid: String(eid),
                 mirrorKey,
                 esVivo,
                 sp,
+                spSlug,
+                spLobbyPath,
+                searchQueries,
                 famInfo,
                 liga: tObj.name || spObj.name || 'eGames',
                 homeRaw,
@@ -5127,8 +5110,8 @@
 
               mapaTodos[String(eid)] = obj;
 
-              // Para armar combos nuevos: si es prematch, solo partidas cercanas que inicien en <= 95 min y > 45 seg
-              if (!esVivo && (sched <= ahoraSec + 45 || sched > ahoraSec + 5700)) continue;
+              // Prematch dentro de las próximas 3 horas (10800s) para tener +120 favoritos agrupados en 2-3 lobbies de BC!
+              if (!esVivo && (sched <= ahoraSec + 60 || sched > ahoraSec + 10800)) continue;
               if (matchStatus === 100) continue;
 
               crudos.push(obj);
@@ -5150,18 +5133,21 @@
     }
 
     function obtenerParametrosTierEgames() {
-      const tier = (document.getElementById('select-eg-tier') || {}).value || 'LOCK';
-      if (tier === 'ULTRA') return { maxK: 1.07, minProb: 0.935 };
-      if (tier === 'LOCK') return { maxK: 1.12, minProb: 0.895 };
-      if (tier === 'PLUS') return { maxK: 1.18, minProb: 0.86 };
-      return { maxK: 1.24, minProb: 0.825 };
+      const tier = (document.getElementById('select-eg-tier') || {}).value || 'M100';
+      if (tier === 'M15') return { targetMult: 16, minK: 1.12, maxK: 1.42, minProb: 0.68, forceBoost150: false };
+      if (tier === 'M40') return { targetMult: 45, minK: 1.18, maxK: 1.65, minProb: 0.56, forceBoost150: false };
+      if (tier === 'M70') return { targetMult: 75, minK: 1.22, maxK: 1.72, minProb: 0.54, forceBoost150: false };
+      if (tier === 'BOOST') return { targetMult: 110, minK: 1.50, maxK: 1.82, minProb: 0.51, forceBoost150: true };
+      return { targetMult: 105, minK: 1.24, maxK: 1.78, minProb: 0.53, forceBoost150: false };
     }
 
     function recalcularTableroEgames() {
-      const { maxK, minProb } = obtenerParametrosTierEgames();
+      const { targetMult, minK, maxK, minProb } = obtenerParametrosTierEgames();
       const origen = (document.getElementById('select-eg-origen') || {}).value || 'MIX';
+      const cantDeseada = Math.max(2, Math.min(20, parseInt((document.getElementById('input-eg-cant') || {}).value || '12', 10) || 12));
+      const idealK = Math.pow(targetMult, 1.0 / cantDeseada);
 
-      // Deduplicar espejos (ej. sp=300 eSoccer vs sp=1 Soccer "(E)") quedándonos con el que tenga mejor lockScore
+      // Deduplicar espejos priorizando eSports puros (sp 300, 302, 137, 153) donde las tarjetas salen agrupadas en el mismo Lobby de BC!
       const mejoresPorEspejo = new Map();
 
       for (const item of egamesCrudosList) {
@@ -5169,20 +5155,29 @@
         if (origen === 'PRE' && item.esVivo) continue;
         if (estaCercaDeCerrarRelojEgame(item)) continue;
 
-        const ops = evaluarOpcionesSegurasEgame(item, maxK, minProb);
+        const ops = evaluarOpcionesSegurasEgame(item, minK, maxK, minProb);
         if (ops.length === 0) continue;
 
+        // Elegir por defecto la opción del partido que mejor equilibra alta probabilidad + cercanía a la cuota ideal para alcanzar x40 / x100!
+        const opsCalibradas = [...ops].sort((a, b) => {
+          const sA = a.probReal * 100 + (a.esLobbyInstant ? 16 : 0) - Math.abs(a.k - idealK) * 75;
+          const sB = b.probReal * 100 + (b.esLobbyInstant ? 16 : 0) - Math.abs(b.k - idealK) * 75;
+          return sB - sA;
+        });
+
         const opElegidaKey = egamesOverridesOp[item.mirrorKey];
-        const opActiva = (opElegidaKey && ops.find(o => o.opKey === opElegidaKey)) || ops[0];
+        const opActiva = (opElegidaKey && ops.find(o => o.opKey === opElegidaKey)) || opsCalibradas[0];
+        const esLobbyPuro = ['300', '302', '137', '153', '303', '304', '109', '110', '111'].includes(item.sp);
 
         const cand = {
           ...item,
-          opcionesSeguras: ops,
+          esLobbyPuro,
+          opcionesSeguras: opsCalibradas,
           mejorOp: opActiva
         };
 
         const prev = mejoresPorEspejo.get(item.mirrorKey);
-        if (!prev || cand.mejorOp.lockScore > prev.mejorOp.lockScore) {
+        if (!prev || (cand.esLobbyPuro && !prev.esLobbyPuro) || (cand.esLobbyPuro === prev.esLobbyPuro && cand.mejorOp.lockScore > prev.mejorOp.lockScore)) {
           mejoresPorEspejo.set(item.mirrorKey, cand);
         }
       }
@@ -5202,7 +5197,7 @@
       armarMegaComboAutomaticoEgames();
 
       if (entornoActivo === 'egames') {
-        setTxt('status-radar', `${lista.length} candados eGames 99% listos · Combo ${egamesComboActual.length} equipos`);
+        setTxt('status-radar', `${lista.length} favoritos eGames listos · Combo ${egamesComboActual.length} equipos`);
         renderizarTableroEgames();
       }
     }
@@ -5210,11 +5205,11 @@
     function cambiarCantidadMegaComboEgames(val) {
       let n = parseInt(val, 10);
       if (isNaN(n)) return;
-      n = Math.max(2, Math.min(25, n));
+      n = Math.max(2, Math.min(20, n));
       const inp = document.getElementById('input-eg-cant');
       if (inp) inp.value = n;
 
-      [8, 10, 12, 15, 20].forEach(q => {
+      [10, 12, 15, 18].forEach(q => {
         const b = document.getElementById(`eg-qbtn-${q}`);
         if (!b) return;
         b.className = q === n
@@ -5224,8 +5219,7 @@
 
       egamesManualPatas = [];
       egamesExcluidasSet.clear();
-      armarMegaComboAutomaticoEgames();
-      renderizarTableroEgames();
+      recalcularTableroEgames();
     }
 
     function rotarMegaComboEgames() {
@@ -5287,17 +5281,17 @@
       const btnVaciar = document.getElementById('btn-eg-vaciar-manual');
       const tit = document.getElementById('eg-titulo-armador');
       const badge = document.getElementById('eg-badge-modo');
-      const cantDeseada = Math.max(2, Math.min(25, parseInt((document.getElementById('input-eg-cant') || {}).value || '15', 10) || 15));
+      const cantDeseada = Math.max(2, Math.min(20, parseInt((document.getElementById('input-eg-cant') || {}).value || '12', 10) || 12));
+      const { targetMult, minK, maxK } = obtenerParametrosTierEgames();
 
       if (egamesManualPatas.length > 0) {
-        // Actualizar cuotas frescas de las patas manuales
         egamesManualPatas = egamesManualPatas.map(m => {
           const fresco = egamesCandidatos.find(c => c.mirrorKey === m.mirrorKey);
           return fresco || m;
         });
         egamesComboActual = [...egamesManualPatas];
         const usados = new Set(egamesComboActual.map(x => x.mirrorKey));
-        egamesReservasActuales = egamesCandidatos.filter(x => !usados.has(x.mirrorKey)).slice(0, 8);
+        egamesReservasActuales = egamesCandidatos.filter(x => !usados.has(x.mirrorKey) && x.mejorOp.esLobbyInstant).slice(0, 12);
 
         if (btnVaciar) btnVaciar.classList.remove('hidden');
         if (tit) tit.innerText = `🧩 Tu Mega-Combo Personalizado (${egamesComboActual.length} Equipos)`;
@@ -5307,27 +5301,67 @@
       }
 
       if (btnVaciar) btnVaciar.classList.add('hidden');
-      if (tit) tit.innerText = '🚀 Armador Mega-Combo eGames 99% Seguro (10 a 20 Equipos)';
-      if (badge) badge.innerText = 'Selección Automática + Reservas Anti-Cierre';
+      if (tit) tit.innerText = '🚀 Armador Rápido eGames x40 a x100+ (10 a 15 Equipos)';
+      if (badge) badge.innerText = 'Marcado Turbo por Lobby + Buscador BC';
 
       const disponibles = egamesCandidatos.filter(x => !egamesExcluidasSet.has(x.mirrorKey));
       if (disponibles.length === 0) {
         egamesComboActual = [];
         egamesReservasActuales = [];
-      } else if (disponibles.length <= cantDeseada) {
-        egamesComboActual = disponibles.slice(0, cantDeseada);
-        egamesReservasActuales = [];
       } else {
-        const ventanaTop = Math.min(disponibles.length, Math.max(cantDeseada + 10, Math.round(cantDeseada * 1.6)));
-        const subPool = disponibles.slice(0, ventanaTop);
-        const start = (egamesRotacionIdx * 3) % subPool.length;
+        // Optimizador Greedy guiado hacia targetMult (x40 / x70 / x100+), agrupando en los 4 lobbies grandes de BC (FC 27, eBasket, eSoccer, NBA 2K) para marcado instantáneo!
         const elegidas = [];
-        for (let i = 0; i < cantDeseada; i++) {
-          elegidas.push(subPool[(start + i) % subPool.length]);
+        const usados = new Set();
+        let prodActual = 1.0;
+
+        // Permitir rotar variantes saltando algunos favoritos top cuando el usuario pulsa "Otra Combinación"
+        const offsetRot = (egamesRotacionIdx * 4) % Math.max(1, Math.min(24, disponibles.length));
+        const poolRotado = [...disponibles.slice(offsetRot), ...disponibles.slice(0, offsetRot)];
+
+        for (let step = 0; step < cantDeseada; step++) {
+          const faltan = cantDeseada - step;
+          let kNecesaria = Math.pow(Math.max(1.05, targetMult / prodActual), 1.0 / faltan);
+          kNecesaria = Math.max(minK, Math.min(maxK, kNecesaria));
+
+          let mejorItem = null;
+          let mejorOp = null;
+          let mejorPuntaje = -1e9;
+
+          for (const cand of poolRotado) {
+            if (usados.has(cand.mirrorKey)) continue;
+            const bonusLobbyGrande = ['137', '302', '300', '153'].includes(cand.sp) ? 9.0 : 0.0;
+            const opsEval = egamesOverridesOp[cand.mirrorKey]
+              ? [cand.mejorOp]
+              : (cand.opcionesSeguras || [cand.mejorOp]);
+
+            for (const op of opsEval) {
+              // Priorizar fuertemente WIN2 y 1X2 porque se marcan directo en las tarjetas del Lobby y Buscador en 0.25s!
+              const bonusInstant = op.esLobbyInstant ? 22.0 : 0.0;
+              const penFalta = Math.max(0, kNecesaria - op.k) * 115.0;
+              const penExceso = Math.max(0, op.k - kNecesaria) * 52.0;
+              // Evitar pasarnos del tope máximo de cuota 20,000x de Betby
+              if (prodActual * op.k > 18500) continue;
+
+              const sc = op.probReal * 100.0 + (op.evEdge || 0) * 60.0 + bonusLobbyGrande + bonusInstant - penFalta - penExceso - (step === 0 ? Math.random() * 0.001 : 0);
+              if (sc > mejorPuntaje) {
+                mejorPuntaje = sc;
+                mejorItem = cand;
+                mejorOp = op;
+              }
+            }
+          }
+
+          if (!mejorItem || !mejorOp) break;
+          usados.add(mejorItem.mirrorKey);
+          elegidas.push({ ...mejorItem, mejorOp });
+          prodActual *= mejorOp.k;
         }
+
         egamesComboActual = elegidas;
-        const usados = new Set(elegidas.map(x => x.mirrorKey));
-        egamesReservasActuales = disponibles.filter(x => !usados.has(x.mirrorKey)).slice(0, 8);
+        egamesReservasActuales = disponibles
+          .filter(x => !usados.has(x.mirrorKey))
+          .sort((a, b) => ((b.mejorOp.esLobbyInstant ? 20 : 0) + b.mejorOp.lockScore) - ((a.mejorOp.esLobbyInstant ? 20 : 0) + a.mejorOp.lockScore))
+          .slice(0, 12);
       }
 
       renderizarArmadorMegaComboEgames(cantDeseada);
@@ -5397,10 +5431,19 @@
 
       const nPatas = egamesComboActual.length;
       const probMedia = (sumaProb / nPatas) * 100;
-      const cobroTotal = (stake * cuotaTotal).toFixed(2);
-      const gananciaLimpia = (stake * (cuotaTotal - 1.0)).toFixed(2);
+      const patasBoost150 = egamesComboActual.filter(x => x.mejorOp.k >= 1.50).length;
+      const factorBoostBC = patasBoost150 >= 10 ? 1.50 : (patasBoost150 >= 8 ? 1.25 : (patasBoost150 >= 6 ? 1.15 : (patasBoost150 >= 4 ? 1.05 : 1.0)));
+      const gananciaBase = stake * (cuotaTotal - 1.0);
+      const gananciaConBoost = gananciaBase * factorBoostBC;
+      const cobroTotal = (stake + gananciaConBoost).toFixed(2);
+      const gananciaLimpia = gananciaConBoost.toFixed(2);
+      const multEfectivo = ((stake + gananciaConBoost) / stake).toFixed(1);
+      const badgeBoostHtml = factorBoostBC > 1.0
+        ? `<span class="text-[10px] font-black px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-400">⚡ COMBOBOOST BC x${factorBoostBC} ACTIVO</span>`
+        : '';
+
       const avisoFaltan = (egamesManualPatas.length === 0 && nPatas < cantDeseada)
-        ? `<div class="text-[11px] text-amber-300 bg-amber-950/40 border border-amber-500/40 rounded-lg px-3 py-1.5">⚠️ Pediste <b>${cantDeseada}</b> equipos, y con este filtro estricto ahora mismo hay <b>${nPatas}</b> partidas distintas. Si quieres completar los ${cantDeseada}, sube el nivel a <b>«⚡ Súper Combo (hasta 1.18x)»</b>.</div>`
+        ? `<div class="text-[11px] text-amber-300 bg-amber-950/40 border border-amber-500/40 rounded-lg px-3 py-1.5">⚠️ Pediste <b>${cantDeseada}</b> equipos, y en este origen hay <b>${nPatas}</b>. Usa <b>«⚡ Turbo Mix: Próximas ≤3h + En Vivo»</b> para llenar siempre todas las patas.</div>`
         : '';
 
       box.innerHTML = `
@@ -5412,21 +5455,24 @@
         <div class="p-4 rounded-xl bg-gradient-to-r from-fuchsia-950/55 via-gray-900 to-emerald-950/55 border border-emerald-400/60 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-4 text-xs">
             <div>
-              <span class="block text-[10px] text-gray-400 uppercase font-bold">Mega-Combo (${nPatas} Equipos)</span>
-              <span class="text-xl font-black text-amber-300 font-mono">${cuotaTotal.toFixed(2)}x</span>
+              <span class="block text-[10px] text-gray-400 uppercase font-bold">Multiplicador (${nPatas} Equipos)</span>
+              <div class="flex items-center gap-2">
+                <span class="text-2xl font-black text-amber-300 font-mono">x${multEfectivo}</span>
+                ${badgeBoostHtml}
+              </div>
             </div>
             <div class="h-8 w-px bg-gray-800 hidden sm:block"></div>
             <div>
-              <span class="block text-[10px] text-gray-400 uppercase font-bold">Seguridad Media / Pata</span>
-              <span class="text-base font-black text-emerald-300 font-mono">${probMedia.toFixed(1)}% <span class="text-[11px] text-cyan-300">(Pleno ${(probConjunta * 100).toFixed(1)}%)</span></span>
+              <span class="block text-[10px] text-gray-400 uppercase font-bold">Favoritos / Pata</span>
+              <span class="text-base font-black text-emerald-300 font-mono">${probMedia.toFixed(1)}% media</span>
             </div>
             <div class="h-8 w-px bg-gray-800 hidden sm:block"></div>
             <div>
               <span class="block text-[10px] text-gray-400 uppercase font-bold">Con $${stake.toFixed(2)} Cobras</span>
-              <span class="text-lg font-black text-emerald-300 font-mono">$${cobroTotal} <span class="text-xs">(+$${gananciaLimpia} limpios)</span></span>
+              <span class="text-xl font-black text-emerald-300 font-mono">$${cobroTotal} <span class="text-xs">(+$${gananciaLimpia} limpios)</span></span>
             </div>
             <div class="text-[11px] text-fuchsia-200 bg-fuchsia-500/15 border border-fuchsia-400/35 px-2.5 py-1 rounded-lg">
-              🛡️ +${egamesReservasActuales.length} reservas listas anti-cierre
+              🛡️ +${egamesReservasActuales.length} reservas listas
             </div>
           </div>
 
@@ -5436,9 +5482,9 @@
               <span>Fijar Combo (${nPatas})</span>
             </button>
 
-            <button onclick="jugarMegaComboEgamesEnBC()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-400 via-emerald-400 to-amber-300 hover:from-fuchsia-300 hover:to-amber-200 text-gray-950 font-black text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition cursor-pointer">
+            <button onclick="jugarMegaComboEgamesEnBC()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-300 via-emerald-400 to-fuchsia-400 hover:from-amber-200 hover:to-fuchsia-300 text-gray-950 font-black text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/25 transition cursor-pointer">
               <i class="fa-solid fa-rocket"></i>
-              <span>🚀 Armar Combo de ${nPatas} Equipos en BC ($${stake.toFixed(2)})</span>
+              <span>🚀 Armar ${nPatas} Equipos (x${multEfectivo}) en BC ($${stake.toFixed(2)})</span>
             </button>
           </div>
         </div>
@@ -5449,8 +5495,11 @@
       const op = item.mejorOp;
       return {
         eid: String(item.eid),
-        mirrorKey: item.mirrorKey,
+        sp: String(item.sp || ''),
+        spLobby: item.spLobbyPath || '/sports/esoccer-300',
+        q: (item.searchQueries && item.searchQueries.length > 0) ? item.searchQueries : [item.homeLimpio, item.awayLimpio],
         esVivo: item.esVivo ? 1 : 0,
+        lobbyInstant: op.esLobbyInstant ? 1 : 0,
         urlPath: item.urlPath,
         home: item.homeLimpio,
         away: item.awayLimpio,
@@ -5468,28 +5517,42 @@
       guardarConfig();
       fijarMegaComboActualEgames(true);
 
-      // Ordenar primero las patas EN VIVO (para marcarlas en los primeros segundos antes de que se muevan) y luego las próximas!
-      const ordenadas = [...egamesComboActual].sort((a, b) => (b.esVivo ? 1 : 0) - (a.esVivo ? 1 : 0));
-      const { maxK } = obtenerParametrosTierEgames();
-
-      if (ordenadas.length === 1) {
-        jugarIndividualEgameEnBC(ordenadas[0].mirrorKey);
+      if (egamesComboActual.length === 1) {
+        jugarIndividualEgameEnBC(egamesComboActual[0].mirrorKey);
         return;
       }
+
+      // Agrupar las patas por Lobby deportivo (el lobby con más equipos va primero!) para marcar 5-8 equipos de golpe en la misma pantalla sin cambiar de página!
+      const conteoLobby = {};
+      for (const it of egamesComboActual) {
+        const lb = it.spLobbyPath || '/sports/esoccer-300';
+        conteoLobby[lb] = (conteoLobby[lb] || 0) + 1;
+      }
+
+      const ordenadas = [...egamesComboActual].sort((a, b) => {
+        const cA = conteoLobby[a.spLobbyPath] || 0;
+        const cB = conteoLobby[b.spLobbyPath] || 0;
+        if (cB !== cA) return cB - cA;
+        return (a.scheduled || 0) - (b.scheduled || 0);
+      });
+
+      const { maxK } = obtenerParametrosTierEgames();
+      const lobbyInicial = ordenadas[0].spLobbyPath || '/sports/esoccer-300';
 
       const payloadObj = {
         mode: 'EGAMES',
         oid: `egcmb_${Date.now()}`,
         stake: String(configApp.stake || 1),
-        maxK: Number((maxK + 0.06).toFixed(2)),
+        maxK: Number((maxK + 0.14).toFixed(2)),
         targetCount: ordenadas.length,
         autoconfirm: configApp.oneClickBC ? 1 : 0,
         legs: ordenadas.map(empaquetarPataParaExtensionEgame),
-        reserves: (egamesReservasActuales || []).slice(0, 8).map(empaquetarPataParaExtensionEgame)
+        reserves: (egamesReservasActuales || []).slice(0, 12).map(empaquetarPataParaExtensionEgame)
       };
 
       const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payloadObj))));
-      window.open(`${ordenadas[0].urlBc}#polyedge_combo=1&data=${encodeURIComponent(b64)}`, '_blank');
+      // Abrimos directamente en el Lobby deportivo #1 donde están agrupadas más tarjetas para clic en ráfaga!
+      window.open(`https://playbc.fun${lobbyInicial}#polyedge_combo=1&data=${encodeURIComponent(b64)}`, '_blank');
     }
 
     function jugarIndividualEgameEnBC(mirrorKey) {
