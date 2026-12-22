@@ -4782,20 +4782,15 @@
       if (sp === '307' || hay.includes('45 sec') || hay.includes('1 min') || hay.includes('shootout') || hay.includes('penalty')) {
         return null;
       }
+      const esMegaLobby = ['137', '302', '300', '153', '109', '110', '111'].includes(sp);
       if (sp === '300' || sp === '137' || sp === '309' || (sp === '1' && (hay.includes('(e)') || hay.includes('esoccer') || hay.includes('efootball') || hay.includes('min play')))) {
-        return { fam: 'ESOCCER', icono: sp === '137' ? '🎮' : '⚽', etiqueta: sp === '137' ? 'FC 27' : 'eSoccer', esFutbol: true, esBasket: false };
+        return { fam: 'ESOCCER', icono: sp === '137' ? '🎮' : '⚽', etiqueta: sp === '137' ? 'FC 27' : 'eSoccer', esFutbol: true, esBasket: false, esMegaLobby };
       }
       if (sp === '302' || sp === '153' || (sp === '2' && (hay.includes('(e)') || hay.includes('ebasket') || hay.includes('2k')))) {
-        return { fam: 'EBASKET', icono: '🏀', etiqueta: sp === '153' ? 'NBA 2K' : 'eBasket', esFutbol: false, esBasket: true };
+        return { fam: 'EBASKET', icono: '🏀', etiqueta: sp === '153' ? 'NBA 2K' : 'eBasket', esFutbol: false, esBasket: true, esMegaLobby };
       }
-      if (sp === '4' && (hay.includes('(e)') || hay.includes('ehockey') || hay.includes('3x'))) {
-        return { fam: 'OTHER', icono: '🏒', etiqueta: 'eHockey', esFutbol: true, esBasket: false };
-      }
-      if (sp === '109' || sp === '111' || sp === '110' || sp === '112' || hay.includes('counter-strike') || hay.includes('dota') || hay.includes('valorant') || hay.includes('league of legends')) {
-        return { fam: 'OTHER', icono: '🎯', etiqueta: spName || 'Esports', esFutbol: false, esBasket: false };
-      }
-      if (sp === '303' || sp === '304' || sp === '305' || sp === '322' || hay.includes('(e)') || hay.includes('epadel') || hay.includes('etennis') || hay.includes('efighting') || hay.includes('ecricket')) {
-        return { fam: 'OTHER', icono: '🕹️', etiqueta: (spName || 'eGames').replace(/^Mixed Martial Arts$/i, 'eMMA'), esFutbol: false, esBasket: false };
+      if (sp === '109' || sp === '111' || sp === '110' || sp === '112') {
+        return { fam: 'OTHER', icono: '🎯', etiqueta: spName || 'Esports', esFutbol: false, esBasket: false, esMegaLobby };
       }
       return null;
     }
@@ -5401,75 +5396,96 @@
           : 'Marcado Turbo por Lobby + Buscador BC';
       }
 
-      const disponibles = egamesCandidatos.filter(x => !egamesExcluidasSet.has(x.mirrorKey));
+      const disponibles = egamesCandidatos.filter(x => !egamesExcluidasSet.has(x.mirrorKey) && x.famInfo.esMegaLobby);
       if (disponibles.length === 0) {
         egamesComboActual = [];
         egamesReservasActuales = [];
       } else {
         const ahoraSec = Date.now() / 1000;
-        const elegidas = [];
-        const usados = new Set();
-        let prodActual = 1.0;
+        const metaOla1 = esSuperMega ? Math.min(5, Math.max(3, Math.round(cantDeseada * 0.30))) : 0;
 
-        const offsetRot = (egamesRotacionIdx * 4) % Math.max(1, Math.min(24, disponibles.length));
-        const poolRotado = [...disponibles.slice(offsetRot), ...disponibles.slice(0, offsetRot)];
+        // Auxiliar que arma las N patas dentro de un subconjunto (ej. UN SOLO LOBBY como FC 27 o eBasketball o eSoccer para clic en ráfaga 100% directo sin buscador!)
+        const resolverSobrePool = (subPool, exigirSoloLobbyInstant = true) => {
+          const offsetRot = (egamesRotacionIdx * 3) % Math.max(1, Math.min(18, subPool.length));
+          const rotado = [...subPool.slice(offsetRot), ...subPool.slice(0, offsetRot)];
+          const eleg = [];
+          const us = new Set();
+          let prod = 1.0;
 
-        // En modo SÚPER MEGA COMBO (Cash-Out): las primeras ~5 patas deben ser OLA 1 (En Vivo con ventaja o iniciando en <= 25 min) y el resto OLA 2 (iniciando > 25 min después para que esperen limpias y suba la oferta de retiro!)
-        const metaOla1 = esSuperMega ? Math.min(5, Math.max(3, Math.round(cantDeseada * 0.33))) : 0;
+          for (let step = 0; step < cantDeseada; step++) {
+            const faltan = cantDeseada - step;
+            let kNecesaria = Math.pow(Math.max(1.05, targetMult / prod), 1.0 / faltan);
+            kNecesaria = Math.max(minK, Math.min(maxK, kNecesaria));
 
-        for (let step = 0; step < cantDeseada; step++) {
-          const faltan = cantDeseada - step;
-          let kNecesaria = Math.pow(Math.max(1.05, targetMult / prodActual), 1.0 / faltan);
-          kNecesaria = Math.max(minK, Math.min(maxK, kNecesaria));
+            let mItem = null;
+            let mOp = null;
+            let mSc = -1e9;
 
-          let mejorItem = null;
-          let mejorOp = null;
-          let mejorPuntaje = -1e9;
+            for (const cand of rotado) {
+              if (us.has(cand.mirrorKey)) continue;
+              const segFaltan = cand.esVivo ? 0 : Math.max(0, (cand.scheduled || ahoraSec) - ahoraSec);
+              const esOla1 = cand.esVivo || segFaltan <= 1500;
+              let bonusOla = 0;
+              if (esSuperMega) {
+                bonusOla = step < metaOla1 ? (esOla1 ? 26.0 : -8.0) : (!esOla1 ? 24.0 : 0.0);
+              }
 
-          for (const cand of poolRotado) {
-            if (usados.has(cand.mirrorKey)) continue;
-            const bonusLobbyGrande = ['137', '302', '300', '153'].includes(cand.sp) ? 9.0 : 0.0;
-            const segFaltan = cand.esVivo ? 0 : Math.max(0, (cand.scheduled || ahoraSec) - ahoraSec);
-            const esOla1Rapida = cand.esVivo || segFaltan <= 1500; // En vivo o arranca en <= 25 min
-            const esOla2Colchon = !cand.esVivo && segFaltan > 1500; // Arranca en +25 min a 5 horas
+              const opsEval = egamesOverridesOp[cand.mirrorKey]
+                ? [cand.mejorOp]
+                : (cand.opcionesSeguras || [cand.mejorOp]);
 
-            let bonusOlaCashout = 0;
-            if (esSuperMega) {
-              if (step < metaOla1) {
-                bonusOlaCashout = esOla1Rapida ? 28.0 : -10.0;
-              } else {
-                bonusOlaCashout = esOla2Colchon ? 26.0 : 0.0;
+              for (const op of opsEval) {
+                if (exigirSoloLobbyInstant && !op.esLobbyInstant) continue;
+                const bonusBoost = (esSuperMega && op.k >= 1.50) ? 16.0 : 0.0;
+                const penFalta = Math.max(0, kNecesaria - op.k) * 125.0;
+                const penExceso = Math.max(0, op.k - kNecesaria) * 55.0;
+                if (prod * op.k > 18500) continue;
+
+                const sc = op.probReal * 100.0 + (op.evEdge || 0) * 60.0 + bonusBoost + bonusOla - penFalta - penExceso;
+                if (sc > mSc) {
+                  mSc = sc;
+                  mItem = cand;
+                  mOp = op;
+                }
               }
             }
 
-            const opsEval = egamesOverridesOp[cand.mirrorKey]
-              ? [cand.mejorOp]
-              : (cand.opcionesSeguras || [cand.mejorOp]);
+            if (!mItem || !mOp) break;
+            us.add(mItem.mirrorKey);
+            eleg.push({ ...mItem, mejorOp: mOp });
+            prod *= mOp.k;
+          }
+          return { eleg, us, prod };
+        };
 
-            for (const op of opsEval) {
-              // Para Cash-Out en BC es clave usar mercados principales elegibles a retiro (WIN2 y 1X2)!
-              const bonusInstant = op.esLobbyInstant ? (esSuperMega ? 32.0 : 22.0) : 0.0;
-              const bonusComboBoost = (esSuperMega && op.k >= 1.50) ? 14.0 : 0.0;
-              const penFalta = Math.max(0, kNecesaria - op.k) * 115.0;
-              const penExceso = Math.max(0, op.k - kNecesaria) * 52.0;
-              if (prodActual * op.k > 18500) continue;
+        // PASO 1 (ULTRA-RÁFAGA 1 SOLO LOBBY): Probar cada uno de los 3 Mega-Lobbies individuales (FC 27=137, eBasket=302, eSoccer=300)
+        // Así las 12..17 patas + todas las reservas están en LA MISMA PÁGINA DE LISTA (Págs 1-4) y entran TODAS en ~5 segundos sin tocar jamás la lupa del buscador!
+        const ordenLobbies = ['137', '302', '300'];
+        const rotLobbyShift = egamesRotacionIdx % ordenLobbies.length;
+        const lobbiesRotados = [...ordenLobbies.slice(rotLobbyShift), ...ordenLobbies.slice(0, rotLobbyShift)];
 
-              const sc = op.probReal * 100.0 + (op.evEdge || 0) * 60.0 + bonusLobbyGrande + bonusInstant + bonusComboBoost + bonusOlaCashout - penFalta - penExceso;
-              if (sc > mejorPuntaje) {
-                mejorPuntaje = sc;
-                mejorItem = cand;
-                mejorOp = op;
-              }
+        let mejorSolucion = null;
+        for (const spId of lobbiesRotados) {
+          const poolSp = disponibles.filter(x => x.sp === spId && (x.opcionesSeguras || []).some(o => o.esLobbyInstant));
+          if (poolSp.length < cantDeseada) continue;
+          const sol = resolverSobrePool(poolSp, true);
+          if (sol.eleg.length === cantDeseada) {
+            if (!mejorSolucion || Math.abs(sol.prod - targetMult) < Math.abs(mejorSolucion.prod - targetMult) * 0.85) {
+              mejorSolucion = { ...sol, poolReserva: poolSp };
+              break; // Priorizar el lobby activo en la rotación actual si completó todas las patas
             }
           }
-
-          if (!mejorItem || !mejorOp) break;
-          usados.add(mejorItem.mirrorKey);
-          elegidas.push({ ...mejorItem, mejorOp });
-          prodActual *= mejorOp.k;
         }
 
-        // Ordenar cronológicamente para que el usuario vea claramente primero la OLA 1 (las que abren el Cash-Out) y luego la OLA 2!
+        // PASO 2 (Fallback si el usuario filtró "Solo En Vivo" y un solo deporte no tenía 15 en vivo): unir los Mega-Lobbies directos
+        if (!mejorSolucion) {
+          const solMix = resolverSobrePool(disponibles, true);
+          mejorSolucion = { ...solMix, poolReserva: disponibles };
+        }
+
+        const elegidas = mejorSolucion.eleg;
+        const usados = mejorSolucion.us;
+
         if (esSuperMega) {
           elegidas.sort((a, b) => {
             if (a.esVivo !== b.esVivo) return a.esVivo ? -1 : 1;
@@ -5478,10 +5494,10 @@
         }
 
         egamesComboActual = elegidas;
-        egamesReservasActuales = disponibles
-          .filter(x => !usados.has(x.mirrorKey))
-          .sort((a, b) => ((b.mejorOp.esLobbyInstant ? 25 : 0) + (b.mejorOp.k >= 1.50 ? 10 : 0) + b.mejorOp.lockScore) - ((a.mejorOp.esLobbyInstant ? 25 : 0) + (a.mejorOp.k >= 1.50 ? 10 : 0) + a.mejorOp.lockScore))
-          .slice(0, 14);
+        egamesReservasActuales = (mejorSolucion.poolReserva || disponibles)
+          .filter(x => !usados.has(x.mirrorKey) && x.mejorOp.esLobbyInstant)
+          .sort((a, b) => ((b.mejorOp.k >= 1.50 && esSuperMega ? 15 : 0) + b.mejorOp.lockScore) - ((a.mejorOp.k >= 1.50 && esSuperMega ? 15 : 0) + a.mejorOp.lockScore))
+          .slice(0, 18);
       }
 
       renderizarArmadorMegaComboEgames(cantDeseada);
@@ -5696,18 +5712,19 @@
         return (a.scheduled || 0) - (b.scheduled || 0);
       });
 
-      const { maxK } = obtenerParametrosTierEgames();
-      const lobbyInicial = ordenadas[0].spLobbyPath || '/sports/esoccer-300';
+      const { minK, maxK, forceBoost150 } = obtenerParametrosTierEgames();
+      const lobbyInicial = ordenadas[0].spLobbyPath || '/sports/fc-27-137';
 
       const payloadObj = {
         mode: 'EGAMES',
         oid: `egcmb_${Date.now()}`,
         stake: String(configApp.stake || 1),
-        maxK: Number((maxK + 0.14).toFixed(2)),
+        minK: forceBoost150 ? 1.50 : Number(Math.max(1.12, minK - 0.04).toFixed(2)),
+        maxK: Number((maxK + 0.16).toFixed(2)),
         targetCount: ordenadas.length,
         autoconfirm: configApp.oneClickBC ? 1 : 0,
         legs: ordenadas.map(empaquetarPataParaExtensionEgame),
-        reserves: (egamesReservasActuales || []).slice(0, 12).map(empaquetarPataParaExtensionEgame)
+        reserves: (egamesReservasActuales || []).slice(0, 18).map(empaquetarPataParaExtensionEgame)
       };
 
       const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payloadObj))));
