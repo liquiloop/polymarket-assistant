@@ -44,6 +44,10 @@
           ts: Date.now(),
           oid: (params.get("oid") || "").trim(),
           tipo: (params.get("tipo") || "").toUpperCase(),
+          cmkt: (params.get("cmkt") || "").toUpperCase(),
+          tside: (params.get("tside") || "").toUpperCase(),
+          home: (params.get("home") || "").trim(),
+          away: (params.get("away") || "").trim(),
           egmkt: (params.get("egmkt") || "").toUpperCase(),
           mid: (params.get("mid") || "").trim(),
           rmkt: (params.get("rmkt") || "").toUpperCase(),
@@ -164,7 +168,7 @@
       document.body.appendChild(banner);
     }
     banner.style.background = colorBg;
-    banner.innerHTML = `<span>⚡ <b>BC Strategy v2.9:</b> ${texto}</span>`;
+    banner.innerHTML = `<span>⚡ <b>BC Strategy v3.0:</b> ${texto}</span>`;
   }
 
   // En world: "MAIN", _valueTracker de React 18 existe directamente en el input!
@@ -572,9 +576,177 @@
     return { btn: null, motivo: ultimoMotivo || "mercado cerrado en este instante", lineasVistas: [] };
   }
 
+  // Abre Estadísticas / Stats -> sub-tab Córneres / Corners en la página de partido de Betby
+  async function abrirTabCornersSiExiste() {
+    const tabs = querySelectorAllDeep('[data-editor-id="eventMarketTab"]').filter(el => el.isConnected);
+    const tabStats = tabs.find(el => {
+      const t = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+      return t.startsWith("estadísticas") || t.startsWith("estadisticas") || t.startsWith("stats") || t.startsWith("córner") || t.startsWith("corner");
+    });
+    if (tabStats) {
+      try { tabStats.click(); } catch (e) {}
+      await new Promise(r => setTimeout(r, 240));
+    }
+
+    const subTabs = querySelectorAllDeep('[data-editor-id="subTabSquare"], [data-editor-id="pillButton"], button, div').filter(el => el.isConnected && el.children.length <= 2);
+    const subCorner = subTabs.find(el => {
+      const t = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+      return t === "córneres" || t === "córners" || t === "corners" || t === "tiros de esquina";
+    });
+    if (subCorner) {
+      try { subCorner.click(); } catch (e) {}
+    }
+  }
+
+  // Busca el botón exacto de Córners (Total de córners 166, Córner 1x2 162, 1.er tiempo total 177, Equipo total 167/168)
+  function buscarBotonCornerBC(leg, exigirUrlEid = false) {
+    if (exigirUrlEid && leg.eid && !(window.location.pathname || "").includes(String(leg.eid))) {
+      return { btn: null, motivo: "esperando carga del partido", lineasVistas: [] };
+    }
+
+    const marketCards = querySelectorAllDeep('div[data-editor-id="marketCard"]').filter(c => {
+      if (!c.isConnected) return false;
+      const seen = c.getAttribute("data-polyedge-seen-eid");
+      if (seen && leg.eid && seen !== String(leg.eid)) return false;
+      return true;
+    });
+
+    if (marketCards.length === 0) return { btn: null, motivo: "", lineasVistas: [] };
+
+    const cmkt = (leg.cmkt || "").toUpperCase();
+    const outid = String(leg.outid || "");
+    const targetL = parseFloat(leg.linea || "0");
+    const minKReq = leg.min_k > 1.02 ? Math.max(1.05, leg.min_k - 0.08) : 1.08;
+    let ultimoMotivo = "";
+
+    const normSinAcentos = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+    for (const card of marketCards) {
+      const header = card.querySelector('div[data-editor-id="marketCardHeader"]');
+      if (!header) continue;
+      const hRaw = (header.textContent || "").replace(/\s+/g, " ").trim();
+      const hNorm = normSinAcentos(hRaw).split(/corners actuales|current corners/)[0].trim();
+
+      if (!hNorm.includes("corner") && !hNorm.includes("esquina")) continue;
+
+      const esMitad = hNorm.includes("1.er") || hNorm.includes("1st") || hNorm.includes("2nd") || hNorm.includes("2.o") || hNorm.includes("tiempo") || hNorm.includes("half") || hNorm.includes("mitad");
+      const cardPlates = Array.from(card.querySelectorAll('div[data-editor-id="outcomePlate"]')).filter(p => p.isConnected);
+      if (cardPlates.length < 2) continue;
+
+      // 1) CÓRNER 1X2 (mid 162)
+      if (cmkt === "CORNER_1X2") {
+        if (!esMitad && (hNorm === "corner 1x2" || hNorm === "corners 1x2")) {
+          let cand = null;
+          if (cardPlates.length === 3) cand = outid === "1" ? cardPlates[0] : (outid === "3" ? cardPlates[2] : cardPlates[1]);
+          else if (cardPlates.length === 2) cand = outid === "1" ? cardPlates[0] : cardPlates[1];
+          if (cand) {
+            const kV = parseFloat(leerCuotaDeBoton(cand)) || 0;
+            if (kV >= minKReq) {
+              return { btn: cand, lineaElegida: leg.label || "Córner 1x2", kElegida: kV, motivo: "", lineasVistas: [] };
+            }
+            ultimoMotivo = `cuota de Córner 1x2 cambió a ${kV}`;
+          }
+        }
+        continue;
+      }
+
+      // Auxiliar para tarjetas Over/Under de Córners (pares [Over, Under])
+      const evaluarFilasTotalesCorner = (etiquetaPrefijo) => {
+        const esOver = outid === "12";
+        const filas = [];
+        for (let idx = 0; idx + 1 < cardPlates.length; idx += 2) {
+          const pOver = cardPlates[idx];
+          const pUnder = cardPlates[idx + 1];
+          const numL = extraerNumeroLinea(leerNombreLineaDeBoton(pOver) || leerNombreLineaDeBoton(pUnder));
+          const kO = parseFloat(leerCuotaDeBoton(pOver)) || 0;
+          const kU = parseFloat(leerCuotaDeBoton(pUnder)) || 0;
+          if (!isNaN(numL)) filas.push({ lineaNum: numL, pOver, pUnder, kOver: kO, kUnder: kU });
+        }
+
+        const exacta = filas.find(f => Math.abs(f.lineaNum - targetL) < 0.05);
+        if (exacta) {
+          const pCand = esOver ? exacta.pOver : exacta.pUnder;
+          const kCand = esOver ? exacta.kOver : exacta.kUnder;
+          if (kCand >= minKReq) {
+            return { btn: pCand, lineaElegida: `${etiquetaPrefijo} ${esOver ? "Over" : "Under"} ${exacta.lineaNum}`, kElegida: kCand, motivo: "", lineasVistas: [] };
+          }
+        }
+
+        // Fallback en dirección igual o más segura (Over <= targetL, Under >= targetL)
+        const seguras = filas.filter(f => {
+          const kLado = esOver ? f.kOver : f.kUnder;
+          if (kLado < minKReq) return false;
+          return esOver ? (f.lineaNum <= targetL) : (f.lineaNum >= targetL);
+        });
+        if (seguras.length > 0) {
+          seguras.sort((a, b) => Math.abs(a.lineaNum - targetL) - Math.abs(b.lineaNum - targetL));
+          const m = seguras[0];
+          return {
+            btn: esOver ? m.pOver : m.pUnder,
+            lineaElegida: `${etiquetaPrefijo} ${esOver ? "Over" : "Under"} ${m.lineaNum}`,
+            kElegida: esOver ? m.kOver : m.kUnder,
+            motivo: "",
+            lineasVistas: []
+          };
+        }
+        ultimoMotivo = `línea ${targetL} de Córners no está abierta`;
+        return null;
+      };
+
+      // 2) TOTAL DE CÓRNERS DEL PARTIDO (mid 166)
+      if (cmkt === "CORNER_TOTAL") {
+        if (!esMitad && (hNorm === "total de corners" || hNorm === "total de corneres" || hNorm === "total corners")) {
+          const hit = evaluarFilasTotalesCorner("Córners");
+          if (hit) return hit;
+        }
+        continue;
+      }
+
+      // 3) 1ER TIEMPO - TOTAL DE CÓRNERS (mid 177)
+      if (cmkt === "CORNER_1H") {
+        const es1HExacto = (hNorm.startsWith("1.er tiempo") || hNorm.startsWith("1st half")) &&
+          (hNorm.endsWith("total de corners") || hNorm.endsWith("total de corneres") || hNorm.endsWith("total corners")) &&
+          hNorm.length <= 40;
+        if (es1HExacto) {
+          const hit = evaluarFilasTotalesCorner("1T Córners");
+          if (hit) return hit;
+        }
+        continue;
+      }
+
+      // 4) TOTAL DE CÓRNERS POR EQUIPO (mid 167 Local / 168 Visitante)
+      if (cmkt === "CORNER_TEAM") {
+        if (!esMitad && (hNorm.endsWith("total de corners") || hNorm.endsWith("total de corneres") || hNorm.endsWith("total corners")) && hNorm !== "total de corners" && hNorm !== "total corners") {
+          const eqRef = normSinAcentos((leg.teamSide === "AWAY" || leg.tside === "AWAY") ? leg.away : leg.home);
+          const tk = eqRef.split(/\s+/).find(w => w.length >= 3 && !["fc", "sc", "cf", "ac", "club"].includes(w)) || eqRef.slice(0, 5);
+          if (!tk || hNorm.includes(tk)) {
+            const hit = evaluarFilasTotalesCorner(`Córners ${tk}`);
+            if (hit) return hit;
+          }
+        }
+      }
+    }
+
+    return { btn: null, motivo: ultimoMotivo, lineasVistas: [] };
+  }
+
   function buscarBotonExactoBC(cfg) {
     if (cfg.tipo === "RACING") {
       return buscarBotonRacingBC(cfg);
+    }
+    if (cfg.tipo === "CORNER") {
+      return buscarBotonCornerBC({
+        eid: "",
+        cmkt: cfg.cmkt,
+        teamSide: cfg.tside,
+        tside: cfg.tside,
+        outid: cfg.outid,
+        linea: cfg.linea,
+        home: cfg.home,
+        away: cfg.away,
+        min_k: cfg.min_k,
+        label: cfg.equipo
+      }, false);
     }
     if (cfg.tipo === "EGAME_LOCK") {
       return buscarBotonEgameLockBC(
@@ -1642,13 +1814,184 @@
     }
   }
 
+  // Armador SPA Multi-Partido para Combos de CORNERS de Fútbol Real (sin recargar página para conservar el Betslip!)
+  async function iniciarComboCornersBC(comboCfg) {
+    ejecutando = true;
+    try {
+      while (!document.body) {
+        await new Promise(r => setTimeout(r, 100));
+      }
+
+      if (comboCfg.oid && yaFueEjecutadaOrdenBC(comboCfg.oid)) {
+        try { sessionStorage.removeItem(COMBO_STORAGE_KEY); } catch (e) {}
+        mostrarBannerEstado(`🛡️ Este Combo de Corners ya fue ejecutado anteriormente.`, "#0284c7");
+        return;
+      }
+
+      const principales = Array.isArray(comboCfg.legs) ? comboCfg.legs : [];
+      const reservas = Array.isArray(comboCfg.reserves) ? comboCfg.reserves : [];
+      const metaPartidos = comboCfg.targetCount || principales.length;
+      if (principales.length === 0) return;
+
+      mostrarBannerEstado(`🚩 Armando Combo de Corners (${metaPartidos} partidos): cargando #1 (${principales[0].home} vs ${principales[0].away})...`, "#4d7c0f");
+
+      // 1. Esperar Partido #1 y abrir pestaña Estadísticas -> Córneres
+      let hallazgo0 = null;
+      for (let i = 0; i < 36; i++) {
+        if (i === 4 || i === 10 || i === 18) {
+          await abrirTabCornersSiExiste();
+        }
+        const res0 = buscarBotonCornerBC(principales[0], false);
+        if (res0.btn && res0.btn.isConnected) {
+          hallazgo0 = res0;
+          break;
+        }
+        await new Promise(r => setTimeout(r, 320));
+      }
+
+      try { sessionStorage.removeItem(COMBO_STORAGE_KEY); } catch (e) {}
+
+      await limpiarSeleccionesPreviasBetslip();
+      await new Promise(r => setTimeout(r, 180));
+      colapsarBetslipSiAbierto();
+
+      const colaTotal = [...principales, ...reservas];
+      let agregadasOk = 0;
+      let prevEid = principales[0].eid;
+
+      for (let idx = 0; idx < colaTotal.length; idx++) {
+        if (agregadasOk >= metaPartidos) break;
+        const leg = colaTotal[idx];
+        mostrarBannerEstado(`🚩 Corners (${agregadasOk + 1}/${metaPartidos}): ${leg.home} vs ${leg.away} → ${leg.label}...`, "#4d7c0f");
+
+        let listoParaMarcar = false;
+        if (idx === 0 && hallazgo0 && hallazgo0.btn && hallazgo0.btn.isConnected) {
+          listoParaMarcar = true;
+        } else {
+          // Navegar por el buscador nativo de Betby (100% clubes reales de fútbol indexados!) y abrir el partido SPA
+          marcarMarketCardsActualesComoVistas(prevEid);
+          const queries = Array.isArray(leg.q) && leg.q.length > 0 ? leg.q : [leg.home, leg.away];
+          for (const qTerm of queries) {
+            if (!qTerm || String(qTerm).trim().length < 3) continue;
+            const okInp = await escribirEnBuscadorBetby(String(qTerm).trim());
+            if (!okInp) break;
+
+            let cardEv = null;
+            for (let w = 0; w < 14; w++) {
+              await new Promise(r => setTimeout(r, 230));
+              cardEv = obtenerEventCardVisiblePorEid(leg.eid);
+              if (cardEv) break;
+              if (w >= 4 && querySelectorDeep('[data-editor-id="searchNoResult"]')) break;
+            }
+            if (!cardEv) continue;
+
+            const linkMatch = cardEv.querySelector('a[data-editor-id="eventCardContent"], a[href*="-' + leg.eid + '"]');
+            if (linkMatch) {
+              try { linkMatch.click(); } catch (e) {}
+              for (let w = 0; w < 22; w++) {
+                await new Promise(r => setTimeout(r, 260));
+                if (w === 3 || w === 8 || w === 14) await abrirTabCornersSiExiste();
+                const chk = buscarBotonCornerBC(leg, true);
+                if (chk.btn && chk.btn.isConnected) {
+                  listoParaMarcar = true;
+                  break;
+                }
+              }
+            }
+            if (listoParaMarcar) break;
+          }
+        }
+        prevEid = leg.eid;
+
+        if (!listoParaMarcar) continue;
+
+        const resClick = await intentarMarcarPataEnPlate(() => buscarBotonCornerBC(leg, false), 5);
+        if (resClick.ok) {
+          agregadasOk += 1;
+          colapsarBetslipSiAbierto();
+          mostrarBannerEstado(`✅ (${agregadasOk}/${metaPartidos}) Corner listo: ${leg.label} (${resClick.k || leg.k}x)`, "#059669");
+          await new Promise(r => setTimeout(r, 160));
+        }
+      }
+
+      if (agregadasOk === 0) {
+        mostrarBannerEstado(`🛑 No se pudo marcar ningún mercado de Corners. Tu saldo no fue tocado.`, "#b45309");
+        return;
+      }
+
+      asegurarBetslipExpandido();
+      await new Promise(r => setTimeout(r, 380));
+      if (agregadasOk >= 2) {
+        seleccionarTabComboBetslip();
+        await new Promise(r => setTimeout(r, 300));
+      }
+      await limpiarSeleccionesCerradasDelCombo();
+      const activas = querySelectorAllDeep('[data-editor-id="betslipSelection"]').length;
+
+      let inputCombo = null;
+      for (let i = 0; i < 14; i++) {
+        inputCombo = obtenerInputVisibleComboStake();
+        if (inputCombo) break;
+        if (i === 3 || i === 8) {
+          asegurarBetslipExpandido();
+          if (activas >= 2) seleccionarTabComboBetslip();
+        }
+        await new Promise(r => setTimeout(r, 250));
+      }
+
+      if (inputCombo) {
+        inputCombo.style.outline = "3px solid #fbbf24";
+        for (let k = 0; k < 4; k++) {
+          inputCombo.focus();
+          setReactInputValue(inputCombo, comboCfg.stake);
+          await new Promise(r => setTimeout(r, 220));
+          if (String(inputCombo.value || "").replace(/[^0-9.]/g, "") === String(comboCfg.stake)) break;
+        }
+      }
+
+      let txtCuotaTotal = "";
+      const lineasTotal = querySelectorAllDeep('[data-editor-id="betslipTotalLine"]');
+      if (lineasTotal.length > 0) {
+        const mC = (lineasTotal[0].textContent || "").replace(",", ".").match(/(\d+\.\d+)/);
+        if (mC) txtCuotaTotal = ` · Cuota Total BC: x${mC[1]}`;
+      }
+
+      const posiblesBotones = querySelectorAllDeep('button[data-editor-id="betslipPlaceBetButton"], [data-editor-id="betslipContent"] button');
+      const btnApostar = posiblesBotones.find(b => {
+        const idEd = b.getAttribute("data-editor-id") || "";
+        const txt = (b.textContent || "").trim().toLowerCase();
+        return idEd === "betslipPlaceBetButton" || txt.includes("place bet") || txt.includes("realizar apuesta") || txt.includes("apostar");
+      });
+
+      if (btnApostar) {
+        btnApostar.style.outline = "4px solid #fbbf24";
+        btnApostar.style.boxShadow = "0 0 22px rgba(251, 191, 36, 0.9)";
+        if (comboCfg.autoconfirm && activas >= metaPartidos && !btnApostar.disabled) {
+          if (comboCfg.oid) marcarOrdenEjecutadaBC(comboCfg.oid);
+          btnApostar.click();
+          mostrarBannerEstado(`✅ ¡COMBO DE CORNERS (${activas} PARTIDOS) ENVIADO! ($${comboCfg.stake}${txtCuotaTotal})`, "#059669");
+          return;
+        }
+      }
+
+      mostrarBannerEstado(
+        `✅ ¡COMBO DE CORNERS (${activas}/${metaPartidos} PARTIDOS) LISTO! ($${comboCfg.stake}${txtCuotaTotal}). Revisa y dale a «PLACE BET / Realizar apuesta».`,
+        "#059669"
+      );
+    } finally {
+      ejecutando = false;
+    }
+  }
+
   let ejecutando = false;
 
   async function iniciarBC() {
     if (ejecutando) return;
     const comboCfg = capturarComboBC();
     if (comboCfg && Array.isArray(comboCfg.legs) && comboCfg.legs.length >= 2) {
-      if (comboCfg.mode === "EGAMES" || (comboCfg.legs[0] && comboCfg.legs[0].egmkt)) {
+      if (comboCfg.mode === "CORNERS" || (comboCfg.legs[0] && comboCfg.legs[0].cmkt)) {
+        await iniciarComboCornersBC(comboCfg);
+      } else if (comboCfg.mode === "EGAMES" || (comboCfg.legs[0] && comboCfg.legs[0].egmkt)) {
         await iniciarComboEgamesBC(comboCfg);
       } else {
         await iniciarComboRacingBC(comboCfg);
@@ -1683,7 +2026,9 @@
           break;
         }
         if (res.motivo) motivoFallo = res.motivo;
-        if (cfg.tipo !== "RACING" && (i === 7 || i === 15)) {
+        if (cfg.tipo === "CORNER" && (i === 3 || i === 8 || i === 15)) {
+          await abrirTabCornersSiExiste();
+        } else if (cfg.tipo !== "RACING" && (i === 7 || i === 15)) {
           abrirTabTotalsSiExiste();
         }
         await new Promise(r => setTimeout(r, 380));
@@ -1772,7 +2117,7 @@
         return idEd === "betslipPlaceBetButton" || txt.includes("place bet") || txt.includes("realizar apuesta") || txt.includes("apostar");
       });
 
-      const etiquetaExito = (cfg.tipo === "RACING" || cfg.tipo === "EGAME_LOCK")
+      const etiquetaExito = (cfg.tipo === "RACING" || cfg.tipo === "EGAME_LOCK" || cfg.tipo === "CORNER")
         ? (lineaFinalMarcada || cfg.equipo || cfg.linea)
         : `${cfg.tipo} ${lineaFinalMarcada || cfg.linea}`;
 

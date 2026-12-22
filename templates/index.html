@@ -50,9 +50,12 @@
         </div>
       </div>
 
-      <!-- BARRA SELECTORA DE ENTORNO: eGAMES 99% COMBO + POLYMARKET NHL + eBASKET + BC RACING -->
+      <!-- BARRA SELECTORA DE ENTORNO: CORNERS BC + eGAMES COMBO + POLYMARKET NHL + eBASKET + BC RACING -->
       <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-800/80 text-xs">
         <span class="text-[11px] font-bold text-gray-400 mr-1">Estrategia:</span>
+        <button onclick="cambiarEntornoPrincipal('corners')" id="nav-env-corners" class="px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-lime-500/20 border-lime-400/70 text-lime-200 hover:bg-lime-500/30 shadow-sm shadow-lime-500/20">
+          🚩 Corners BC (<span id="nav-cnt-corners">0</span>)
+        </button>
         <button onclick="cambiarEntornoPrincipal('egames')" id="nav-env-egames" class="px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-fuchsia-500/20 border-fuchsia-400/70 text-fuchsia-200 hover:bg-fuchsia-500/30 shadow-sm shadow-fuchsia-500/20">
           🎮 eGames Combo x40-x100 (<span id="nav-cnt-egames">0</span>)
         </button>
@@ -770,6 +773,185 @@
 
     </div><!-- FIN #vista-egames -->
 
+    <!-- ==================== VISTA 5: BC CORNERS PRO (FÚTBOL REAL · CASH-OUT ELEGIBLE · INDIVIDUAL + COMBO) ==================== -->
+    <div id="vista-corners" class="hidden space-y-6">
+
+      <!-- MARCADOR OFICIAL DE CORNERS FIJADOS -->
+      <section class="glass-card rounded-2xl p-5 border-2 border-lime-500/45 shadow-[0_0_28px_rgba(132,204,22,0.14)] space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-800 pb-3.5">
+          <div>
+            <h2 class="text-sm font-black text-white flex flex-wrap items-center gap-2">
+              🚩 Estrategia Corners BC.GAME (Fútbol Real · Elegible Cash-Out)
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-lime-500/20 text-lime-300 border border-lime-400/40 font-bold">Total Córners · Córner 1x2 · 1er Tiempo · Equipos</span>
+            </h2>
+            <p class="text-xs text-gray-400 mt-0.5">
+              Analiza ligas principales de <b>Fútbol Real</b> (donde BC sí habilita <b>Retiro / Cash-Out</b> en partidos reales) buscando colchones seguros (<b>Over 7.5/8.5</b>, <b>Under 10.5/11.5</b> y <b>Dominio Córner 1x2</b>) para jugar directo o en Combo.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 text-xs">
+            <div class="flex items-center gap-1.5 bg-gray-900 border border-lime-500/45 px-3 py-1.5 rounded-lg">
+              <span class="text-gray-300 font-semibold">Apuesta Base: $</span>
+              <input type="number" id="input-stake-corners" value="1" min="0.5" step="0.5" onchange="sincronizarStakeDesdeCorners()" class="w-16 bg-gray-800 border border-gray-700 rounded px-1.5 py-0.5 text-lime-300 font-black text-right focus:outline-none" />
+            </div>
+
+            <button onclick="toggleOneClickBC()" id="btn-oneclick-corners" class="px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 font-bold transition cursor-pointer">
+              ⚡ 1-Clic Place Bet: OFF
+            </button>
+
+            <button onclick="limpiarResueltasCorners()" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition cursor-pointer">
+              <i class="fa-solid fa-broom"></i> Limpiar Cerradas
+            </button>
+
+            <button onclick="reiniciarContadorCorners()" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-red-900/40 text-gray-400 hover:text-red-300 border border-gray-700 transition cursor-pointer">
+              <i class="fa-solid fa-trash-can"></i> Reiniciar 0-0
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div onclick="cambiarSubfiltroCorners('PIN')" class="bg-gray-900/90 hover:bg-gray-800/80 cursor-pointer transition rounded-xl p-3.5 border border-cyan-500/40">
+            <div class="text-[11px] text-cyan-300 font-bold">📌 Fijadas En Curso</div>
+            <div class="text-2xl font-black text-cyan-300 mt-0.5" id="ckpi-vivas">0</div>
+            <div class="text-[10px] text-gray-400">Directas y Combos</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-emerald-500/40">
+            <div class="text-[11px] text-emerald-300 font-bold">🏆 Ganadas Corners</div>
+            <div class="text-2xl font-black text-emerald-400 mt-0.5" id="ckpi-ganadas">0</div>
+            <div class="text-[10px] text-gray-400">Verificadas o Retiro +</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-red-500/40">
+            <div class="text-[11px] text-red-300 font-bold">❌ Perdidas Corners</div>
+            <div class="text-2xl font-black text-red-400 mt-0.5" id="ckpi-perdidas">0</div>
+            <div class="text-[10px] text-gray-400">Resueltas</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-amber-500/40">
+            <div class="text-[11px] text-amber-300 font-bold">🎯 Efectividad</div>
+            <div class="text-2xl font-black text-amber-300 mt-0.5" id="ckpi-winrate">0%</div>
+            <div class="text-[10px] text-gray-400" id="ckpi-total">0 resueltas</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-gray-800 col-span-2 sm:col-span-1">
+            <div class="text-[11px] text-gray-400 font-bold">💰 Balance Corners ($)</div>
+            <div class="text-2xl font-black font-mono text-gray-200 mt-0.5" id="ckpi-pnl">$0.00</div>
+            <div class="text-[10px] text-gray-400">Fútbol Real BC</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ARMADOR DE COMBO DE CORNERS (2 A 10 PARTIDOS REALES ESCALONADOS PARA CASH-OUT) -->
+      <section class="glass-card rounded-2xl p-5 border-2 border-lime-400/60 shadow-[0_0_26px_rgba(132,204,22,0.14)] space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-gray-800 pb-3.5">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-base font-black text-white" id="cor-titulo-combo">🧩 Armador Combo de Corners (2 a 10 Partidos de Fútbol Real)</h3>
+              <span id="cor-badge-combo" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-lime-500/20 text-lime-200 border border-lime-400/50">
+                Fútbol Real · Horarios Escalonados para Cash-Out
+              </span>
+            </div>
+            <p class="text-xs text-gray-400 mt-0.5">
+              La extensión abre automáticamente <b>Estadísticas → Córneres</b> en cada partido y te arma la combinada completa en el cupón verde de BC.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button onclick="vaciarComboManualCorners()" id="btn-cor-vaciar" class="hidden px-3 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/35 text-red-200 border border-red-400/50 font-bold cursor-pointer transition">
+              <i class="fa-solid fa-rotate-left"></i> Volver a Auto
+            </button>
+            <button onclick="rotarComboCorners()" class="px-3 py-1.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-amber-300 border border-amber-500/40 font-bold cursor-pointer transition">
+              <i class="fa-solid fa-shuffle"></i> Otra Combinación
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-gray-300">1) Partidos en el Combo:</span>
+              <input type="number" id="input-cor-cant" value="4" min="2" max="12" onchange="cambiarCantidadComboCorners(this.value)" class="w-16 bg-gray-950 border border-lime-400/60 rounded-lg px-2 py-1 text-lime-300 font-black text-center focus:outline-none" />
+            </div>
+            <div class="grid grid-cols-5 gap-1.5">
+              <button onclick="cambiarCantidadComboCorners(2)" id="cor-qbtn-2" class="py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 font-bold cursor-pointer">2</button>
+              <button onclick="cambiarCantidadComboCorners(4)" id="cor-qbtn-4" class="py-1 rounded-lg bg-lime-500/25 text-lime-200 border-2 border-lime-400 font-black cursor-pointer">4</button>
+              <button onclick="cambiarCantidadComboCorners(6)" id="cor-qbtn-6" class="py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 font-bold cursor-pointer">6</button>
+              <button onclick="cambiarCantidadComboCorners(8)" id="cor-qbtn-8" class="py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 font-bold cursor-pointer">8</button>
+              <button onclick="cambiarCantidadComboCorners(10)" id="cor-qbtn-10" class="py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 font-bold cursor-pointer">10</button>
+            </div>
+          </div>
+
+          <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-3 space-y-2">
+            <span class="block font-bold text-gray-300">2) Estilo de Selección de Corners:</span>
+            <select id="select-cor-modo" onchange="recalcularTableroCorners()" class="w-full bg-gray-950 border border-lime-400/50 rounded-lg px-2.5 py-2 text-lime-300 font-black focus:outline-none">
+              <option value="SAFE" selected>🛡️ Colchones Seguros (Over 7.5/8.5 · Under 10.5/11.5 · 66%-84%)</option>
+              <option value="VALUE">💎 Mejor Valor / Cuota Media (1.52x a 1.95x)</option>
+              <option value="BOOST">🔥 ComboBoost BC Corners (Cuotas ≥ 1.50x + Bono BC)</option>
+            </select>
+          </div>
+
+          <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-3 space-y-2">
+            <span class="block font-bold text-gray-300">3) Ventana Horaria de Partidos:</span>
+            <select id="select-cor-horas" onchange="recalcularTableroCorners()" class="w-full bg-gray-950 border border-cyan-400/50 rounded-lg px-2.5 py-2 text-white font-black focus:outline-none">
+              <option value="12">⏱️ En Vivo + Próximas 12 Horas</option>
+              <option value="24" selected>⏱️ En Vivo + Próximas 24 Horas (Hoy)</option>
+              <option value="48">⏱️ Próximas 48 Horas (Más Ligas Top)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="contenido-combo-corners" class="space-y-3"></div>
+      </section>
+
+      <!-- FILTROS DE TARJETAS INDIVIDUALES DE CORNERS -->
+      <section class="glass-card rounded-xl p-3.5 border border-gray-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button onclick="cambiarSubfiltroCorners('ALL')" id="cortab-ALL" class="px-3.5 py-2 rounded-xl border border-lime-400/70 bg-lime-500/20 text-lime-200 font-black transition cursor-pointer ring-2 ring-white">
+            🚩 Todos con Corners (<span id="corcount-ALL">0</span>)
+          </button>
+          <button onclick="cambiarSubfiltroCorners('OVER')" id="cortab-OVER" class="px-3.5 py-2 rounded-xl border border-amber-400/60 bg-amber-500/15 text-amber-200 font-bold transition cursor-pointer">
+            🔥 Mejor Dato OVER (<span id="corcount-OVER">0</span>)
+          </button>
+          <button onclick="cambiarSubfiltroCorners('UNDER')" id="cortab-UNDER" class="px-3.5 py-2 rounded-xl border border-cyan-400/60 bg-cyan-500/15 text-cyan-200 font-bold transition cursor-pointer">
+            ❄️ Mejor Dato UNDER (<span id="corcount-UNDER">0</span>)
+          </button>
+          <button onclick="cambiarSubfiltroCorners('1X2')" id="cortab-1X2" class="px-3.5 py-2 rounded-xl border border-emerald-400/60 bg-emerald-200 font-bold transition cursor-pointer">
+            🏆 Dominio Córner 1x2 (<span id="corcount-1X2">0</span>)
+          </button>
+          <button onclick="cambiarSubfiltroCorners('PIN')" id="cortab-PIN" class="px-3.5 py-2 rounded-xl border border-sky-400/60 bg-sky-500/15 text-sky-200 font-black transition cursor-pointer">
+            📌 Mis Fijadas (<span id="corcount-PIN">0</span>)
+          </button>
+        </div>
+
+        <button onclick="escanearBcCorners(false, true)" class="px-3 py-1.5 rounded-xl bg-lime-500/20 hover:bg-lime-500/35 text-lime-200 border border-lime-400/50 text-xs font-black cursor-pointer transition">
+          <i class="fa-solid fa-magnifying-glass-chart"></i> Escanear Más Partidos con Corners
+        </button>
+      </section>
+
+      <!-- SPINNER CARGA CORNERS -->
+      <div id="spinner-corners" class="hidden py-12 text-center text-gray-400">
+        <i class="fa-solid fa-flag fa-bounce text-4xl text-lime-400 mb-3"></i>
+        <p class="text-sm font-bold text-gray-200" id="spinner-corners-msg">Escaneando ligas principales de Fútbol Real en BC.GAME para extraer mercados de Córners...</p>
+      </div>
+
+      <!-- FIJADAS CORNERS -->
+      <div id="lista-fijados-corners" class="space-y-4"></div>
+
+      <!-- GRILLA DE PARTIDOS CON CORNERS -->
+      <div id="grilla-corners" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- VACÍO CORNERS -->
+      <div id="vacio-corners" class="hidden glass-card rounded-2xl border border-gray-800 p-8 text-center space-y-2">
+        <i class="fa-solid fa-flag text-4xl text-gray-600 mb-1"></i>
+        <h3 class="text-base font-black text-white">No hay partidos con ese subfiltro de Córners en esta ventana</h3>
+        <p class="text-xs text-gray-400 max-w-xl mx-auto">
+          Amplía la ventana a <b>«Próximas 48 Horas»</b> o pulsa <b>«Escanear Más Partidos con Corners»</b> para cargar ligas adicionales.
+        </p>
+      </div>
+
+    </div><!-- FIN #vista-corners -->
+
   </main>
 
   <script>
@@ -822,6 +1004,8 @@
       if (inpR) inpR.value = configApp.stake;
       const inpEg = document.getElementById('input-stake-egames');
       if (inpEg) inpEg.value = configApp.stake;
+      const inpCor = document.getElementById('input-stake-corners');
+      if (inpCor) inpCor.value = configApp.stake;
       const inpN = document.getElementById('input-stake-nhl');
       if (inpN) inpN.value = Math.max(configApp.stake, 1);
       document.getElementById('select-min-k').value = String(configApp.minK.toFixed(2));
@@ -836,6 +1020,8 @@
       if (inpR) inpR.value = configApp.stake;
       const inpEg = document.getElementById('input-stake-egames');
       if (inpEg) inpEg.value = configApp.stake;
+      const inpCor = document.getElementById('input-stake-corners');
+      if (inpCor) inpCor.value = configApp.stake;
       configApp.minK = parseFloat(document.getElementById('select-min-k').value) || 1.30;
       try {
         localStorage.setItem(STORAGE_CFG_KEY, JSON.stringify(configApp));
@@ -884,7 +1070,7 @@
     }
 
     function actualizarBotonOneClickUI() {
-      ['btn-oneclick', 'btn-oneclick-racing', 'btn-oneclick-egames'].forEach(id => {
+      ['btn-oneclick', 'btn-oneclick-racing', 'btn-oneclick-egames', 'btn-oneclick-corners'].forEach(id => {
         const btn = document.getElementById(id);
         if (!btn) return;
         btn.className = configApp.oneClickBC
@@ -1762,7 +1948,9 @@
     }
 
     function actualizarModoActivo() {
-      if (entornoActivo === 'egames') {
+      if (entornoActivo === 'corners') {
+        escanearBcCorners(false, true);
+      } else if (entornoActivo === 'egames') {
         escanearBcEgamesCombo(false);
       } else if (entornoActivo === 'nhl') {
         escanearHockeyPolymarket(false);
@@ -1784,6 +1972,7 @@
       const vRacing = document.getElementById('vista-racing');
       const vNhl = document.getElementById('vista-nhl');
       const vEgames = document.getElementById('vista-egames');
+      const vCorners = document.getElementById('vista-corners');
       const hIconBox = document.getElementById('header-badge-icon');
       const hFa = document.getElementById('header-fa-icon');
       const hTitle = document.getElementById('header-main-title');
@@ -1791,14 +1980,34 @@
       const hSub = document.getElementById('header-subtitle');
 
       // Resaltar botón superior activo
-      const navIds = ['nav-env-egames', 'nav-env-nhl', 'nav-env-ebasket', 'nav-env-racing-ALL', 'nav-env-racing-55', 'nav-env-racing-58', 'nav-env-racing-202'];
+      const navIds = ['nav-env-corners', 'nav-env-egames', 'nav-env-nhl', 'nav-env-ebasket', 'nav-env-racing-ALL', 'nav-env-racing-55', 'nav-env-racing-58', 'nav-env-racing-202'];
       navIds.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         el.className = 'px-3.5 py-1.5 rounded-xl font-bold border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60';
       });
 
-      if (modo === 'egames') {
+      if (modo === 'corners') {
+        vEbasket.classList.add('hidden');
+        vRacing.classList.add('hidden');
+        if (vNhl) vNhl.classList.add('hidden');
+        if (vEgames) vEgames.classList.add('hidden');
+        if (vCorners) vCorners.classList.remove('hidden');
+        const activeBtn = document.getElementById('nav-env-corners');
+        if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-lime-500/25 border-lime-400 text-lime-200 ring-2 ring-white';
+        hIconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-lime-400 via-emerald-500 to-teal-500 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-lime-500/25';
+        hFa.className = 'fa-solid fa-flag';
+        hTitle.innerHTML = 'BC Fútbol Real <span class="text-lime-400">CORNERS PRO</span>';
+        hPill.innerText = 'Total Córners · Córner 1x2 · Elegible Cash-Out';
+        hSub.innerHTML = '<b>Colchones Over 7.5/8.5 y Under 10.5/11.5</b> · <b>Dominio Córner 1x2</b> · <b>1er Tiempo</b> &nbsp;·&nbsp; Directas o en Combo con horarios reales escalonados';
+        sincronizarPillsSubfiltroCorners();
+        if (cornersPartidosCrudos.length === 0) {
+          escanearBcCorners(false, false);
+        } else {
+          recalcularTableroCorners();
+        }
+      } else if (modo === 'egames') {
+        if (vCorners) vCorners.classList.add('hidden');
         vEbasket.classList.add('hidden');
         vRacing.classList.add('hidden');
         if (vNhl) vNhl.classList.add('hidden');
@@ -1817,6 +2026,7 @@
           recalcularTableroEgames();
         }
       } else if (modo === 'nhl') {
+        if (vCorners) vCorners.classList.add('hidden');
         if (vEgames) vEgames.classList.add('hidden');
         vEbasket.classList.add('hidden');
         vRacing.classList.add('hidden');
@@ -1835,6 +2045,7 @@
           recalcularTableroNhl();
         }
       } else if (modo === 'ebasket') {
+        if (vCorners) vCorners.classList.add('hidden');
         if (vEgames) vEgames.classList.add('hidden');
         vEbasket.classList.remove('hidden');
         vRacing.classList.add('hidden');
@@ -1847,6 +2058,7 @@
         hPill.innerText = 'Fórmula Exacta (Q1 + Q2) × 2';
         hSub.innerHTML = '<b>UNDER:</b> ((Q1 + Q2) × 2) + (Q1 ÷ 3.2) &nbsp;·&nbsp; <b>OVER:</b> ((Q1 + Q2) × 2) − 12 &nbsp;·&nbsp; Si BC no se ajusta, se descarta';
       } else {
+        if (vCorners) vCorners.classList.add('hidden');
         if (vEgames) vEgames.classList.add('hidden');
         vEbasket.classList.add('hidden');
         vRacing.classList.remove('hidden');
@@ -6099,16 +6311,1088 @@
       }
     }
 
+    // =========================================================================
+    // MOTOR 5: BC CORNERS PRO (FÚTBOL REAL · TOTALES, 1X2, 1T · INDIVIDUAL + COMBO)
+    // =========================================================================
+    const STORAGE_CORNERS_STATS_KEY = 'bc_corners_pro_stats_v1';
+    const STORAGE_CORNERS_PINNED_KEY = 'bc_corners_pro_pinned_v1';
+
+    let cornersEventCache = {};         // { [eid]: { ts, markets, score, state } }
+    let cornersPartidosCrudos = [];
+    let cornersPartidosEvaluados = [];
+    let cornersManualCombo = [];
+    let cornersOverridesOp = {};        // { [eid]: opKey }
+    let cornersExcluidasSet = new Set();
+    let cornersComboActual = [];
+    let cornersRotacionIdx = 0;
+    let cornersEscaneando = false;
+    let subfiltroCorners = 'ALL';       // 'ALL' | 'OVER' | 'UNDER' | '1X2' | 'PIN'
+
+    let fijadasCorners = {};
+    let statsCorners = { wins: 0, losses: 0, pnlUsd: 0, historialIds: {} };
+
+    function cargarLocalCorners() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STORAGE_CORNERS_STATS_KEY) || '{}');
+        statsCorners = Object.assign({ wins: 0, losses: 0, pnlUsd: 0, historialIds: {} }, s);
+        if (!statsCorners.historialIds) statsCorners.historialIds = {};
+      } catch (e) {}
+      try {
+        fijadasCorners = JSON.parse(localStorage.getItem(STORAGE_CORNERS_PINNED_KEY) || '{}') || {};
+      } catch (e) {
+        fijadasCorners = {};
+      }
+      renderizarKPIsCorners();
+    }
+
+    function guardarFijadasCorners() {
+      try {
+        localStorage.setItem(STORAGE_CORNERS_PINNED_KEY, JSON.stringify(fijadasCorners));
+      } catch (e) {}
+      renderizarKPIsCorners();
+    }
+
+    function guardarStatsCorners() {
+      try {
+        localStorage.setItem(STORAGE_CORNERS_STATS_KEY, JSON.stringify(statsCorners));
+      } catch (e) {}
+      renderizarKPIsCorners();
+    }
+
+    function sincronizarStakeDesdeCorners() {
+      const inpC = document.getElementById('input-stake-corners');
+      if (!inpC) return;
+      const val = Math.max(parseFloat(inpC.value) || 1, 0.5);
+      document.getElementById('input-stake').value = val;
+      const inpN = document.getElementById('input-stake-nhl');
+      if (inpN) inpN.value = Math.max(val, 1);
+      guardarConfig();
+      renderizarComboCornersUI();
+      renderizarTableroCorners();
+    }
+
+    function renderizarKPIsCorners() {
+      const vivas = Object.values(fijadasCorners).filter(x => x.estado === 'EN_CURSO').length;
+      const w = statsCorners.wins || 0;
+      const l = statsCorners.losses || 0;
+      const tot = w + l;
+      const wr = tot > 0 ? Math.round((w / tot) * 100) : 0;
+      const pnl = Number(statsCorners.pnlUsd || 0);
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      setTxt('ckpi-vivas', vivas);
+      setTxt('ckpi-ganadas', w);
+      setTxt('ckpi-perdidas', l);
+      setTxt('ckpi-winrate', `${wr}%`);
+      setTxt('ckpi-total', `${tot} resueltas`);
+      setTxt('corcount-PIN', Object.keys(fijadasCorners).length);
+
+      const pnlEl = document.getElementById('ckpi-pnl');
+      if (pnlEl) {
+        pnlEl.innerText = `${pnl >= 0 ? '+' : '-'}$${Math.abs(pnl).toFixed(2)}`;
+        pnlEl.className = `text-2xl font-black font-mono mt-0.5 ${pnl > 0 ? 'text-emerald-400' : (pnl < 0 ? 'text-red-400' : 'text-gray-200')}`;
+      }
+    }
+
+    function limpiarResueltasCorners() {
+      for (const [k, v] of Object.entries(fijadasCorners)) {
+        if (v.estado === 'WIN' || v.estado === 'LOSS') delete fijadasCorners[k];
+      }
+      guardarFijadasCorners();
+      renderizarTableroCorners();
+    }
+
+    function reiniciarContadorCorners() {
+      if (!confirm('¿Reiniciar a 0 el récord y balance de Corners BC?')) return;
+      statsCorners = { wins: 0, losses: 0, pnlUsd: 0, historialIds: {} };
+      guardarStatsCorners();
+    }
+
+    function sincronizarPillsSubfiltroCorners() {
+      ['ALL', 'OVER', 'UNDER', '1X2', 'PIN'].forEach(k => {
+        const el = document.getElementById('cortab-' + k);
+        if (!el) return;
+        if (k === subfiltroCorners) el.classList.add('ring-2', 'ring-white', 'scale-105');
+        else el.classList.remove('ring-2', 'ring-white', 'scale-105');
+      });
+    }
+
+    function cambiarSubfiltroCorners(nuevo) {
+      subfiltroCorners = nuevo;
+      sincronizarPillsSubfiltroCorners();
+      renderizarTableroCorners();
+    }
+
+    // Probabilidad Poisson acumulada P(X > linea) para ritmo de corners en vivo
+    function poissonProbMayorQue(lambda, kFloor) {
+      if (lambda <= 0) return 0;
+      let sumLe = 0;
+      let term = Math.exp(-lambda);
+      sumLe += term;
+      for (let i = 1; i <= kFloor; i++) {
+        term *= lambda / i;
+        sumLe += term;
+      }
+      return Math.max(0.01, Math.min(0.99, 1.0 - sumLe));
+    }
+
+    function evaluarOpcionesCornersPartido(p) {
+      const mkts = p.markets || {};
+      const opciones = [];
+
+      const leerKMap = (mid, specKey = '') => {
+        const outs = ((mkts[mid] || {})[specKey]) || {};
+        const res = {};
+        for (const [oid, od] of Object.entries(outs)) {
+          if (od && !od.b) {
+            const kv = parseFloat(od.k || 0);
+            if (kv > 1.0) res[String(oid)] = kv;
+          }
+        }
+        return res;
+      };
+
+      // Estimar media esperada de corners del mercado (línea donde Over/Under está más parejo ~50/50)
+      let lambdaMercado = 9.6;
+      let mejorDiff50 = 999;
+      const m166 = mkts['166'] || {};
+      for (const [spec, outs] of Object.entries(m166)) {
+        if (!spec.startsWith('total=')) continue;
+        const lv = parseFloat(spec.replace('total=', ''));
+        const km = leerKMap('166', spec);
+        if (!isNaN(lv) && km['12'] && km['13']) {
+          const d = Math.abs(km['12'] - km['13']);
+          if (d < mejorDiff50) {
+            mejorDiff50 = d;
+            lambdaMercado = lv + (km['13'] > km['12'] ? 0.3 : -0.3);
+          }
+        }
+      }
+
+      // Si está EN VIVO con estadística oficial de corners y reloj, mezclar proyección Poisson en vivo!
+      let cornersVivoTot = p.cornersHome !== null && p.cornersAway !== null ? (p.cornersHome + p.cornersAway) : null;
+      let minVivo = 0;
+      if (p.esVivo && p.clockStr) {
+        const mParsed = parseInt(String(p.clockStr).split(':')[0], 10);
+        if (!isNaN(mParsed)) minVivo = Math.min(90, Math.max(1, mParsed));
+      }
+
+      // 1) TOTAL DE CÓRNERS DEL PARTIDO (mid = "166", líneas .5)
+      for (const [spec] of Object.entries(m166)) {
+        if (!spec.startsWith('total=')) continue;
+        const linea = parseFloat(spec.replace('total=', ''));
+        if (isNaN(linea) || Math.abs((linea % 1) - 0.5) > 0.01) continue;
+        const km = leerKMap('166', spec);
+        if (!km['12'] || !km['13']) continue;
+        const probs = desvigarPowerMethod(km);
+
+        for (const oid of ['12', '13']) {
+          const kv = km[oid];
+          if (kv < 1.16 || kv > 2.25) continue;
+          const esOver = oid === '12';
+          let pReal = probs[oid] || 0.5;
+          let notaRitmo = `Media esperada del partido: ~${lambdaMercado.toFixed(1)} córners`;
+
+          if (p.esVivo && cornersVivoTot !== null && minVivo >= 8 && minVivo <= 86) {
+            const minRest = Math.max(4, 92 - minVivo);
+            const ritmoActual = cornersVivoTot / minVivo;
+            const ritmoBase = lambdaMercado / 92.0;
+            const pesoVivo = Math.min(0.65, minVivo / 95.0);
+            const lambdaRest = ((ritmoActual * pesoVivo) + (ritmoBase * (1 - pesoVivo))) * minRest;
+            const faltan = Math.floor(linea) - cornersVivoTot;
+            if (esOver && faltan < 0) continue;
+            const pPoisOver = faltan < 0 ? 0.99 : poissonProbMayorQue(lambdaRest, faltan);
+            const pPois = esOver ? pPoisOver : (1.0 - pPoisOver);
+            pReal = pReal * 0.55 + pPois * 0.45;
+            notaRitmo = `En vivo ${cornersVivoTot} córners (${p.cornersHome}-${p.cornersAway}) al ${minVivo}' · Proyección final ${(cornersVivoTot + lambdaRest).toFixed(1)}`;
+          }
+
+          const evPct = (pReal * kv - 1.0) * 100;
+          const colchon = esOver ? (lambdaMercado - linea) : (linea - lambdaMercado);
+          const score = pReal * 100 + evPct * 1.8 + Math.max(0, colchon) * 4.5 + (kv >= 1.32 && kv <= 1.85 ? 8 : 0);
+
+          opciones.push({
+            opKey: `C166_${oid}_${linea}`,
+            cmkt: 'CORNER_TOTAL',
+            familiaFiltro: esOver ? 'OVER' : 'UNDER',
+            mid: '166',
+            outid: oid,
+            linea: String(linea),
+            k: kv,
+            probReal: Math.min(0.96, Math.max(0.35, pReal)),
+            evPct,
+            esColchon: pReal >= 0.64 && kv <= 1.65,
+            etiqueta: `${esOver ? '🔥 OVER' : '❄️ UNDER'} ${linea} Córners`,
+            subtipo: 'Total de Córners (Partido)',
+            detalle: notaRitmo,
+            score
+          });
+        }
+      }
+
+      // 2) CÓRNER 1X2 — EQUIPO CON MÁS CÓRNERS (mid = "162", oid "1" Local, "3" Visitante)
+      const km162 = leerKMap('162', '');
+      if (Object.keys(km162).length >= 2) {
+        const probs162 = desvigarPowerMethod(km162);
+        for (const oid of ['1', '3']) {
+          const kv = km162[oid] || 0;
+          if (kv < 1.14 || kv > 2.10) continue;
+          const pReal = probs162[oid] || 0;
+          if (pReal < 0.54) continue;
+          const eq = oid === '1' ? p.home : p.away;
+          const evPct = (pReal * kv - 1.0) * 100;
+          opciones.push({
+            opKey: `C162_${oid}`,
+            cmkt: 'CORNER_1X2',
+            familiaFiltro: '1X2',
+            mid: '162',
+            outid: oid,
+            linea: '',
+            k: kv,
+            probReal: Math.min(0.96, pReal),
+            evPct,
+            esColchon: pReal >= 0.66 && kv <= 1.62,
+            etiqueta: `🏆 Más Córners (1x2): ${eq}`,
+            subtipo: 'Córner 1x2',
+            detalle: `Dominio territorial de ${eq} (${(pReal * 100).toFixed(1)}% prob. real)`,
+            score: pReal * 100 + evPct * 1.8 + (pReal >= 0.68 ? 7 : 0)
+          });
+        }
+      }
+
+      // 3) 1ER TIEMPO - TOTAL DE CÓRNERS (mid = "177", solo antes de empezar o en 1T temprano)
+      if (!p.esVivo || minVivo <= 32) {
+        const m177 = mkts['177'] || {};
+        for (const [spec] of Object.entries(m177)) {
+          if (!spec.startsWith('total=')) continue;
+          const linea = parseFloat(spec.replace('total=', ''));
+          if (isNaN(linea) || Math.abs((linea % 1) - 0.5) > 0.01) continue;
+          const km = leerKMap('177', spec);
+          if (!km['12'] || !km['13']) continue;
+          const probs = desvigarPowerMethod(km);
+          for (const oid of ['12', '13']) {
+            const kv = km[oid];
+            if (kv < 1.22 || kv > 2.05) continue;
+            const esOver = oid === '12';
+            const pReal = probs[oid] || 0.5;
+            if (pReal < 0.55) continue;
+            const evPct = (pReal * kv - 1.0) * 100;
+            opciones.push({
+              opKey: `C177_${oid}_${linea}`,
+              cmkt: 'CORNER_1H',
+              familiaFiltro: esOver ? 'OVER' : 'UNDER',
+              mid: '177',
+              outid: oid,
+              linea: String(linea),
+              k: kv,
+              probReal: Math.min(0.95, pReal),
+              evPct,
+              esColchon: pReal >= 0.64 && kv <= 1.65,
+              etiqueta: `⏱️ 1er Tiempo ${esOver ? 'OVER' : 'UNDER'} ${linea} Córners`,
+              subtipo: '1.er Tiempo - Total de Córners',
+              detalle: `Se liquida rápido al minuto 45' (${(pReal * 100).toFixed(1)}% real)`,
+              score: pReal * 100 + evPct * 1.7 + 2
+            });
+          }
+        }
+      }
+
+      // 4) TOTAL DE CÓRNERS POR EQUIPO (mid = "167" Local, "168" Visitante)
+      for (const [midEq, esHomeEq] of [['167', true], ['168', false]]) {
+        const mEq = mkts[midEq] || {};
+        const eqName = esHomeEq ? p.home : p.away;
+        for (const [spec] of Object.entries(mEq)) {
+          if (!spec.startsWith('total=')) continue;
+          const linea = parseFloat(spec.replace('total=', ''));
+          if (isNaN(linea) || Math.abs((linea % 1) - 0.5) > 0.01) continue;
+          const km = leerKMap(midEq, spec);
+          if (!km['12'] || !km['13']) continue;
+          const probs = desvigarPowerMethod(km);
+          for (const oid of ['12', '13']) {
+            const kv = km[oid];
+            if (kv < 1.24 || kv > 2.05) continue;
+            const esOver = oid === '12';
+            const pReal = probs[oid] || 0.5;
+            if (pReal < 0.57) continue;
+            const evPct = (pReal * kv - 1.0) * 100;
+            opciones.push({
+              opKey: `C${midEq}_${oid}_${linea}`,
+              cmkt: 'CORNER_TEAM',
+              teamSide: esHomeEq ? 'HOME' : 'AWAY',
+              familiaFiltro: esOver ? 'OVER' : 'UNDER',
+              mid: midEq,
+              outid: oid,
+              linea: String(linea),
+              k: kv,
+              probReal: Math.min(0.95, pReal),
+              evPct,
+              esColchon: pReal >= 0.65 && kv <= 1.65,
+              etiqueta: `🚩 ${eqName}: ${esOver ? 'OVER' : 'UNDER'} ${linea} Córners`,
+              subtipo: `${eqName} Total Córners`,
+              detalle: `Línea individual de equipo (${(pReal * 100).toFixed(1)}% real)`,
+              score: pReal * 100 + evPct * 1.6
+            });
+          }
+        }
+      }
+
+      opciones.sort((a, b) => b.score - a.score);
+      return { opciones, lambdaMercado };
+    }
+
+    async function escanearBcCorners(silencioso = false, ampliarBusqueda = false) {
+      if (cornersEscaneando) return;
+      cornersEscaneando = true;
+
+      const icon = document.getElementById('scan-icon');
+      const spn = document.getElementById('spinner-corners');
+      const spnMsg = document.getElementById('spinner-corners-msg');
+      if (icon && entornoActivo === 'corners') icon.classList.add('fa-spin');
+      if (!silencioso && spn) spn.classList.remove('hidden');
+
+      try {
+        const cargarResumen = async (modo, maxChunks) => {
+          const r0 = await fetch(`${API_BC}/${modo}/brand/${BRAND_BC}/en/0`);
+          const init = await r0.json();
+          const topSet = new Set((init.top_events_versions || []).map(String));
+          const versions = [...(init.top_events_versions || []), ...(init.rest_events_versions || [])].slice(0, maxChunks);
+          const chunks = await Promise.all(
+            versions.map(v => fetch(`${API_BC}/${modo}/brand/${BRAND_BC}/en/${v}`).then(r => r.json()).then(d => ({ d, esTop: topSet.has(String(v)) })).catch(() => null))
+          );
+          return { modo, chunks: chunks.filter(Boolean) };
+        };
+
+        const [resLive, resPre] = await Promise.all([
+          cargarResumen('live', 4).catch(() => ({ modo: 'live', chunks: [] })),
+          cargarResumen('prematch', ampliarBusqueda ? 10 : 7).catch(() => ({ modo: 'prematch', chunks: [] }))
+        ]);
+
+        const ahoraSec = Date.now() / 1000;
+        const candidatos = [];
+        const vistosEid = new Set();
+
+        for (const bloque of [resLive, resPre]) {
+          const esVivo = bloque.modo === 'live';
+          const sports = {}, cats = {}, tourns = {};
+          for (const itemCh of bloque.chunks) {
+            Object.assign(sports, itemCh.d.sports || {});
+            Object.assign(cats, itemCh.d.categories || {});
+            Object.assign(tourns, itemCh.d.tournaments || {});
+          }
+
+          for (const itemCh of bloque.chunks) {
+            const esTopChunk = itemCh.esTop;
+            for (const [eid, ev] of Object.entries(itemCh.d.events || {})) {
+              if (vistosEid.has(String(eid))) continue;
+              const desc = ev.desc || {};
+              if (String(desc.sport || '') !== '1' || desc.virtual || desc.type !== 'match') continue;
+
+              const comps = desc.competitors || [];
+              if (comps.length !== 2) continue;
+              const home = (comps[0].name || '').trim();
+              const away = (comps[1].name || '').trim();
+              if (!home || !away || home.includes('(E)') || away.includes('(E)')) continue;
+
+              const cObj = cats[String(desc.category)] || {};
+              const tObj = tourns[String(desc.tournament)] || {};
+              const ligaFull = `${cObj.name || ''} · ${tObj.name || 'Fútbol'}`;
+              // Excluir juveniles/amateurs/reservas que casi nunca abren mercado de córners
+              if (/\b(u19|u20|u21|u23|youth|reserve|amateur|university|regional|friendlies)\b/i.test(ligaFull + ' ' + home + ' ' + away)) {
+                continue;
+              }
+
+              const sched = Number(desc.scheduled || 0);
+              if (!esVivo && (sched <= ahoraSec + 60 || sched > ahoraSec + 48 * 3600)) continue;
+
+              const ovMkts = ev.markets || {};
+              const nOv = Object.keys(ovMkts).length;
+              if (!esVivo && nOv < 6) continue;
+              if (esVivo && nOv < 4) continue;
+
+              vistosEid.add(String(eid));
+              const tiene2M = Boolean(ovMkts['2000000']);
+              const esLigaTop = /\b(champions|europa|premier|laliga|la liga|serie a|bundesliga|ligue 1|primeira|eredivisie|supercoppa|super lig|super league|copa|libertadores|mls|liga mx|brasileir)\b/i.test(ligaFull);
+              const prio = (esVivo ? 50 : 0) + (tiene2M ? 40 : 0) + (esTopChunk ? 25 : 0) + (esLigaTop ? 22 : 0) + nOv * 2 - Math.max(0, (sched - ahoraSec) / 3600);
+
+              const spSlug = (sports['1'] || {}).slug || 'soccer';
+              const urlPath = `/sports/${spSlug}/${cObj.slug || 'all'}/${tObj.slug || 'all'}/${desc.slug || 'match'}-${eid}`;
+
+              candidatos.push({
+                eid: String(eid),
+                modo: bloque.modo,
+                esVivo,
+                prio,
+                pais: cObj.name || '',
+                liga: tObj.name || 'Fútbol',
+                home,
+                away,
+                scheduled: sched,
+                urlPath,
+                urlBc: `https://playbc.fun${urlPath}`,
+                searchQueries: generarTerminosBusquedaBetby(home, away, home, away)
+              });
+            }
+          }
+        }
+
+        candidatos.sort((a, b) => b.prio - a.prio);
+        const limiteProbe = ampliarBusqueda ? 40 : 24;
+        const loteEvaluar = candidatos.slice(0, limiteProbe);
+        const encontrados = [];
+
+        // Consultar el endpoint individual /event/en/{eid} en lotes suaves de 4 con caché para jamás saturar sptpub
+        const tamanoBatch = 4;
+        for (let i = 0; i < loteEvaluar.length; i += tamanoBatch) {
+          const subLote = loteEvaluar.slice(i, i + tamanoBatch);
+          if (spnMsg) {
+            spnMsg.innerText = `Extrayendo líneas de Córners en ligas principales (${Math.min(i + tamanoBatch, loteEvaluar.length)}/${loteEvaluar.length}) · ${encontrados.length} partidos con Córners activos...`;
+          }
+
+          const resSub = await Promise.all(subLote.map(async (cand) => {
+            const ahoraMs = Date.now();
+            const ttlMs = cand.esVivo ? 22000 : 120000;
+            const enCache = cornersEventCache[cand.eid];
+            let evFull = null;
+
+            if (enCache && (ahoraMs - enCache.ts < ttlMs)) {
+              evFull = enCache.ev;
+            } else {
+              try {
+                const rEv = await fetch(`${API_BC}/${cand.modo}/brand/${BRAND_BC}/event/en/${cand.eid}`);
+                if (!rEv.ok) return null;
+                const dEv = await rEv.json();
+                evFull = (dEv.events || {})[cand.eid] || null;
+                if (evFull) cornersEventCache[cand.eid] = { ts: ahoraMs, ev: evFull };
+              } catch (e) {
+                return null;
+              }
+            }
+
+            if (!evFull || !evFull.markets) return null;
+            const mkts = evFull.markets;
+            if (!mkts['166'] && !mkts['162'] && !mkts['177']) return null;
+
+            const sc = evFull.score || {};
+            const st = evFull.state || {};
+            const cStat = (sc.statistics || {}).corners || null;
+
+            return {
+              ...cand,
+              hGoals: parseInt(sc.home_score || 0, 10) || 0,
+              aGoals: parseInt(sc.away_score || 0, 10) || 0,
+              cornersHome: cStat && cStat.home !== undefined ? Number(cStat.home) : null,
+              cornersAway: cStat && cStat.away !== undefined ? Number(cStat.away) : null,
+              clockStr: (st.clock && st.clock.match_time) ? st.clock.match_time : '',
+              matchStatus: Number(st.match_status || 0),
+              markets: mkts
+            };
+          }));
+
+          for (const hit of resSub) {
+            if (hit) encontrados.push(hit);
+          }
+
+          if (!ampliarBusqueda && encontrados.length >= 16) break;
+          if (i + tamanoBatch < loteEvaluar.length) {
+            await new Promise(r => setTimeout(r, 170));
+          }
+        }
+
+        // Unir con los que ya teníamos cacheados válidos si se hizo escaneo corto
+        const mapaFinal = new Map();
+        for (const prev of cornersPartidosCrudos) {
+          if (prev.esVivo || prev.scheduled > ahoraSec + 60) mapaFinal.set(prev.eid, prev);
+        }
+        for (const nuevo of encontrados) {
+          mapaFinal.set(nuevo.eid, nuevo);
+        }
+
+        cornersPartidosCrudos = Array.from(mapaFinal.values());
+        recalcularTableroCorners();
+      } catch (err) {
+        console.error('Error escaneando Corners BC:', err);
+      } finally {
+        cornersEscaneando = false;
+        if (icon && entornoActivo === 'corners') icon.classList.remove('fa-spin');
+        if (spn) spn.classList.add('hidden');
+      }
+    }
+
+    function recalcularTableroCorners() {
+      const maxHoras = parseFloat((document.getElementById('select-cor-horas') || {}).value || '24') || 24;
+      const modoEstilo = (document.getElementById('select-cor-modo') || {}).value || 'SAFE';
+      const ahoraSec = Date.now() / 1000;
+
+      const evaluados = [];
+      for (const p of cornersPartidosCrudos) {
+        if (!p.esVivo && (p.scheduled <= ahoraSec + 30 || (p.scheduled - ahoraSec) > maxHoras * 3600)) continue;
+        const { opciones, lambdaMercado } = evaluarOpcionesCornersPartido(p);
+        if (opciones.length === 0) continue;
+
+        // Ordenar opciones según el estilo elegido (SAFE = mayor probabilidad con cuota >= 1.24x; VALUE = mejor EV/cuota 1.50+; BOOST = cuotas >= 1.50x)
+        const ordenadas = [...opciones].sort((a, b) => {
+          const sA = modoEstilo === 'SAFE'
+            ? (a.probReal * 120 + (a.k >= 1.25 && a.k <= 1.65 ? 18 : 0) + a.evPct)
+            : (modoEstilo === 'BOOST'
+                ? ((a.k >= 1.50 ? 40 : 0) + a.probReal * 100 + a.evPct * 1.8)
+                : (a.score + (a.k >= 1.48 ? 10 : 0)));
+          const sB = modoEstilo === 'SAFE'
+            ? (b.probReal * 120 + (b.k >= 1.25 && b.k <= 1.65 ? 18 : 0) + b.evPct)
+            : (modoEstilo === 'BOOST'
+                ? ((b.k >= 1.50 ? 40 : 0) + b.probReal * 100 + b.evPct * 1.8)
+                : (b.score + (b.k >= 1.48 ? 10 : 0)));
+          return sB - sA;
+        });
+
+        const overrideKey = cornersOverridesOp[p.eid];
+        const mejorOp = (overrideKey && opciones.find(o => o.opKey === overrideKey)) || ordenadas[0];
+
+        evaluados.push({
+          ...p,
+          lambdaMercado,
+          opcionesCorners: ordenadas,
+          mejorOp
+        });
+      }
+
+      evaluados.sort((a, b) => {
+        if (a.esVivo !== b.esVivo) return a.esVivo ? -1 : 1;
+        return b.mejorOp.probReal - a.mejorOp.probReal;
+      });
+
+      cornersPartidosEvaluados = evaluados;
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      setTxt('nav-cnt-corners', evaluados.length);
+      setTxt('corcount-ALL', evaluados.length);
+      setTxt('corcount-OVER', evaluados.filter(x => x.mejorOp.familiaFiltro === 'OVER').length);
+      setTxt('corcount-UNDER', evaluados.filter(x => x.mejorOp.familiaFiltro === 'UNDER').length);
+      setTxt('corcount-1X2', evaluados.filter(x => x.mejorOp.familiaFiltro === '1X2').length);
+      setTxt('corcount-PIN', Object.keys(fijadasCorners).length);
+
+      armarComboAutomaticoCorners();
+
+      if (entornoActivo === 'corners') {
+        setTxt('status-radar', `${evaluados.length} partidos reales con Córners analizados · Elegibles Cash-Out`);
+        renderizarTableroCorners();
+      }
+    }
+
+    function cambiarCantidadComboCorners(val) {
+      let n = parseInt(val, 10);
+      if (isNaN(n)) return;
+      n = Math.max(2, Math.min(12, n));
+      const inp = document.getElementById('input-cor-cant');
+      if (inp) inp.value = n;
+
+      [2, 4, 6, 8, 10].forEach(q => {
+        const b = document.getElementById(`cor-qbtn-${q}`);
+        if (!b) return;
+        b.className = q === n
+          ? 'py-1 rounded-lg bg-lime-500/25 text-lime-200 border-2 border-lime-400 font-black cursor-pointer'
+          : 'py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 font-bold cursor-pointer';
+      });
+
+      cornersManualCombo = [];
+      cornersExcluidasSet.clear();
+      armarComboAutomaticoCorners();
+      renderizarTableroCorners();
+    }
+
+    function rotarComboCorners() {
+      cornersManualCombo = [];
+      cornersRotacionIdx += 1;
+      cornersExcluidasSet.clear();
+      armarComboAutomaticoCorners();
+      renderizarTableroCorners();
+    }
+
+    function quitarORotarPataCorner(eid) {
+      if (cornersManualCombo.length > 0) {
+        cornersManualCombo = cornersManualCombo.filter(x => x.eid !== String(eid));
+      } else {
+        cornersExcluidasSet.add(String(eid));
+      }
+      armarComboAutomaticoCorners();
+      renderizarTableroCorners();
+    }
+
+    function toggleMeterAlComboCorners(eid) {
+      const p = cornersPartidosEvaluados.find(x => x.eid === String(eid));
+      if (!p) return;
+      const idx = cornersManualCombo.findIndex(x => x.eid === String(eid));
+      if (idx >= 0) {
+        cornersManualCombo.splice(idx, 1);
+      } else {
+        if (cornersManualCombo.length >= 12) {
+          alert('Máximo recomendado de 12 partidos en Combo de Corners.');
+          return;
+        }
+        cornersManualCombo.push(p);
+      }
+      armarComboAutomaticoCorners();
+      renderizarTableroCorners();
+    }
+
+    function vaciarComboManualCorners() {
+      cornersManualCombo = [];
+      cornersExcluidasSet.clear();
+      armarComboAutomaticoCorners();
+      renderizarTableroCorners();
+    }
+
+    function cambiarOpcionTarjetaCorners(eid, opKey) {
+      cornersOverridesOp[String(eid)] = opKey;
+      const idxM = cornersManualCombo.findIndex(x => x.eid === String(eid));
+      if (idxM >= 0) {
+        const opNueva = (cornersManualCombo[idxM].opcionesCorners || []).find(o => o.opKey === opKey);
+        if (opNueva) cornersManualCombo[idxM].mejorOp = opNueva;
+      }
+      recalcularTableroCorners();
+    }
+
+    function armarComboAutomaticoCorners() {
+      const btnVaciar = document.getElementById('btn-cor-vaciar');
+      const tit = document.getElementById('cor-titulo-combo');
+      const badge = document.getElementById('cor-badge-combo');
+      const cantDeseada = Math.max(2, Math.min(12, parseInt((document.getElementById('input-cor-cant') || {}).value || '4', 10) || 4));
+
+      if (cornersManualCombo.length > 0) {
+        cornersManualCombo = cornersManualCombo.map(m => cornersPartidosEvaluados.find(c => c.eid === m.eid) || m);
+        cornersComboActual = [...cornersManualCombo].sort((a, b) => (a.scheduled || 0) - (b.scheduled || 0));
+        if (btnVaciar) btnVaciar.classList.remove('hidden');
+        if (tit) tit.innerText = `🧩 Tu Combo de Corners Personalizado (${cornersComboActual.length} Partidos)`;
+        if (badge) badge.innerText = 'Seleccionados por ti desde abajo · Ordenados por hora para Cash-Out';
+        renderizarComboCornersUI(cornersComboActual.length);
+        return;
+      }
+
+      if (btnVaciar) btnVaciar.classList.add('hidden');
+      if (tit) tit.innerText = '🧩 Armador Combo de Corners (2 a 10 Partidos de Fútbol Real)';
+      if (badge) badge.innerText = 'Fútbol Real · Horarios Escalonados para Cash-Out';
+
+      const pool = cornersPartidosEvaluados.filter(x => !cornersExcluidasSet.has(x.eid));
+      if (pool.length === 0) {
+        cornersComboActual = [];
+      } else if (pool.length <= cantDeseada) {
+        cornersComboActual = [...pool].sort((a, b) => (a.scheduled || 0) - (b.scheduled || 0));
+      } else {
+        const start = (cornersRotacionIdx * 2) % pool.length;
+        const sel = [];
+        for (let i = 0; i < cantDeseada; i++) {
+          sel.push(pool[(start + i) % pool.length]);
+        }
+        sel.sort((a, b) => (a.esVivo !== b.esVivo ? (a.esVivo ? -1 : 1) : (a.scheduled || 0) - (b.scheduled || 0)));
+        cornersComboActual = sel;
+      }
+
+      renderizarComboCornersUI(cantDeseada);
+    }
+
+    function renderizarComboCornersUI(cantDeseadaOverride = null) {
+      const box = document.getElementById('contenido-combo-corners');
+      if (!box) return;
+
+      if (cornersComboActual.length === 0) {
+        box.innerHTML = `
+          <div class="p-4 rounded-xl bg-gray-900/90 border border-gray-800 text-xs text-gray-400 text-center">
+            ${cornersEscaneando ? '⏳ Cargando partidos con mercados de Córners abiertos en BC...' : 'Pulsa <b>«Escanear Más Partidos con Corners»</b> o amplía a <b>48 Horas</b> para ver más ligas.'}
+          </div>
+        `;
+        return;
+      }
+
+      const stake = configApp.stake || 1.0;
+      let cuotaTotal = 1.0;
+      let probConj = 1.0;
+      let sumaProb = 0;
+
+      const filasHtml = cornersComboActual.map((p, idx) => {
+        const op = p.mejorOp;
+        cuotaTotal *= op.k;
+        probConj *= op.probReal;
+        sumaProb += op.probReal;
+
+        const horaTxt = p.esVivo
+          ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-red-500/20 text-red-200 border border-red-400/50">🔴 VIVO ${p.hGoals}-${p.aGoals}${p.cornersHome !== null ? ` · 🚩 ${p.cornersHome + p.cornersAway}` : ''}</span>`
+          : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-200 border border-cyan-400/40">⏱️ ${formatearCuentaRegresiva(p.scheduled)}</span>`;
+
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-2 rounded-xl bg-gray-900/95 border border-gray-800 hover:border-lime-400/50 transition text-xs">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="shrink-0 w-6 h-6 rounded-full bg-lime-500/20 border border-lime-400/50 text-lime-200 font-black flex items-center justify-center text-[11px]">
+                ${idx + 1}
+              </span>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${horaTxt}
+                  <span class="font-black text-white truncate">${escHtml(p.home)} vs ${escHtml(p.away)}</span>
+                  <span class="text-[10px] text-gray-400 truncate">(${escHtml(p.pais)} · ${escHtml(p.liga)})</span>
+                </div>
+                <div class="text-[11px] text-lime-300 font-bold truncate mt-0.5">
+                  ${escHtml(op.etiqueta)} <span class="text-gray-400 font-normal">· ${escHtml(op.detalle)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+              <span class="text-[10px] px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-black">
+                ${(op.probReal * 100).toFixed(0)}%
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-gray-950 border border-amber-400/50 text-amber-300 font-black font-mono">
+                ${op.k.toFixed(2)}x
+              </span>
+              <button onclick="quitarORotarPataCorner('${p.eid}')" class="px-2 py-1 rounded-lg bg-gray-800 hover:bg-red-900/50 text-gray-300 hover:text-red-200 border border-gray-700 cursor-pointer">
+                <i class="fa-solid ${cornersManualCombo.length > 0 ? 'fa-xmark' : 'fa-rotate'}"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const nPatas = cornersComboActual.length;
+      const probMedia = (sumaProb / nPatas) * 100;
+      const cobro = (stake * cuotaTotal).toFixed(2);
+      const limpia = (stake * (cuotaTotal - 1.0)).toFixed(2);
+
+      box.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">${filasHtml}</div>
+
+        <div class="p-4 rounded-xl bg-gradient-to-r from-lime-950/55 via-gray-900 to-emerald-950/55 border border-lime-400/60 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-4 text-xs">
+            <div>
+              <span class="block text-[10px] text-gray-400 uppercase font-bold">Combo Corners (${nPatas} Partidos)</span>
+              <span class="text-2xl font-black text-amber-300 font-mono">x${cuotaTotal.toFixed(2)}</span>
+            </div>
+            <div class="h-8 w-px bg-gray-800 hidden sm:block"></div>
+            <div>
+              <span class="block text-[10px] text-gray-400 uppercase font-bold">Prob. Media / Pata</span>
+              <span class="text-base font-black text-lime-300 font-mono">${probMedia.toFixed(1)}% <span class="text-[11px] text-cyan-300">(Pleno ${(probConj * 100).toFixed(1)}%)</span></span>
+            </div>
+            <div class="h-8 w-px bg-gray-800 hidden sm:block"></div>
+            <div>
+              <span class="block text-[10px] text-gray-400 uppercase font-bold">Con $${stake.toFixed(2)} Cobras</span>
+              <span class="text-xl font-black text-emerald-300 font-mono">$${cobro} <span class="text-xs">(+$${limpia} limpios)</span></span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="fijarComboCornersActual(false)" class="px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 font-black text-xs flex items-center gap-1.5 transition cursor-pointer">
+              <i class="fa-solid fa-thumbtack"></i>
+              <span>Fijar (${nPatas})</span>
+            </button>
+
+            <button onclick="jugarComboCornersEnBC()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-lime-400 via-emerald-400 to-amber-300 hover:from-lime-300 hover:to-amber-200 text-gray-950 font-black text-xs flex items-center gap-2 shadow-lg shadow-lime-500/20 transition cursor-pointer">
+              <i class="fa-solid fa-flag"></i>
+              <span>🚀 Armar Combo Corners (${nPatas}) en BC ($${stake.toFixed(2)})</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function empaquetarPataCornerExtension(p) {
+      const op = p.mejorOp;
+      return {
+        eid: String(p.eid),
+        urlPath: p.urlPath,
+        home: p.home,
+        away: p.away,
+        q: p.searchQueries || [p.home, p.away],
+        cmkt: op.cmkt,
+        teamSide: op.teamSide || '',
+        mid: op.mid,
+        outid: String(op.outid),
+        linea: String(op.linea || ''),
+        k: Number(op.k.toFixed(2)),
+        label: op.etiqueta
+      };
+    }
+
+    function jugarIndividualCornerEnBC(eid) {
+      const p = cornersPartidosEvaluados.find(x => x.eid === String(eid));
+      if (!p) return;
+      guardarConfig();
+      fijarIndividualCorner(eid, true);
+
+      const op = p.mejorOp;
+      const hashParams = new URLSearchParams({
+        polyedge_auto: '1',
+        oid: `cor1_${p.eid}_${Date.now()}`,
+        tipo: 'CORNER',
+        cmkt: op.cmkt,
+        tside: op.teamSide || '',
+        mid: op.mid,
+        outid: String(op.outid),
+        linea: String(op.linea || ''),
+        home: p.home,
+        away: p.away,
+        cuota: op.k.toFixed(2),
+        min_k: Math.max(1.10, op.k - 0.12).toFixed(2),
+        equipo: `${op.etiqueta} (${p.home} vs ${p.away})`,
+        stake: String(configApp.stake || 1),
+        autoconfirm: configApp.oneClickBC ? '1' : '0'
+      });
+
+      window.open(`${p.urlBc}#${hashParams.toString()}`, '_blank');
+    }
+
+    function jugarComboCornersEnBC() {
+      if (cornersComboActual.length === 0) return;
+      guardarConfig();
+      if (cornersComboActual.length === 1) {
+        jugarIndividualCornerEnBC(cornersComboActual[0].eid);
+        return;
+      }
+
+      fijarComboCornersActual(true);
+      const usadasSet = new Set(cornersComboActual.map(x => x.eid));
+      const reservas = cornersPartidosEvaluados.filter(x => !usadasSet.has(x.eid)).slice(0, 6);
+
+      const payloadObj = {
+        mode: 'CORNERS',
+        oid: `corcmb_${Date.now()}`,
+        stake: String(configApp.stake || 1),
+        targetCount: cornersComboActual.length,
+        autoconfirm: configApp.oneClickBC ? 1 : 0,
+        legs: cornersComboActual.map(empaquetarPataCornerExtension),
+        reserves: reservas.map(empaquetarPataCornerExtension)
+      };
+
+      const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payloadObj))));
+      window.open(`${cornersComboActual[0].urlBc}#polyedge_combo=1&data=${encodeURIComponent(b64)}`, '_blank');
+    }
+
+    function fijarIndividualCorner(eid, silencioso = false) {
+      const p = cornersPartidosEvaluados.find(x => x.eid === String(eid));
+      if (!p) return null;
+      const op = p.mejorOp;
+      const pinId = `cor1_${p.eid}_${op.opKey}`;
+      if (fijadasCorners[pinId]) {
+        if (!silenciarToggleCorner(silencioso, pinId)) return pinId;
+        return pinId;
+      }
+      fijadasCorners[pinId] = {
+        pinId,
+        esCombo: false,
+        stake: configApp.stake || 1.0,
+        cuota: Number(op.k),
+        estado: 'EN_CURSO',
+        pnlUsd: 0,
+        horaFijada: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        titulo: `${p.home} vs ${p.away}`,
+        detalleJugada: op.etiqueta
+      };
+      guardarFijadasCorners();
+      renderizarTableroCorners();
+      return pinId;
+    }
+
+    function silenciarToggleCorner(silencioso, pinId) {
+      if (!silencioso) {
+        delete fijadasCorners[pinId];
+        guardarFijadasCorners();
+        renderizarTableroCorners();
+      }
+      return true;
+    }
+
+    function fijarComboCornersActual(silencioso = false) {
+      if (cornersComboActual.length === 0) return null;
+      const firma = cornersComboActual.map(p => `${p.eid}_${p.mejorOp.opKey}`).join('|');
+      let h = 0;
+      for (let i = 0; i < firma.length; i++) h = ((h << 5) - h + firma.charCodeAt(i)) | 0;
+      const pinId = `corcmb_${cornersComboActual.length}_${Math.abs(h)}`;
+      if (fijadasCorners[pinId]) return pinId;
+
+      const cuota = cornersComboActual.reduce((acc, p) => acc * p.mejorOp.k, 1.0);
+      fijadasCorners[pinId] = {
+        pinId,
+        esCombo: true,
+        stake: configApp.stake || 1.0,
+        cuota: parseFloat(cuota.toFixed(2)),
+        estado: 'EN_CURSO',
+        pnlUsd: 0,
+        horaFijada: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        titulo: `Combo Corners (${cornersComboActual.length} Partidos)`,
+        detalleJugada: cornersComboActual.map(p => `${p.home}: ${p.mejorOp.etiqueta}`).join(' · ')
+      };
+      guardarFijadasCorners();
+      renderizarTableroCorners();
+      return pinId;
+    }
+
+    function liquidarFijadaCornerManual(pinId, res) {
+      const f = fijadasCorners[pinId];
+      if (!f) return;
+      f.estado = res;
+      if (!statsCorners.historialIds[pinId]) {
+        statsCorners.historialIds[pinId] = res;
+        const st = f.stake || 1.0;
+        if (res === 'WIN') {
+          statsCorners.wins += 1;
+          const gan = parseFloat((st * (f.cuota - 1.0)).toFixed(2));
+          statsCorners.pnlUsd = parseFloat((statsCorners.pnlUsd + gan).toFixed(2));
+          f.pnlUsd = gan;
+        } else {
+          statsCorners.losses += 1;
+          statsCorners.pnlUsd = parseFloat((statsCorners.pnlUsd - st).toFixed(2));
+          f.pnlUsd = parseFloat((-st).toFixed(2));
+        }
+        guardarStatsCorners();
+      }
+      guardarFijadasCorners();
+      renderizarTableroCorners();
+    }
+
+    function quitarFijadaCorner(pinId) {
+      delete fijadasCorners[pinId];
+      guardarFijadasCorners();
+      renderizarTableroCorners();
+    }
+
+    function renderizarFijadaCornerCard(f) {
+      const cls = f.estado === 'WIN'
+        ? 'border-2 border-emerald-400'
+        : (f.estado === 'LOSS' ? 'border-2 border-red-500/70' : 'border-2 border-lime-400/70');
+      const acciones = f.estado === 'EN_CURSO'
+        ? `
+          <div class="flex items-center gap-1.5">
+            <button onclick="liquidarFijadaCornerManual('${f.pinId}', 'WIN')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/50 text-[11px] font-bold cursor-pointer">✅ Cobrada / Cash-Out +</button>
+            <button onclick="liquidarFijadaCornerManual('${f.pinId}', 'LOSS')" class="px-2.5 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/35 text-red-200 border border-red-400/50 text-[11px] font-bold cursor-pointer">❌ Perdida</button>
+          </div>
+        `
+        : `<span class="text-xs font-black ${f.estado === 'WIN' ? 'text-emerald-300' : 'text-red-300'}">${f.estado === 'WIN' ? `🏆 GANADA (+$${f.pnlUsd.toFixed(2)})` : `❌ PERDIDA (-$${Math.abs(f.pnlUsd).toFixed(2)})`}</span>`;
+
+      return `
+        <div class="glass-card rounded-2xl p-4 ${cls} flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div class="space-y-1 min-w-0">
+            <div class="font-black text-white">🚩 ${escHtml(f.titulo)} · <span class="text-amber-300 font-mono">${f.cuota.toFixed(2)}x</span> ($${f.stake.toFixed(2)})</div>
+            <div class="text-[11px] text-lime-200 truncate">${escHtml(f.detalleJugada)}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${acciones}
+            <button onclick="quitarFijadaCorner('${f.pinId}')" class="px-2 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer">✕</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderizarTarjetaPartidoCorner(p) {
+      const op = p.mejorOp;
+      const stake = configApp.stake || 1.0;
+      const ganLimpia = (stake * (op.k - 1.0)).toFixed(2);
+      const enCombo = cornersComboActual.some(x => x.eid === p.eid);
+      const enManual = cornersManualCombo.some(x => x.eid === p.eid);
+
+      const badgeHora = p.esVivo
+        ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-red-500/25 text-red-200 border border-red-400">🔴 VIVO ${p.hGoals}-${p.aGoals}${p.cornersHome !== null ? ` · 🚩 ${p.cornersHome}-${p.cornersAway}` : ''}</span>`
+        : `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 border border-cyan-400/50">⏱️ ${formatearCuentaRegresiva(p.scheduled)}</span>`;
+
+      const otrasOps = (p.opcionesCorners || []).slice(0, 4).map(cand => {
+        const act = cand.opKey === op.opKey;
+        return `
+          <button onclick="cambiarOpcionTarjetaCorners('${p.eid}', '${cand.opKey}')" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[11px] transition cursor-pointer ${act ? 'bg-lime-500/25 border-2 border-amber-400 text-white font-black' : 'bg-gray-950/80 hover:bg-gray-800 border border-gray-800 text-gray-300'}">
+            <span class="truncate">${act ? '🎯 ' : ''}${escHtml(cand.etiqueta)}</span>
+            <span class="shrink-0 font-mono font-bold text-amber-300">${cand.k.toFixed(2)}x (${(cand.probReal * 100).toFixed(0)}%)</span>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <div class="glass-card rounded-2xl p-4 ${enCombo ? 'border-2 border-lime-400 shadow-[0_0_22px_rgba(132,204,22,0.18)]' : 'border border-gray-800'} flex flex-col justify-between space-y-3">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-gray-300 truncate">⚽ ${escHtml(p.pais)} · ${escHtml(p.liga)}</span>
+              ${badgeHora}
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-sm font-black text-white leading-snug">${escHtml(p.home)} <span class="text-gray-500">vs</span> ${escHtml(p.away)}</h4>
+              <div class="shrink-0 px-2.5 py-1 rounded-xl bg-gray-900 border border-lime-500/40 text-center">
+                <span class="block text-[9px] uppercase font-bold text-gray-400">Prob. Real</span>
+                <span class="block text-sm font-black font-mono text-lime-300">${(op.probReal * 100).toFixed(1)}%</span>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-gradient-to-br from-lime-950/55 via-gray-900 to-gray-900 border border-lime-500/40 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-lime-400/20 text-lime-200 border border-lime-400/40">${escHtml(op.subtipo)}</span>
+                <span class="text-[11px] font-bold text-emerald-300">+$${ganLimpia} limpios</span>
+              </div>
+              <div class="flex items-center justify-between pt-0.5">
+                <span class="text-xs font-black text-white">${escHtml(op.etiqueta)}</span>
+                <span class="text-sm font-black font-mono text-amber-300">${op.k.toFixed(2)}x</span>
+              </div>
+              <p class="text-[11px] text-gray-300">${escHtml(op.detalle)}</p>
+            </div>
+
+            <div class="space-y-1">
+              <div class="text-[10px] font-bold text-gray-400">Líneas de Córners abiertas en BC (toca para cambiar):</div>
+              ${otrasOps}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="toggleMeterAlComboCorners('${p.eid}')" class="py-2 px-3 rounded-xl font-black text-xs flex items-center justify-center gap-1.5 border transition cursor-pointer ${enManual ? 'bg-amber-400 text-gray-950 border-amber-300' : (enCombo ? 'bg-lime-500/20 text-lime-200 border-lime-400/60' : 'bg-gray-800 hover:bg-lime-500/20 text-lime-200 border-lime-400/50')}">
+              <i class="fa-solid ${enManual ? 'fa-check' : 'fa-plus'}"></i>
+              <span>${enManual ? 'En Tu Combo ✓' : (enCombo ? 'En Combo Auto ✓' : 'Pasar a Combo')}</span>
+            </button>
+
+            <button onclick="jugarIndividualCornerEnBC('${p.eid}')" class="py-2 px-3 rounded-xl bg-gradient-to-r from-lime-400 to-emerald-400 hover:from-lime-300 hover:to-emerald-300 text-gray-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-md transition cursor-pointer">
+              <i class="fa-solid fa-flag"></i>
+              <span>Jugar en BC ($${stake.toFixed(2)})</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderizarTableroCorners() {
+      const boxFij = document.getElementById('lista-fijados-corners');
+      const grilla = document.getElementById('grilla-corners');
+      const vacio = document.getElementById('vacio-corners');
+      if (!boxFij || !grilla || !vacio) return;
+
+      const listaPin = Object.values(fijadasCorners).sort((a, b) => (a.estado === 'EN_CURSO' ? -1 : 1));
+      boxFij.innerHTML = listaPin.map(renderizarFijadaCornerCard).join('');
+
+      if (subfiltroCorners === 'PIN') {
+        grilla.innerHTML = '';
+        if (listaPin.length === 0) vacio.classList.remove('hidden');
+        else vacio.classList.add('hidden');
+        return;
+      }
+
+      const filtrados = cornersPartidosEvaluados.filter(p => {
+        if (subfiltroCorners === 'OVER') return p.mejorOp.familiaFiltro === 'OVER';
+        if (subfiltroCorners === 'UNDER') return p.mejorOp.familiaFiltro === 'UNDER';
+        if (subfiltroCorners === '1X2') return p.mejorOp.familiaFiltro === '1X2';
+        return true;
+      });
+
+      if (filtrados.length === 0) {
+        grilla.innerHTML = '';
+        if (!cornersEscaneando) vacio.classList.remove('hidden');
+      } else {
+        vacio.classList.add('hidden');
+        grilla.innerHTML = filtrados.map(renderizarTarjetaPartidoCorner).join('');
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       cargarTodoLocal();
       cargarLocalRacing();
       cargarLocalNhl();
       cargarLocalEgames();
+      cargarLocalCorners();
 
-      // Restaurar último entorno elegido (o abrir directo eGames 99% Combo si fue elegido)
+      // Restaurar último entorno elegido
       try {
         const savedEnv = JSON.parse(localStorage.getItem(STORAGE_ENV_MODE_KEY) || '{}');
-        if (savedEnv && savedEnv.modo === 'egames') {
+        if (savedEnv && savedEnv.modo === 'corners') {
+          cambiarEntornoPrincipal('corners');
+        } else if (savedEnv && savedEnv.modo === 'egames') {
           cambiarEntornoPrincipal('egames');
         } else if (savedEnv && savedEnv.modo === 'nhl') {
           cambiarEntornoPrincipal('nhl');
