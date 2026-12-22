@@ -164,7 +164,7 @@
       document.body.appendChild(banner);
     }
     banner.style.background = colorBg;
-    banner.innerHTML = `<span>⚡ <b>BC Strategy v2.7:</b> ${texto}</span>`;
+    banner.innerHTML = `<span>⚡ <b>BC Strategy v2.8:</b> ${texto}</span>`;
   }
 
   // En world: "MAIN", _valueTracker de React 18 existe directamente en el input!
@@ -961,7 +961,7 @@
 
     if (!cand || !cand.isConnected) return null;
     const kVal = parseFloat(leerCuotaDeBoton(cand)) || 0;
-    const topeMax = Math.max(maxKTope || 1.95, (leg.k || 1.5) + 0.25);
+    const topeMax = Math.max(maxKTope || 2.15, (leg.k || 1.55) + 0.32);
     if (kVal >= 1.05 && kVal <= topeMax) {
       return { btn: cand, kElegida: kVal };
     }
@@ -1123,12 +1123,12 @@
       const principales = Array.isArray(comboCfg.legs) ? comboCfg.legs : [];
       const reservas = Array.isArray(comboCfg.reserves) ? comboCfg.reserves : [];
       const metaEquipos = comboCfg.targetCount || principales.length;
-      const maxKTope = comboCfg.maxK > 1.05 ? comboCfg.maxK : 1.92;
+      const maxKTope = comboCfg.maxK > 1.05 ? comboCfg.maxK : 2.15;
 
       if (principales.length === 0) return;
 
       mostrarBannerEstado(
-        `🚀 Turbo Combo v2.7: cargando Lobby BC para marcar ${metaEquipos} equipos a máxima velocidad...`,
+        `💥 Súper Mega Combo v2.8: cargando Lobby BC para marcar ${metaEquipos} equipos a máxima velocidad...`,
         "#7e22ce"
       );
 

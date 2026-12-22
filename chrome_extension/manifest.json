@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "PolyEdge & BC Strategy v2.7 — eGames Turbo Combo x40-x100 + Hockey + eBasket + Racing",
-  "version": "2.7.0",
-  "description": "Armador Turbo 10-15 equipos eGames (x40 a x100+) por Lobby y Buscador en BC.GAME + Hockey Polymarket + eBasket + Racing.",
+  "name": "PolyEdge & BC Strategy v2.8 — Super Mega Combo Cash-Out x500-x2000 + Hockey + eBasket + Racing",
+  "version": "2.8.0",
+  "description": "Súper Mega Combo eGames x40 a x2000 (Escalonado Cash-Out) por Lobby y Buscador en BC.GAME + Hockey Polymarket + eBasket + Racing.",
   "permissions": ["tabs", "storage"],
   "background": {
     "service_worker": "background.js"

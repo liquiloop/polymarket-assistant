@@ -647,7 +647,36 @@
           </div>
         </div>
 
-        <!-- CONTROLES DEL MEGA-COMBO: CANTIDAD (10-15), META MULTIPLICADOR (x40 - x100+) Y ORIGEN -->
+        <!-- BARRA ESPECIAL: 💥 SÚPER MEGA COMBO (ESPECIAL RETIRO / CASH-OUT x500 · x1000 · x2000) -->
+        <div class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-950/70 via-fuchsia-950/70 to-purple-950/70 border-2 border-amber-400/70 shadow-[0_0_24px_rgba(251,191,36,0.18)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-400 text-gray-950">💥 Estrategia Retiro Rápido (Cash-Out)</span>
+              <span class="text-xs font-black text-white">Súper Mega Combo Escalonado por Olas (x500 · x1,000 · x2,000)</span>
+            </div>
+            <p class="text-[11px] text-gray-300">
+              Mete primero <b>4 a 6 partidas rápidas (En Vivo / ≤25 min)</b> y deja las demás <b>esperando limpias más tarde (+30m a 4h)</b> con Bono BC <b>x1.5</b>: apenas ganen las primeras, BC te sube la oferta de <b>Cash-Out</b> sin que las tardías te la ensucien.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0 text-xs">
+            <button onclick="activarSuperMegaCombo('AUTO')" id="btn-supermega-main" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-fuchsia-400 hover:from-amber-300 hover:to-fuchsia-300 text-gray-950 font-black shadow-lg shadow-amber-500/25 cursor-pointer transition flex items-center gap-1.5" title="Activa el Súper Mega Combo Cash-Out (púlsalo de nuevo para alternar x1,000 → x2,000 → x500)">
+              <i class="fa-solid fa-fire-flame-curved"></i>
+              <span>💥 SÚPER MEGA COMBO</span>
+            </button>
+            <button onclick="activarSuperMegaCombo('M500')" id="btn-sm-M500" class="px-3 py-2 rounded-xl bg-gray-900 hover:bg-amber-500/25 text-amber-300 border border-amber-400/60 font-black cursor-pointer transition">
+              🔥 x500
+            </button>
+            <button onclick="activarSuperMegaCombo('M1000')" id="btn-sm-M1000" class="px-3 py-2 rounded-xl bg-gray-900 hover:bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-400/60 font-black cursor-pointer transition">
+              🚀 x1,000
+            </button>
+            <button onclick="activarSuperMegaCombo('M2000')" id="btn-sm-M2000" class="px-3 py-2 rounded-xl bg-gray-900 hover:bg-cyan-500/25 text-cyan-200 border border-cyan-400/60 font-black cursor-pointer transition">
+              💎 x2,000
+            </button>
+          </div>
+        </div>
+
+        <!-- CONTROLES DEL MEGA-COMBO: CANTIDAD (10-18), META MULTIPLICADOR (x40 - x2000) Y ORIGEN -->
         <div id="eg-controles-auto" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
           <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-3 space-y-2">
             <div class="flex items-center justify-between">
@@ -664,11 +693,14 @@
 
           <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-3 space-y-2">
             <span class="block font-bold text-gray-300">2) Meta de Multiplicador Total:</span>
-            <select id="select-eg-tier" onchange="recalcularTableroEgames()" class="w-full bg-gray-950 border border-fuchsia-400/50 rounded-lg px-2.5 py-2 text-amber-300 font-black focus:outline-none">
+            <select id="select-eg-tier" onchange="alCambiarSelectorTierEgames()" class="w-full bg-gray-950 border border-fuchsia-400/50 rounded-lg px-2.5 py-2 text-amber-300 font-black focus:outline-none">
               <option value="M40">🎯 Meta x40 – x50 (Favoritos Sólidos)</option>
               <option value="M70">🔥 Meta x70 – x85 (Potencia Media-Alta)</option>
               <option value="M100" selected>🚀 Meta x100 – x120 ($1 → ~$100)</option>
-              <option value="BOOST">💎 ComboBoost BC x130+ (Cuotas ≥1.50x + Bono x1.5)</option>
+              <option value="BOOST">⚡ ComboBoost BC x150+ (Cuotas ≥1.50x + Bono x1.5)</option>
+              <option value="M500">💥 SÚPER MEGA x500 (Cash-Out Escalonado · 14 eq.)</option>
+              <option value="M1000">💥 SÚPER MEGA x1,000 (Cash-Out Escalonado · 16 eq.)</option>
+              <option value="M2000">💥 SÚPER MEGA x2,000 (Cash-Out Escalonado · 17 eq.)</option>
               <option value="M15">🛡️ Conservador x12 – x20 (Cuotas Cortas)</option>
             </select>
           </div>
@@ -676,8 +708,8 @@
           <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-3 space-y-2">
             <span class="block font-bold text-gray-300">3) Origen de Partidas eGames:</span>
             <select id="select-eg-origen" onchange="recalcularTableroEgames()" class="w-full bg-gray-950 border border-cyan-400/50 rounded-lg px-2.5 py-2 text-white font-black focus:outline-none">
-              <option value="MIX" selected>⚡ Turbo Mix: Próximas ≤3h + En Vivo (100% llenado)</option>
-              <option value="PRE">⏱️ Solo Próximas ≤3h (Cero cierres mientras marca)</option>
+              <option value="MIX" selected>⚡ Turbo Mix / Olas Cash-Out (En Vivo + Próximas ≤5h)</option>
+              <option value="PRE">⏱️ Solo Próximas ≤5h (Cero cierres mientras marca)</option>
               <option value="LIVE">🔴 Solo En Vivo Ahora</option>
             </select>
           </div>
@@ -5110,8 +5142,8 @@
 
               mapaTodos[String(eid)] = obj;
 
-              // Prematch dentro de las próximas 3 horas (10800s) para tener +120 favoritos agrupados en 2-3 lobbies de BC!
-              if (!esVivo && (sched <= ahoraSec + 60 || sched > ahoraSec + 10800)) continue;
+              // Prematch dentro de las próximas 5 horas (18000s) para armar Olas Escalonadas Cash-Out (Ola 1 rápida + Ola 2 limpia más tarde)!
+              if (!esVivo && (sched <= ahoraSec + 60 || sched > ahoraSec + 18000)) continue;
               if (matchStatus === 100) continue;
 
               crudos.push(obj);
@@ -5132,13 +5164,69 @@
       }
     }
 
+    function sincronizarBotonesSuperMegaUI(tier) {
+      ['M500', 'M1000', 'M2000'].forEach(k => {
+        const b = document.getElementById('btn-sm-' + k);
+        if (!b) return;
+        if (k === tier) {
+          b.className = 'px-3.5 py-2 rounded-xl bg-amber-400 text-gray-950 border-2 border-white font-black cursor-pointer transition scale-105 shadow-lg shadow-amber-400/30';
+        } else {
+          const col = k === 'M500' ? 'text-amber-300 border-amber-400/60' : (k === 'M1000' ? 'text-fuchsia-200 border-fuchsia-400/60' : 'text-cyan-200 border-cyan-400/60');
+          b.className = `px-3 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 ${col} border font-black cursor-pointer transition`;
+        }
+      });
+    }
+
+    function activarSuperMegaCombo(tierMeta = 'AUTO') {
+      const selTier = document.getElementById('select-eg-tier');
+      const selOrig = document.getElementById('select-eg-origen');
+      const inpCant = document.getElementById('input-eg-cant');
+
+      let nuevoTier = tierMeta;
+      if (tierMeta === 'AUTO') {
+        const actual = selTier ? selTier.value : '';
+        nuevoTier = actual === 'M1000' ? 'M2000' : (actual === 'M2000' ? 'M500' : 'M1000');
+      }
+      if (selTier) selTier.value = nuevoTier;
+      if (selOrig && selOrig.value === 'LIVE') selOrig.value = 'MIX';
+
+      const cantIdeal = nuevoTier === 'M500' ? 14 : (nuevoTier === 'M1000' ? 16 : 17);
+      if (inpCant) inpCant.value = cantIdeal;
+      [10, 12, 15, 18].forEach(q => {
+        const b = document.getElementById(`eg-qbtn-${q}`);
+        if (b) b.className = 'py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 font-bold cursor-pointer';
+      });
+
+      sincronizarBotonesSuperMegaUI(nuevoTier);
+      egamesManualPatas = [];
+      egamesExcluidasSet.clear();
+      recalcularTableroEgames();
+    }
+
+    function alCambiarSelectorTierEgames() {
+      const tier = (document.getElementById('select-eg-tier') || {}).value || 'M100';
+      sincronizarBotonesSuperMegaUI(tier);
+      if (tier === 'M500' || tier === 'M1000' || tier === 'M2000') {
+        const inpCant = document.getElementById('input-eg-cant');
+        const cantSugerida = tier === 'M500' ? 14 : (tier === 'M1000' ? 16 : 17);
+        if (inpCant && parseInt(inpCant.value || '12', 10) < 13) {
+          inpCant.value = cantSugerida;
+        }
+      }
+      recalcularTableroEgames();
+    }
+
     function obtenerParametrosTierEgames() {
       const tier = (document.getElementById('select-eg-tier') || {}).value || 'M100';
-      if (tier === 'M15') return { targetMult: 16, minK: 1.12, maxK: 1.42, minProb: 0.68, forceBoost150: false };
-      if (tier === 'M40') return { targetMult: 45, minK: 1.18, maxK: 1.65, minProb: 0.56, forceBoost150: false };
-      if (tier === 'M70') return { targetMult: 75, minK: 1.22, maxK: 1.72, minProb: 0.54, forceBoost150: false };
-      if (tier === 'BOOST') return { targetMult: 110, minK: 1.50, maxK: 1.82, minProb: 0.51, forceBoost150: true };
-      return { targetMult: 105, minK: 1.24, maxK: 1.78, minProb: 0.53, forceBoost150: false };
+      // Nota: Para M500, M1000 y M2000 usamos cuotas >= 1.46x..1.88x que activan el COMBOBOOST x1.50 de BC (10+ patas >= 1.50x), así targetBase * 1.50 = x500 / x1000 / x2000 con puros favoritos!
+      if (tier === 'M15') return { tier, esSuperMega: false, targetMult: 16, minK: 1.12, maxK: 1.42, minProb: 0.68, forceBoost150: false };
+      if (tier === 'M40') return { tier, esSuperMega: false, targetMult: 45, minK: 1.18, maxK: 1.65, minProb: 0.56, forceBoost150: false };
+      if (tier === 'M70') return { tier, esSuperMega: false, targetMult: 75, minK: 1.22, maxK: 1.72, minProb: 0.54, forceBoost150: false };
+      if (tier === 'BOOST') return { tier, esSuperMega: false, targetMult: 110, minK: 1.50, maxK: 1.82, minProb: 0.51, forceBoost150: true };
+      if (tier === 'M500') return { tier, esSuperMega: true, targetMult: 370, effectiveGoal: 550, minK: 1.44, maxK: 1.85, minProb: 0.49, forceBoost150: true };
+      if (tier === 'M1000') return { tier, esSuperMega: true, targetMult: 720, effectiveGoal: 1080, minK: 1.46, maxK: 1.90, minProb: 0.48, forceBoost150: true };
+      if (tier === 'M2000') return { tier, esSuperMega: true, targetMult: 1420, effectiveGoal: 2130, minK: 1.48, maxK: 1.96, minProb: 0.47, forceBoost150: true };
+      return { tier, esSuperMega: false, targetMult: 105, minK: 1.24, maxK: 1.78, minProb: 0.53, forceBoost150: false };
     }
 
     function recalcularTableroEgames() {
@@ -5282,7 +5370,8 @@
       const tit = document.getElementById('eg-titulo-armador');
       const badge = document.getElementById('eg-badge-modo');
       const cantDeseada = Math.max(2, Math.min(20, parseInt((document.getElementById('input-eg-cant') || {}).value || '12', 10) || 12));
-      const { targetMult, minK, maxK } = obtenerParametrosTierEgames();
+      const { tier, esSuperMega, targetMult, minK, maxK } = obtenerParametrosTierEgames();
+      sincronizarBotonesSuperMegaUI(tier);
 
       if (egamesManualPatas.length > 0) {
         egamesManualPatas = egamesManualPatas.map(m => {
@@ -5301,22 +5390,32 @@
       }
 
       if (btnVaciar) btnVaciar.classList.add('hidden');
-      if (tit) tit.innerText = '🚀 Armador Rápido eGames x40 a x100+ (10 a 15 Equipos)';
-      if (badge) badge.innerText = 'Marcado Turbo por Lobby + Buscador BC';
+      if (tit) {
+        tit.innerText = esSuperMega
+          ? `💥 SÚPER MEGA COMBO (${tier.replace('M', 'x')}) · Escalonado para Retiro / Cash-Out`
+          : '🚀 Armador Rápido eGames x40 a x100+ (10 a 15 Equipos)';
+      }
+      if (badge) {
+        badge.innerText = esSuperMega
+          ? '🌊 Ola 1 Rápida + Ola 2 Colchón + ComboBoost x1.5'
+          : 'Marcado Turbo por Lobby + Buscador BC';
+      }
 
       const disponibles = egamesCandidatos.filter(x => !egamesExcluidasSet.has(x.mirrorKey));
       if (disponibles.length === 0) {
         egamesComboActual = [];
         egamesReservasActuales = [];
       } else {
-        // Optimizador Greedy guiado hacia targetMult (x40 / x70 / x100+), agrupando en los 4 lobbies grandes de BC (FC 27, eBasket, eSoccer, NBA 2K) para marcado instantáneo!
+        const ahoraSec = Date.now() / 1000;
         const elegidas = [];
         const usados = new Set();
         let prodActual = 1.0;
 
-        // Permitir rotar variantes saltando algunos favoritos top cuando el usuario pulsa "Otra Combinación"
         const offsetRot = (egamesRotacionIdx * 4) % Math.max(1, Math.min(24, disponibles.length));
         const poolRotado = [...disponibles.slice(offsetRot), ...disponibles.slice(0, offsetRot)];
+
+        // En modo SÚPER MEGA COMBO (Cash-Out): las primeras ~5 patas deben ser OLA 1 (En Vivo con ventaja o iniciando en <= 25 min) y el resto OLA 2 (iniciando > 25 min después para que esperen limpias y suba la oferta de retiro!)
+        const metaOla1 = esSuperMega ? Math.min(5, Math.max(3, Math.round(cantDeseada * 0.33))) : 0;
 
         for (let step = 0; step < cantDeseada; step++) {
           const faltan = cantDeseada - step;
@@ -5330,19 +5429,32 @@
           for (const cand of poolRotado) {
             if (usados.has(cand.mirrorKey)) continue;
             const bonusLobbyGrande = ['137', '302', '300', '153'].includes(cand.sp) ? 9.0 : 0.0;
+            const segFaltan = cand.esVivo ? 0 : Math.max(0, (cand.scheduled || ahoraSec) - ahoraSec);
+            const esOla1Rapida = cand.esVivo || segFaltan <= 1500; // En vivo o arranca en <= 25 min
+            const esOla2Colchon = !cand.esVivo && segFaltan > 1500; // Arranca en +25 min a 5 horas
+
+            let bonusOlaCashout = 0;
+            if (esSuperMega) {
+              if (step < metaOla1) {
+                bonusOlaCashout = esOla1Rapida ? 28.0 : -10.0;
+              } else {
+                bonusOlaCashout = esOla2Colchon ? 26.0 : 0.0;
+              }
+            }
+
             const opsEval = egamesOverridesOp[cand.mirrorKey]
               ? [cand.mejorOp]
               : (cand.opcionesSeguras || [cand.mejorOp]);
 
             for (const op of opsEval) {
-              // Priorizar fuertemente WIN2 y 1X2 porque se marcan directo en las tarjetas del Lobby y Buscador en 0.25s!
-              const bonusInstant = op.esLobbyInstant ? 22.0 : 0.0;
+              // Para Cash-Out en BC es clave usar mercados principales elegibles a retiro (WIN2 y 1X2)!
+              const bonusInstant = op.esLobbyInstant ? (esSuperMega ? 32.0 : 22.0) : 0.0;
+              const bonusComboBoost = (esSuperMega && op.k >= 1.50) ? 14.0 : 0.0;
               const penFalta = Math.max(0, kNecesaria - op.k) * 115.0;
               const penExceso = Math.max(0, op.k - kNecesaria) * 52.0;
-              // Evitar pasarnos del tope máximo de cuota 20,000x de Betby
               if (prodActual * op.k > 18500) continue;
 
-              const sc = op.probReal * 100.0 + (op.evEdge || 0) * 60.0 + bonusLobbyGrande + bonusInstant - penFalta - penExceso - (step === 0 ? Math.random() * 0.001 : 0);
+              const sc = op.probReal * 100.0 + (op.evEdge || 0) * 60.0 + bonusLobbyGrande + bonusInstant + bonusComboBoost + bonusOlaCashout - penFalta - penExceso;
               if (sc > mejorPuntaje) {
                 mejorPuntaje = sc;
                 mejorItem = cand;
@@ -5357,11 +5469,19 @@
           prodActual *= mejorOp.k;
         }
 
+        // Ordenar cronológicamente para que el usuario vea claramente primero la OLA 1 (las que abren el Cash-Out) y luego la OLA 2!
+        if (esSuperMega) {
+          elegidas.sort((a, b) => {
+            if (a.esVivo !== b.esVivo) return a.esVivo ? -1 : 1;
+            return (a.scheduled || 0) - (b.scheduled || 0);
+          });
+        }
+
         egamesComboActual = elegidas;
         egamesReservasActuales = disponibles
           .filter(x => !usados.has(x.mirrorKey))
-          .sort((a, b) => ((b.mejorOp.esLobbyInstant ? 20 : 0) + b.mejorOp.lockScore) - ((a.mejorOp.esLobbyInstant ? 20 : 0) + a.mejorOp.lockScore))
-          .slice(0, 12);
+          .sort((a, b) => ((b.mejorOp.esLobbyInstant ? 25 : 0) + (b.mejorOp.k >= 1.50 ? 10 : 0) + b.mejorOp.lockScore) - ((a.mejorOp.esLobbyInstant ? 25 : 0) + (a.mejorOp.k >= 1.50 ? 10 : 0) + a.mejorOp.lockScore))
+          .slice(0, 14);
       }
 
       renderizarArmadorMegaComboEgames(cantDeseada);
@@ -5381,6 +5501,8 @@
         return;
       }
 
+      const { esSuperMega } = obtenerParametrosTierEgames();
+      const ahoraRenderSec = Date.now() / 1000;
       const stake = configApp.stake || 1.0;
       let cuotaTotal = 1.0;
       let probConjunta = 1.0;
@@ -5391,6 +5513,13 @@
         cuotaTotal *= op.k;
         probConjunta *= op.probReal;
         sumaProb += op.probReal;
+
+        const esRapidaOla1 = item.esVivo || ((item.scheduled || 0) - ahoraRenderSec <= 1500);
+        const olaBadge = esSuperMega
+          ? (esRapidaOla1
+              ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 border border-amber-400/50">🌊 OLA 1 · Sube Cash-Out</span>`
+              : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-200 border border-purple-400/40">⏳ OLA 2 · Espera Limpia</span>`)
+          : '';
 
         const estadoTag = item.esVivo
           ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-red-500/20 text-red-200 border border-red-400/50">🔴 VIVO ${item.hScore}-${item.aScore}${item.clockStr ? ` (${escHtml(item.clockStr)})` : ''}</span>`
@@ -5406,6 +5535,7 @@
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="text-[10px] font-bold text-gray-300">${item.famInfo.icono} ${escHtml(item.famInfo.etiqueta)}</span>
                   ${estadoTag}
+                  ${olaBadge}
                   <span class="font-black text-white truncate">${escHtml(item.homeLimpio)} vs ${escHtml(item.awayLimpio)}</span>
                 </div>
                 <div class="text-[11px] text-emerald-300 font-bold truncate mt-0.5">
@@ -5442,8 +5572,37 @@
         ? `<span class="text-[10px] font-black px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-400">⚡ COMBOBOOST BC x${factorBoostBC} ACTIVO</span>`
         : '';
 
+      // Calcular Escalera Estimada de Cash-Out en BC (al ganar las primeras K patas mientras las demás esperan limpias, BC ofrece ~80% del acumulado ganado!)
+      let panelCashoutHtml = '';
+      if (esSuperMega && nPatas >= 8) {
+        const hitos = [4, 7, 10, Math.min(nPatas - 2, 13)].filter((v, i, arr) => v < nPatas && arr.indexOf(v) === i);
+        const tarjetasHitos = hitos.map(h => {
+          let acumK = 1.0;
+          for (let i = 0; i < h; i++) acumK *= egamesComboActual[i].mejorOp.k;
+          // Descuento de margen de retiro anticipado de Betby (~0.78 sobre cuotas acumuladas con patas pendientes sin iniciar)
+          const ofertaEst = Math.max(stake * 1.3, stake * acumK * 0.76);
+          return `
+            <div class="bg-gray-950/90 border border-amber-500/35 rounded-xl px-3 py-2 text-center">
+              <span class="block text-[10px] text-gray-400 font-bold">Al ganar ${h}/${nPatas} patas</span>
+              <span class="block text-sm font-black font-mono text-amber-300">~$${ofertaEst.toFixed(2)}</span>
+              <span class="block text-[10px] text-emerald-300 font-semibold">(x${(ofertaEst / stake).toFixed(1)} retiro est.)</span>
+            </div>
+          `;
+        }).join('');
+
+        panelCashoutHtml = `
+          <div class="p-3.5 rounded-xl bg-amber-950/30 border border-amber-400/45 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-black text-amber-200">💰 Escalera Estimada de Retiro Anticipado (Cash-Out en BC con $${stake.toFixed(2)}):</span>
+              <span class="text-[11px] text-gray-300">Vigila tu pestaña <b>«Mis Apuestas / My Bets»</b> en BC apenas terminen las patas de la <b>🌊 Ola 1</b></span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${tarjetasHitos}</div>
+          </div>
+        `;
+      }
+
       const avisoFaltan = (egamesManualPatas.length === 0 && nPatas < cantDeseada)
-        ? `<div class="text-[11px] text-amber-300 bg-amber-950/40 border border-amber-500/40 rounded-lg px-3 py-1.5">⚠️ Pediste <b>${cantDeseada}</b> equipos, y en este origen hay <b>${nPatas}</b>. Usa <b>«⚡ Turbo Mix: Próximas ≤3h + En Vivo»</b> para llenar siempre todas las patas.</div>`
+        ? `<div class="text-[11px] text-amber-300 bg-amber-950/40 border border-amber-500/40 rounded-lg px-3 py-1.5">⚠️ Pediste <b>${cantDeseada}</b> equipos, y en este origen hay <b>${nPatas}</b>. Usa <b>«⚡ Turbo Mix / Olas Cash-Out»</b> para llenar siempre todas las patas.</div>`
         : '';
 
       box.innerHTML = `
@@ -5451,6 +5610,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 max-h-[460px] overflow-y-auto pr-1">
           ${filasHtml}
         </div>
+        ${panelCashoutHtml}
 
         <div class="p-4 rounded-xl bg-gradient-to-r from-fuchsia-950/55 via-gray-900 to-emerald-950/55 border border-emerald-400/60 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-4 text-xs">
