@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "PolyEdge & BC Strategy v3.0 — Corners Pro + eGames Combo + Hockey + eBasket + Racing",
-  "version": "3.0.0",
-  "description": "Corners Fútbol Real (Directas y Combos Cash-Out) + Ráfaga eGames x40-x2000 + Hockey Polymarket + eBasket + Racing en BC.GAME.",
+  "name": "PolyEdge & BC Strategy v3.1 — Poly Centavos x500 + Corners Pro + eGames Combo + Hockey + eBasket + Racing",
+  "version": "3.1.0",
+  "description": "Cazador de Centavos Polymarket (x10-x500 con Cash-Out 24/7) + Corners Fútbol Real + Ráfaga eGames x40-x2000 + Hockey + eBasket + Racing.",
   "permissions": ["tabs", "storage"],
   "background": {
     "service_worker": "background.js"

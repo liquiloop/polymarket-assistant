@@ -59,7 +59,9 @@
           abbr: (params.get("abbr") || "").trim().toUpperCase(),
           stake: (params.get("stake") || "").trim(),
           cents: (params.get("cents") || "").trim(),
-          q: (params.get("q") || "").trim()
+          q: (params.get("q") || "").trim(),
+          subq: (params.get("subq") || "").trim(),
+          out_idx: (params.get("out_idx") || "0").trim()
         };
         try {
           sessionStorage.setItem(POLY_STORAGE_KEY, JSON.stringify(cfg));
@@ -112,7 +114,7 @@
       document.body.appendChild(banner);
     }
     banner.style.background = colorBg;
-    banner.innerHTML = `<span>🏒 <b>PolyEdge v2.5:</b> ${texto}</span>`;
+    banner.innerHTML = `<span>⚡ <b>PolyEdge v3.1:</b> ${texto}</span>`;
   }
 
   function dispararClickLimpioUnico(el) {
@@ -370,11 +372,120 @@
       }
     }
 
-    if (tradingBtns.length === 2 && (esPrimero || esSegundo)) {
-      const elegido = esPrimero ? tradingBtns[0] : tradingBtns[1];
+    if (tradingBtns.length >= 2 && (esPrimero || esSegundo)) {
+      const elegido = esPrimero ? tradingBtns[0] : tradingBtns[tradingBtns.length - 1];
       dispararClickLimpioUnico(elegido.querySelector("span") || elegido);
       return elegido;
     }
+    return null;
+  }
+
+  function coincideTextoOutcomeBinario(textoBtn, outcomeCfg, outIdx) {
+    const t = (textoBtn || "").replace(/\s+/g, " ").trim().toLowerCase();
+    const o = (outcomeCfg || "").trim().toLowerCase();
+    if (!t) return false;
+    if (o) {
+      if (t === o || t.startsWith(o + " ") || /\b/.test(o) && t.includes(o)) return true;
+      if (o === "yes" && (t.startsWith("sí ") || t === "sí" || t.startsWith("buy yes") || t.startsWith("comprar sí"))) return true;
+      if (o === "no" && (t.startsWith("no ") || t === "no" || t.startsWith("buy no") || t.startsWith("comprar no"))) return true;
+      if (o === "up" && (t.startsWith("up ") || t.startsWith("arriba") || t.startsWith("sube"))) return true;
+      if (o === "down" && (t.startsWith("down ") || t.startsWith("abajo") || t.startsWith("baja"))) return true;
+    }
+    return false;
+  }
+
+  async function seleccionarYClickearBinaryPoly(cfg) {
+    const subqLow = (cfg.subq || "").trim().toLowerCase();
+    const outIdx = parseInt(cfg.out_idx || "0", 10) || 0;
+
+    // 1) Si el evento tiene múltiples sub-mercados (ej. Fútbol 3-way Yes/No, props o strikes de Crypto), ubicar la fila de cfg.subq primero
+    if (subqLow) {
+      const candidatos = Array.from(document.querySelectorAll("div, li, tr, section"));
+      let filaElegida = null;
+      let menorLargo = Infinity;
+
+      for (const nodo of candidatos) {
+        if (nodo.id === "outcome-buttons") continue;
+        const btns = Array.from(nodo.querySelectorAll("button"));
+        if (btns.length < 2 || btns.length > 8) continue;
+        const txt = (nodo.innerText || nodo.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+        if (txt.length < subqLow.length || txt.length > 340) continue;
+        if (txt.includes(subqLow)) {
+          if (txt.length < menorLargo) {
+            menorLargo = txt.length;
+            filaElegida = nodo;
+          }
+        }
+      }
+
+      if (filaElegida) {
+        try { filaElegida.scrollIntoView({ behavior: "instant", block: "center" }); } catch (e) {}
+        filaElegida.style.outline = "2px solid rgba(251, 191, 36, 0.75)";
+        filaElegida.style.borderRadius = "12px";
+
+        const btnsFila = Array.from(filaElegida.querySelectorAll("button")).filter(b => {
+          const bt = (b.innerText || b.textContent || "").trim();
+          return bt.length > 0;
+        });
+
+        let btnSub = btnsFila.find(b => coincideTextoOutcomeBinario(b.innerText || b.textContent, cfg.outcome, outIdx));
+        if (!btnSub) {
+          const btnsConCentavos = btnsFila.filter(b => /¢|%/.test(b.innerText || b.textContent || "") || b.classList.contains("trading-button"));
+          if (btnsConCentavos.length >= 2) {
+            btnSub = btnsConCentavos[outIdx] || btnsConCentavos[0];
+          }
+        }
+
+        if (btnSub) {
+          btnSub.style.outline = "3px solid #10b981";
+          dispararClickLimpioUnico(btnSub.querySelector("span") || btnSub);
+          await new Promise(r => setTimeout(r, 380));
+        } else {
+          dispararClickLimpioUnico(filaElegida);
+          await new Promise(r => setTimeout(r, 350));
+        }
+      } else if (outIdx === 0) {
+        // Respaldo para vista deportiva de Fútbol 3-way (botones [Local, Empate, Visitante] en tarjeta Moneyline)
+        const mlCard = encontrarTarjetaMoneyline();
+        if (mlCard) {
+          const tBtns = Array.from(mlCard.querySelectorAll("button.trading-button"));
+          const words = subqLow.split(/\s+/).filter(w => w.length >= 3);
+          const matchBtn = tBtns.find(b => {
+            const bt = (b.innerText || b.textContent || "").toLowerCase();
+            return bt.includes(subqLow) || words.some(w => bt.includes(w));
+          });
+          if (matchBtn) {
+            matchBtn.style.outline = "3px solid #10b981";
+            dispararClickLimpioUnico(matchBtn.querySelector("span") || matchBtn);
+            await new Promise(r => setTimeout(r, 380));
+            return matchBtn;
+          }
+        }
+      }
+    }
+
+    // 2) Confirmar o clicar el botón de resultado en el panel derecho (#outcome-buttons: Up / Down, Yes / No, Equipo)
+    const contenedorRadios = document.getElementById("outcome-buttons");
+    if (contenedorRadios) {
+      const radios = Array.from(contenedorRadios.querySelectorAll('button[role="radio"], button.trading-button'));
+      if (radios.length >= 1) {
+        const radioMatch =
+          radios.find(r => coincideTextoOutcomeBinario(r.innerText || r.textContent, cfg.outcome, outIdx)) ||
+          radios.find(r => r.getAttribute("value") === String(outIdx)) ||
+          radios[outIdx] ||
+          radios[0];
+
+        if (radioMatch) {
+          if (radioMatch.getAttribute("aria-checked") === "false" || radioMatch.getAttribute("data-state") === "unchecked") {
+            dispararClickLimpioUnico(radioMatch.querySelector("span") || radioMatch);
+            await new Promise(r => setTimeout(r, 280));
+          }
+          radioMatch.style.outline = "3px solid #10b981";
+          return radioMatch;
+        }
+      }
+    }
+
     return null;
   }
 
@@ -430,6 +541,23 @@
         if (seleccionado) {
           seleccionado.style.outline = "3px solid #10b981";
           centavosVivos = extraerCentavosDeRadio(seleccionado);
+          verificadoPanelDerecho = true;
+        }
+      } else if (cfg.tipo === "BINARY") {
+        const outIdx = parseInt(cfg.out_idx || "0", 10) || 0;
+        const radioBin =
+          radios.find(r => coincideTextoOutcomeBinario(r.innerText || r.textContent, cfg.outcome, outIdx)) ||
+          radios.find(r => r.getAttribute("aria-checked") === "true" || r.getAttribute("data-selected") === "true" || r.getAttribute("data-state") === "checked") ||
+          radios.find(r => r.getAttribute("value") === String(outIdx)) ||
+          radios[outIdx];
+
+        if (radioBin) {
+          if (radioBin.getAttribute("aria-checked") === "false" || radioBin.getAttribute("data-state") === "unchecked") {
+            dispararClickLimpioUnico(radioBin);
+            await new Promise(r => setTimeout(r, 250));
+          }
+          radioBin.style.outline = "3px solid #10b981";
+          centavosVivos = extraerCentavosDeRadio(radioBin);
           verificadoPanelDerecho = true;
         }
       } else if (cfg.tipo === "SPREAD") {
@@ -769,9 +897,11 @@
 
       const etiquetaMeta = cfg.tipo === "ML"
         ? `Ganador: ${cfg.outcome || cfg.abbr}`
-        : (cfg.tipo === "SPREAD"
-            ? `${cfg.outcome || cfg.abbr} ${cfg.linea}`
-            : `${cfg.side === "UNDER" ? "UNDER / U" : "OVER / O"} ${cfg.linea}`);
+        : (cfg.tipo === "BINARY"
+            ? (cfg.subq ? `${cfg.subq} → ${cfg.outcome}` : (cfg.outcome || "Opción"))
+            : (cfg.tipo === "SPREAD"
+                ? `${cfg.outcome || cfg.abbr} ${cfg.linea}`
+                : `${cfg.side === "UNDER" ? "UNDER / U" : "OVER / O"} ${cfg.linea}`));
 
       mostrarBannerPoly(
         `${cfg.master ? "🚀 [MASTER v2.0] Ejecutando" : "Marcando"} «${etiquetaMeta}»...`,
@@ -800,6 +930,20 @@
                 motivoAborto = resVerif.motivo;
                 break;
               }
+            }
+          }
+        } else if (cfg.tipo === "BINARY") {
+          const btnBin = await seleccionarYClickearBinaryPoly(cfg);
+          if (btnBin) {
+            await new Promise(r => setTimeout(r, 280));
+            const resVerif = await verificarYPrepararPanelDerecho(cfg);
+            if (resVerif.ok) {
+              completado = true;
+              centavosFinales = resVerif.centavosVivos || 0;
+              break;
+            } else if (resVerif.motivo && resVerif.motivo !== "no_verificado") {
+              motivoAborto = resVerif.motivo;
+              break;
             }
           }
         } else if (cfg.tipo === "SPREAD") {

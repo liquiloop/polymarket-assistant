@@ -50,9 +50,12 @@
         </div>
       </div>
 
-      <!-- BARRA SELECTORA DE ENTORNO: CORNERS BC + eGAMES COMBO + POLYMARKET NHL + eBASKET + BC RACING -->
+      <!-- BARRA SELECTORA DE ENTORNO: POLY CENTAVOS + CORNERS BC + eGAMES COMBO + POLYMARKET NHL + eBASKET + BC RACING -->
       <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-800/80 text-xs">
         <span class="text-[11px] font-bold text-gray-400 mr-1">Estrategia:</span>
+        <button onclick="cambiarEntornoPrincipal('rebotes')" id="nav-env-rebotes" class="px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-amber-500/20 border-amber-400/70 text-amber-200 hover:bg-amber-500/30 shadow-sm shadow-amber-500/20">
+          ⚡ Poly Centavos x10-x500 (<span id="nav-cnt-rebotes">0</span>)
+        </button>
         <button onclick="cambiarEntornoPrincipal('corners')" id="nav-env-corners" class="px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-lime-500/20 border-lime-400/70 text-lime-200 hover:bg-lime-500/30 shadow-sm shadow-lime-500/20">
           🚩 Corners BC (<span id="nav-cnt-corners">0</span>)
         </button>
@@ -952,6 +955,129 @@
 
     </div><!-- FIN #vista-corners -->
 
+    <!-- ==================== VISTA 6: POLYMARKET CAZADOR DE CENTAVOS & REBOTES (x5 A x500+ · CASH-OUT LIBRE 24/7) ==================== -->
+    <div id="vista-rebotes" class="hidden space-y-6">
+
+      <!-- MARCADOR OFICIAL DE REBOTES / CENTAVOS EN POLYMARKET -->
+      <section class="glass-card rounded-2xl p-5 border-2 border-amber-400/55 shadow-[0_0_28px_rgba(251,191,36,0.15)] space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-800 pb-3.5">
+          <div>
+            <h2 class="text-sm font-black text-white flex flex-wrap items-center gap-2">
+              ⚡ Cazador de Centavos y Rebotes Polymarket (x5 a x500+ · Retiro / Cash-Out JAMÁS Bloqueado)
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 font-bold">Venta Libre en Vivo Segundo a Segundo</span>
+            </h2>
+            <p class="text-xs text-gray-400 mt-0.5">
+              Compra acciones baratas entre <b>0.2¢ y 25¢</b> en partidos <b>NBA / NHL / Fútbol En Vivo</b> y <b>Crypto 5 min</b>: no necesitas esperar al final, apenas anoten o rebote el precio pulsas <b>«💰 VENDER / CASH-OUT YA»</b> y retiras multiplicado.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 text-xs">
+            <div class="flex items-center gap-1.5 bg-gray-900 border border-amber-500/45 px-3 py-1.5 rounded-lg">
+              <span class="text-gray-300 font-semibold">Compra Poly: $</span>
+              <input type="number" id="input-stake-rebotes" value="1" min="1" step="0.5" onchange="sincronizarStakeDesdeRebotes()" class="w-16 bg-gray-800 border border-gray-700 rounded px-1.5 py-0.5 text-amber-300 font-black text-right focus:outline-none" />
+            </div>
+
+            <button onclick="toggleAutoTradePoly()" id="btn-autotrade-poly-reb" class="px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 font-bold transition cursor-pointer" title="Si está en ON, la extensión confirma automáticamente la compra o venta (Cash-Out) en Polymarket">
+              🤖 1-Clic Trade Poly: OFF
+            </button>
+
+            <button onclick="limpiarResueltasRebotes()" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition cursor-pointer">
+              <i class="fa-solid fa-broom"></i> Limpiar Cerradas
+            </button>
+
+            <button onclick="reiniciarContadorRebotes()" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-red-900/40 text-gray-400 hover:text-red-300 border border-gray-700 transition cursor-pointer">
+              <i class="fa-solid fa-trash-can"></i> Reiniciar 0-0
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div onclick="cambiarSubfiltroRebotes('PIN')" class="bg-gray-900/90 hover:bg-gray-800/80 cursor-pointer transition rounded-xl p-3.5 border border-cyan-500/40">
+            <div class="text-[11px] text-cyan-300 font-bold">📡 Abiertas Vigilando Rebote</div>
+            <div class="text-2xl font-black text-cyan-300 mt-0.5" id="rkpi-poly-vivas">0</div>
+            <div class="text-[10px] text-gray-400">Precio venta en vivo</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-emerald-500/40">
+            <div class="text-[11px] text-emerald-300 font-bold">💰 Cash-Outs / Ganadas</div>
+            <div class="text-2xl font-black text-emerald-400 mt-0.5" id="rkpi-poly-ganadas">0</div>
+            <div class="text-[10px] text-gray-400">Retiros con ganancia</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-red-500/40">
+            <div class="text-[11px] text-red-300 font-bold">❌ Perdidas</div>
+            <div class="text-2xl font-black text-red-400 mt-0.5" id="rkpi-poly-perdidas">0</div>
+            <div class="text-[10px] text-gray-400">Sin rebote</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-amber-500/40">
+            <div class="text-[11px] text-amber-300 font-bold">🎯 Efectividad</div>
+            <div class="text-2xl font-black text-amber-300 mt-0.5" id="rkpi-poly-winrate">0%</div>
+            <div class="text-[10px] text-gray-400" id="rkpi-poly-total">0 cerradas</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-gray-800 col-span-2 sm:col-span-1">
+            <div class="text-[11px] text-gray-400 font-bold">💵 Balance Neto ($)</div>
+            <div class="text-2xl font-black font-mono text-gray-200 mt-0.5" id="rkpi-poly-pnl">$0.00</div>
+            <div class="text-[10px] text-gray-400">0% bloqueo retiro</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FILTROS DE ESTRATEGIA DE REBOTE Y CENTAVOS -->
+      <section class="glass-card rounded-xl p-3.5 border border-gray-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button onclick="cambiarSubfiltroRebotes('ALL')" id="prtab-ALL" class="px-3.5 py-2 rounded-xl border border-amber-400/70 bg-amber-500/20 text-amber-200 font-black transition cursor-pointer ring-2 ring-white">
+            ⚡ Todos los Rebotes (<span id="prcount-ALL">0</span>)
+          </button>
+          <button onclick="cambiarSubfiltroRebotes('LIVE')" id="prtab-LIVE" class="px-3.5 py-2 rounded-xl border border-red-400/60 bg-red-500/15 text-red-200 font-black transition cursor-pointer">
+            🔴 Deportes EN VIVO (<span id="prcount-LIVE">0</span>)
+          </button>
+          <button onclick="cambiarSubfiltroRebotes('CENT')" id="prtab-CENT" class="px-3.5 py-2 rounded-xl border border-fuchsia-400/60 bg-fuchsia-500/15 text-fuchsia-200 font-black transition cursor-pointer" title="Acciones ultra-baratas entre 0.2¢ y 5¢ (multiplicador potencial x20 a x500)">
+            💎 Centavos x20–x500 (<span id="prcount-CENT">0</span>)
+          </button>
+          <button onclick="cambiarSubfiltroRebotes('CRYPTO')" id="prtab-CRYPTO" class="px-3.5 py-2 rounded-xl border border-emerald-400/60 bg-emerald-500/15 text-emerald-200 font-bold transition cursor-pointer" title="Velas rápidas de 5m / 15m / 1h en Bitcoin, Solana, ETH, DOGE">
+            🪙 Crypto 5m / Rápidos (<span id="prcount-CRYPTO">0</span>)
+          </button>
+          <button onclick="cambiarSubfiltroRebotes('PIN')" id="prtab-PIN" class="px-3.5 py-2 rounded-xl border border-cyan-400/60 bg-cyan-500/15 text-cyan-200 font-black transition cursor-pointer">
+            📡 Mis Abiertas Cash-Out (<span id="prcount-PIN">0</span>)
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-gray-400 font-semibold">Precio Máx Acción:</span>
+          <select id="select-reb-maxc" onchange="recalcularTableroRebotes()" class="bg-gray-900 border border-amber-400/50 rounded-lg px-2.5 py-1.5 text-amber-300 font-black focus:outline-none">
+            <option value="3">≤ 3¢ (x33 a x500 · Lotería Pura)</option>
+            <option value="8">≤ 8¢ (x12.5 a x500 · Súper Rebote)</option>
+            <option value="18" selected>≤ 18¢ (x5.5 a x500 · Ideal Cash-Out)</option>
+            <option value="32">≤ 32¢ (x3.1 a x500 · Remontadas Vivas)</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- SPINNER REBOTES -->
+      <div id="spinner-rebotes" class="hidden py-12 text-center text-gray-400">
+        <i class="fa-solid fa-bolt fa-bounce text-4xl text-amber-400 mb-3"></i>
+        <p class="text-sm font-bold text-gray-200">Escaneando libros de órdenes en vivo de NBA, NHL, Fútbol, Esports y Crypto 5m en Polymarket...</p>
+      </div>
+
+      <!-- MIS POSICIONES ABIERTAS CON BOTÓN DE VENTA / CASH-OUT EN VIVO -->
+      <div id="lista-fijados-rebotes" class="space-y-4"></div>
+
+      <!-- GRILLA DE OPORTUNIDADES DE CENTAVOS Y REBOTE -->
+      <div id="grilla-rebotes" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- VACÍO REBOTES -->
+      <div id="vacio-rebotes" class="hidden glass-card rounded-2xl border border-gray-800 p-8 text-center space-y-2">
+        <i class="fa-solid fa-bolt text-4xl text-gray-600 mb-1"></i>
+        <h3 class="text-base font-black text-white">No hay contratos líquidos dentro de ese tope de centavos ahora mismo</h3>
+        <p class="text-xs text-gray-400 max-w-xl mx-auto">
+          Sube <b>«Precio Máx Acción»</b> a <b>≤ 18¢</b> o <b>≤ 32¢</b> o cambia a <b>«⚡ Todos los Rebotes»</b>.
+        </p>
+      </div>
+
+    </div><!-- FIN #vista-rebotes -->
+
   </main>
 
   <script>
@@ -1006,6 +1132,8 @@
       if (inpEg) inpEg.value = configApp.stake;
       const inpCor = document.getElementById('input-stake-corners');
       if (inpCor) inpCor.value = configApp.stake;
+      const inpReb = document.getElementById('input-stake-rebotes');
+      if (inpReb) inpReb.value = Math.max(configApp.stake, 1);
       const inpN = document.getElementById('input-stake-nhl');
       if (inpN) inpN.value = Math.max(configApp.stake, 1);
       document.getElementById('select-min-k').value = String(configApp.minK.toFixed(2));
@@ -1022,6 +1150,8 @@
       if (inpEg) inpEg.value = configApp.stake;
       const inpCor = document.getElementById('input-stake-corners');
       if (inpCor) inpCor.value = configApp.stake;
+      const inpReb = document.getElementById('input-stake-rebotes');
+      if (inpReb) inpReb.value = Math.max(configApp.stake, 1);
       configApp.minK = parseFloat(document.getElementById('select-min-k').value) || 1.30;
       try {
         localStorage.setItem(STORAGE_CFG_KEY, JSON.stringify(configApp));
@@ -1948,7 +2078,9 @@
     }
 
     function actualizarModoActivo() {
-      if (entornoActivo === 'corners') {
+      if (entornoActivo === 'rebotes') {
+        escanearPolyRebotes(false);
+      } else if (entornoActivo === 'corners') {
         escanearBcCorners(false, true);
       } else if (entornoActivo === 'egames') {
         escanearBcEgamesCombo(false);
@@ -1973,6 +2105,7 @@
       const vNhl = document.getElementById('vista-nhl');
       const vEgames = document.getElementById('vista-egames');
       const vCorners = document.getElementById('vista-corners');
+      const vRebotes = document.getElementById('vista-rebotes');
       const hIconBox = document.getElementById('header-badge-icon');
       const hFa = document.getElementById('header-fa-icon');
       const hTitle = document.getElementById('header-main-title');
@@ -1980,14 +2113,35 @@
       const hSub = document.getElementById('header-subtitle');
 
       // Resaltar botón superior activo
-      const navIds = ['nav-env-corners', 'nav-env-egames', 'nav-env-nhl', 'nav-env-ebasket', 'nav-env-racing-ALL', 'nav-env-racing-55', 'nav-env-racing-58', 'nav-env-racing-202'];
+      const navIds = ['nav-env-rebotes', 'nav-env-corners', 'nav-env-egames', 'nav-env-nhl', 'nav-env-ebasket', 'nav-env-racing-ALL', 'nav-env-racing-55', 'nav-env-racing-58', 'nav-env-racing-202'];
       navIds.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         el.className = 'px-3.5 py-1.5 rounded-xl font-bold border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60';
       });
 
-      if (modo === 'corners') {
+      if (modo === 'rebotes') {
+        vEbasket.classList.add('hidden');
+        vRacing.classList.add('hidden');
+        if (vNhl) vNhl.classList.add('hidden');
+        if (vEgames) vEgames.classList.add('hidden');
+        if (vCorners) vCorners.classList.add('hidden');
+        if (vRebotes) vRebotes.classList.remove('hidden');
+        const activeBtn = document.getElementById('nav-env-rebotes');
+        if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-amber-500/25 border-amber-400 text-amber-200 ring-2 ring-white';
+        hIconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-emerald-400 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-amber-500/25';
+        hFa.className = 'fa-solid fa-bolt';
+        hTitle.innerHTML = 'Polymarket <span class="text-amber-400">CAZADOR DE CENTAVOS & REBOTES</span>';
+        hPill.innerText = 'x5 a x500+ · Cash-Out Libre 24/7';
+        hSub.innerHTML = '<b>Compra a 0.2¢–25¢ en NBA, NHL, Fútbol En Vivo y Crypto 5m</b> &nbsp;·&nbsp; Vende al instante apenas suba el precio sin esperar a que termine el juego';
+        sincronizarPillsSubfiltroRebotes();
+        if (polyRebotesCrudos.length === 0) {
+          escanearPolyRebotes(false);
+        } else {
+          recalcularTableroRebotes();
+        }
+      } else if (modo === 'corners') {
+        if (vRebotes) vRebotes.classList.add('hidden');
         vEbasket.classList.add('hidden');
         vRacing.classList.add('hidden');
         if (vNhl) vNhl.classList.add('hidden');
@@ -2007,6 +2161,7 @@
           recalcularTableroCorners();
         }
       } else if (modo === 'egames') {
+        if (vRebotes) vRebotes.classList.add('hidden');
         if (vCorners) vCorners.classList.add('hidden');
         vEbasket.classList.add('hidden');
         vRacing.classList.add('hidden');
@@ -2026,6 +2181,7 @@
           recalcularTableroEgames();
         }
       } else if (modo === 'nhl') {
+        if (vRebotes) vRebotes.classList.add('hidden');
         if (vCorners) vCorners.classList.add('hidden');
         if (vEgames) vEgames.classList.add('hidden');
         vEbasket.classList.add('hidden');
@@ -2045,6 +2201,7 @@
           recalcularTableroNhl();
         }
       } else if (modo === 'ebasket') {
+        if (vRebotes) vRebotes.classList.add('hidden');
         if (vCorners) vCorners.classList.add('hidden');
         if (vEgames) vEgames.classList.add('hidden');
         vEbasket.classList.remove('hidden');
@@ -2058,6 +2215,7 @@
         hPill.innerText = 'Fórmula Exacta (Q1 + Q2) × 2';
         hSub.innerHTML = '<b>UNDER:</b> ((Q1 + Q2) × 2) + (Q1 ÷ 3.2) &nbsp;·&nbsp; <b>OVER:</b> ((Q1 + Q2) × 2) − 12 &nbsp;·&nbsp; Si BC no se ajusta, se descarta';
       } else {
+        if (vRebotes) vRebotes.classList.add('hidden');
         if (vCorners) vCorners.classList.add('hidden');
         if (vEgames) vEgames.classList.add('hidden');
         vEbasket.classList.add('hidden');
@@ -3902,12 +4060,14 @@
     }
 
     function actualizarBotonAutoPolyUI() {
-      const btn = document.getElementById('btn-autotrade-poly');
-      if (!btn) return;
-      btn.className = configApp.autoTradePoly
-        ? 'px-3 py-1.5 rounded-lg bg-sky-500/25 border border-sky-400 text-sky-200 font-black transition cursor-pointer'
-        : 'px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 font-bold transition cursor-pointer';
-      btn.innerText = `🤖 1-Clic Trade Poly: ${configApp.autoTradePoly ? 'ON' : 'OFF'}`;
+      ['btn-autotrade-poly', 'btn-autotrade-poly-reb'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.className = configApp.autoTradePoly
+          ? 'px-3 py-1.5 rounded-lg bg-sky-500/25 border border-sky-400 text-sky-200 font-black transition cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 font-bold transition cursor-pointer';
+        btn.innerText = `🤖 1-Clic Trade Poly: ${configApp.autoTradePoly ? 'ON' : 'OFF'}`;
+      });
     }
 
     function sincronizarPillsSubfiltroNhl() {
@@ -7380,17 +7540,669 @@
       }
     }
 
+    // =========================================================================
+    // MOTOR 6: POLYMARKET CAZADOR DE CENTAVOS & REBOTES (x5 A x500+ · CASH-OUT LIBRE)
+    // =========================================================================
+    const STORAGE_REBOTES_STATS_KEY = 'poly_rebotes_centavos_stats_v1';
+    const STORAGE_REBOTES_PINNED_KEY = 'poly_rebotes_centavos_pinned_v1';
+
+    let polyRebotesCrudos = [];
+    let polyRebotesEvaluados = [];
+    let subfiltroRebotes = 'ALL'; // 'ALL' | 'LIVE' | 'CENT' | 'CRYPTO' | 'PIN'
+    let fijadasRebotes = {};
+    let statsRebotes = { wins: 0, losses: 0, pnlUsd: 0, historialIds: {} };
+
+    function cargarLocalRebotes() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STORAGE_REBOTES_STATS_KEY) || '{}');
+        statsRebotes = Object.assign({ wins: 0, losses: 0, pnlUsd: 0, historialIds: {} }, s);
+        if (!statsRebotes.historialIds) statsRebotes.historialIds = {};
+      } catch (e) {}
+      try {
+        fijadasRebotes = JSON.parse(localStorage.getItem(STORAGE_REBOTES_PINNED_KEY) || '{}') || {};
+      } catch (e) {
+        fijadasRebotes = {};
+      }
+      renderizarKPIsRebotes();
+    }
+
+    function guardarFijadasRebotes() {
+      try { localStorage.setItem(STORAGE_REBOTES_PINNED_KEY, JSON.stringify(fijadasRebotes)); } catch (e) {}
+      renderizarKPIsRebotes();
+    }
+
+    function guardarStatsRebotes() {
+      try { localStorage.setItem(STORAGE_REBOTES_STATS_KEY, JSON.stringify(statsRebotes)); } catch (e) {}
+      renderizarKPIsRebotes();
+    }
+
+    function sincronizarStakeDesdeRebotes() {
+      const inp = document.getElementById('input-stake-rebotes');
+      if (!inp) return;
+      const val = Math.max(parseFloat(inp.value) || 1, 1);
+      inp.value = val;
+      document.getElementById('input-stake').value = val;
+      const inpN = document.getElementById('input-stake-nhl');
+      if (inpN) inpN.value = val;
+      guardarConfig();
+      renderizarTableroRebotes();
+    }
+
+    function renderizarKPIsRebotes() {
+      const vivas = Object.values(fijadasRebotes).filter(x => x.estado === 'ABIERTA').length;
+      const w = statsRebotes.wins || 0;
+      const l = statsRebotes.losses || 0;
+      const tot = w + l;
+      const wr = tot > 0 ? Math.round((w / tot) * 100) : 0;
+      const pnl = Number(statsRebotes.pnlUsd || 0);
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      setTxt('rkpi-poly-vivas', vivas);
+      setTxt('rkpi-poly-ganadas', w);
+      setTxt('rkpi-poly-perdidas', l);
+      setTxt('rkpi-poly-winrate', `${wr}%`);
+      setTxt('rkpi-poly-total', `${tot} cerradas`);
+      setTxt('prcount-PIN', Object.keys(fijadasRebotes).length);
+
+      const elPnl = document.getElementById('rkpi-poly-pnl');
+      if (elPnl) {
+        elPnl.innerText = `${pnl >= 0 ? '+' : '-'}$${Math.abs(pnl).toFixed(2)}`;
+        elPnl.className = `text-2xl font-black font-mono mt-0.5 ${pnl > 0 ? 'text-emerald-400' : (pnl < 0 ? 'text-red-400' : 'text-gray-200')}`;
+      }
+    }
+
+    function sincronizarPillsSubfiltroRebotes() {
+      ['ALL', 'LIVE', 'CENT', 'CRYPTO', 'PIN'].forEach(k => {
+        const el = document.getElementById('prtab-' + k);
+        if (!el) return;
+        if (k === subfiltroRebotes) el.classList.add('ring-2', 'ring-white', 'scale-105');
+        else el.classList.remove('ring-2', 'ring-white', 'scale-105');
+      });
+    }
+
+    function cambiarSubfiltroRebotes(nuevo) {
+      subfiltroRebotes = nuevo;
+      sincronizarPillsSubfiltroRebotes();
+      renderizarTableroRebotes();
+    }
+
+    function limpiarResueltasRebotes() {
+      for (const [k, v] of Object.entries(fijadasRebotes)) {
+        if (v.estado !== 'ABIERTA') delete fijadasRebotes[k];
+      }
+      guardarFijadasRebotes();
+      renderizarTableroRebotes();
+    }
+
+    function reiniciarContadorRebotes() {
+      if (!confirm('¿Reiniciar a 0 las Ganadas, Perdidas y el Balance de Cazador de Centavos Polymarket?')) return;
+      statsRebotes = { wins: 0, losses: 0, pnlUsd: 0, historialIds: {} };
+      guardarStatsRebotes();
+    }
+
+    function construirMetadataAccionPolymarket(ev, m, outName, idxOut, catTag) {
+      const smt = (m.sportsMarketType || '').toLowerCase();
+      const q = (m.question || '').trim();
+      const slug = ev.slug || '';
+      const mSlug = slug.match(/^[a-z0-9]+-([a-z]{2,4})-([a-z]{2,4})-\d{4}-\d{2}-\d{2}/i);
+      const abbr0 = mSlug ? mSlug[1].toUpperCase() : '';
+      const abbr1 = mSlug ? mSlug[2].toUpperCase() : '';
+      const partesVs = (ev.title || '').split(/\s+vs\.?\s+/i);
+      let abbrGuess = '';
+      if (partesVs.length === 2 && abbr0 && abbr1) {
+        if (partesVs[0].toLowerCase().includes(outName.toLowerCase())) abbrGuess = abbr0;
+        else if (partesVs[1].toLowerCase().includes(outName.toLowerCase())) abbrGuess = abbr1;
+      }
+
+      const esYesNo = outName.toLowerCase() === 'yes' || outName.toLowerCase() === 'no';
+      if (smt === 'moneyline' && !esYesNo) {
+        return {
+          polyTipo: 'ML',
+          linea: '',
+          absLinea: '',
+          side: '',
+          outcome: outName,
+          abbr: abbrGuess,
+          subq: '',
+          outIdx: String(idxOut),
+          etiqueta: `🏆 Ganador: ${outName}`
+        };
+      }
+
+      if (smt === 'spreads') {
+        // Extraer línea firmada de la pregunta ej. "Spread: Warriors (-19.5)"
+        const mLin = q.match(/\(([+-]?\d+(?:\.\d+)?)\)/) || q.match(/([+-]\d+(?:\.\d+)?)/);
+        const baseNum = mLin ? parseFloat(mLin[1]) : 0;
+        // En spreads de Polymarket outcomes[0] lleva la línea nombrada en question y outcomes[1] lleva el signo opuesto!
+        const signedVal = idxOut === 0 ? baseNum : -baseNum;
+        const lineaStr = signedVal > 0 ? `+${signedVal}` : `${signedVal}`;
+        const absStr = String(Math.abs(signedVal));
+        return {
+          polyTipo: 'SPREAD',
+          linea: lineaStr,
+          absLinea: absStr,
+          side: '',
+          outcome: outName,
+          abbr: abbrGuess,
+          subq: '',
+          outIdx: String(idxOut),
+          etiqueta: `⚡ Hándicap: ${outName} (${lineaStr})`
+        };
+      }
+
+      if (smt === 'totals') {
+        const mTot = q.match(/O\/U\s*(\d+(?:\.\d+)?)/i) || q.match(/(\d+\.5)/);
+        const linTot = mTot ? mTot[1] : '';
+        const esOver = outName.toLowerCase().startsWith('over') || idxOut === 0;
+        return {
+          polyTipo: 'OU',
+          linea: linTot,
+          absLinea: linTot,
+          side: esOver ? 'OVER' : 'UNDER',
+          outcome: outName,
+          abbr: '',
+          subq: '',
+          outIdx: String(idxOut),
+          etiqueta: `${esOver ? '🔥 OVER' : '❄️ UNDER'} ${linTot}`
+        };
+      }
+
+      // Mercados Binarios Rápidos (Crypto 5m/15m/1h Up/Down, Fútbol, Esports, Eventos con Yes/No)
+      const subTitulo = (m.groupItemTitle || q || outName).trim();
+      const etiquetaBin = (outName === 'Up' || outName === 'Down')
+        ? `${outName === 'Up' ? '🚀 SUBE (UP)' : '📉 BAJA (DOWN)'}`
+        : `${subTitulo !== (ev.title || '').trim() ? `${subTitulo} → ` : ''}${outName}`;
+
+      return {
+        polyTipo: 'BINARY',
+        linea: '',
+        absLinea: '',
+        side: '',
+        outcome: outName,
+        abbr: '',
+        subq: subTitulo !== (ev.title || '').trim() ? subTitulo : '',
+        outIdx: String(idxOut),
+        etiqueta: `💎 ${etiquetaBin}`
+      };
+    }
+
+    async function escanearPolyRebotes(silencioso = false) {
+      const icon = document.getElementById('scan-icon');
+      const spn = document.getElementById('spinner-rebotes');
+      if (icon && entornoActivo === 'rebotes') icon.classList.add('fa-spin');
+      if (!silencioso && polyRebotesCrudos.length === 0 && spn) spn.classList.remove('hidden');
+
+      try {
+        const minIso = new Date(Date.now() - 5 * 3600 * 1000).toISOString();
+        const fuentes = [
+          { tag: 'nba', icono: '🏀', nombre: 'NBA', esCrypto: false },
+          { tag: 'nhl', icono: '🏒', nombre: 'NHL', esCrypto: false },
+          { tag: 'crypto', icono: '🪙', nombre: 'Crypto Fast', esCrypto: true },
+          { tag: 'soccer', icono: '⚽', nombre: 'Fútbol', esCrypto: false },
+          { tag: 'esports', icono: '🎮', nombre: 'Esports', esCrypto: false },
+          { tag: 'nfl', icono: '🏈', nombre: 'NFL', esCrypto: false }
+        ];
+
+        const respuestas = await Promise.all(
+          fuentes.map(f =>
+            fetch(`https://gamma-api.polymarket.com/events?tag_slug=${f.tag}&active=true&closed=false&end_date_min=${encodeURIComponent(minIso)}&order=endDate&ascending=true&limit=35`)
+              .then(r => r.json())
+              .then(arr => ({ fuente: f, lista: Array.isArray(arr) ? arr : [] }))
+              .catch(() => ({ fuente: f, lista: [] }))
+          )
+        );
+
+        const ahoraMs = Date.now();
+        const coleccion = [];
+        const vistosKey = new Set();
+
+        for (const { fuente, lista } of respuestas) {
+          for (const ev of lista) {
+            if (!ev || ev.ended || ev.closed) continue;
+            const slug = ev.slug || '';
+            if (!slug) continue;
+
+            const esVivo = Boolean(ev.live) || (ev.score !== null && ev.score !== undefined && String(ev.score).trim() !== '');
+            const endMs = Date.parse(ev.endDate || '') || (ahoraMs + 86400000);
+            const horasHastaCierre = (endMs - ahoraMs) / 3600000;
+
+            // Priorizar eventos que se resuelven HOY / EN VIVO / próximas 36h (o velas rápidas de Crypto <= 12h), evitando futuros lejanos de fin de año sin movimiento!
+            if (!esVivo && horasHastaCierre > (fuente.esCrypto ? 12 : 48)) continue;
+
+            for (const m of (ev.markets || [])) {
+              if (!m || m.closed || m.acceptingOrders === false) continue;
+              const smt = (m.sportsMarketType || '').toLowerCase();
+              // Evitar mercados parciales de 1ra mitad que nuestro clicker no usa
+              if (smt.includes('first_half') || smt.includes('period')) continue;
+
+              let outs = [], prs = [];
+              try {
+                outs = typeof m.outcomes === 'string' ? JSON.parse(m.outcomes) : (m.outcomes || []);
+                prs = (typeof m.outcomePrices === 'string' ? JSON.parse(m.outcomePrices) : (m.outcomePrices || [])).map(Number);
+              } catch (e) { continue; }
+              if (outs.length < 2 || prs.length < 2) continue;
+
+              const rawAsk0 = parseFloat(m.bestAsk || 0);
+              const rawBid0 = parseFloat(m.bestBid || 0);
+              const volUsd = parseFloat(m.volume || ev.volume || 0) || 0;
+
+              for (let idx = 0; idx < 2; idx++) {
+                const pMid = prs[idx] || 0;
+                const ask = (idx === 0 && rawAsk0 > 0) ? rawAsk0 : ((idx === 1 && rawBid0 > 0 && rawBid0 < 1) ? (1.0 - rawBid0) : pMid);
+                const bid = (idx === 0 && rawBid0 > 0) ? rawBid0 : ((idx === 1 && rawAsk0 > 0 && rawAsk0 < 1) ? (1.0 - rawAsk0) : Math.max(0, pMid - 0.01));
+
+                // Rango Cazador de Centavos & Rebotes: 0.2¢ (x500) hasta 32¢ (x3.1), exigiendo liquidez real (bid > 0 o volumen >= $250 y spread razonable)
+                if (ask < 0.002 || ask > 0.325) continue;
+                const spread = Math.max(0, ask - bid);
+                if (spread > 0.065) continue;
+                if (bid < 0.001 && volUsd < 400) continue;
+
+                const uKey = `${m.id}_${idx}`;
+                if (vistosKey.has(uKey)) continue;
+                vistosKey.add(uKey);
+
+                const meta = construirMetadataAccionPolymarket(ev, m, String(outs[idx]), idx, fuente.tag);
+                const multPleno = 1.0 / ask;
+                const esMoneylineVivo = esVivo && meta.polyTipo === 'ML';
+                // Puntaje de Potencial de Rebote: premia partidos EN VIVO (especialmente Moneyline/Totals con volumen alto y spread cerrado) y Crypto 5m!
+                const reboteScore =
+                  (esVivo ? 55 : 0) +
+                  (esMoneylineVivo ? 26 : 0) +
+                  (fuente.esCrypto ? 32 : 0) +
+                  Math.min(25, Math.log10(Math.max(10, volUsd)) * 6) -
+                  (spread * 350) +
+                  (ask <= 0.06 ? 10 : 0);
+
+                coleccion.push({
+                  uKey,
+                  marketId: String(m.id),
+                  slug,
+                  urlPoly: `https://polymarket.com/event/${slug}`,
+                  fuenteTag: fuente.tag,
+                  esCrypto: fuente.esCrypto,
+                  icono: fuente.icono,
+                  deporteNombre: fuente.nombre,
+                  tituloEvento: (ev.title || '').trim(),
+                  esVivo,
+                  scoreStr: ev.score ? String(ev.score) : '',
+                  periodoStr: ev.period ? String(ev.period) : '',
+                  endMs,
+                  volUsd,
+                  ask,
+                  bid: Math.max(0.001, bid),
+                  spreadCents: spread * 100,
+                  multPleno,
+                  reboteScore,
+                  ...meta
+                });
+              }
+            }
+          }
+        }
+
+        // Agrupar máximo las 2 mejores opciones por evento para mostrar variedad de partidos y criptos
+        coleccion.sort((a, b) => b.reboteScore - a.reboteScore);
+        const porEventoCnt = {};
+        const depurados = [];
+        for (const item of coleccion) {
+          const c = porEventoCnt[item.slug] || 0;
+          if (c >= 2) continue;
+          porEventoCnt[item.slug] = c + 1;
+          depurados.push(item);
+        }
+
+        polyRebotesCrudos = depurados;
+        await actualizarPosicionesFijadasRebotes();
+        recalcularTableroRebotes();
+      } catch (err) {
+        console.error('Error escaneando Poly Rebotes:', err);
+      } finally {
+        if (icon && entornoActivo === 'rebotes') icon.classList.remove('fa-spin');
+        if (spn) spn.classList.add('hidden');
+      }
+    }
+
+    function recalcularTableroRebotes() {
+      const maxCents = parseFloat((document.getElementById('select-reb-maxc') || {}).value || '18') || 18;
+      const filtradosMax = polyRebotesCrudos.filter(x => (x.ask * 100) <= maxCents + 0.15);
+      polyRebotesEvaluados = filtradosMax;
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      setTxt('nav-cnt-rebotes', filtradosMax.length);
+      setTxt('prcount-ALL', filtradosMax.length);
+      setTxt('prcount-LIVE', filtradosMax.filter(x => x.esVivo).length);
+      setTxt('prcount-CENT', filtradosMax.filter(x => x.ask <= 0.052).length);
+      setTxt('prcount-CRYPTO', filtradosMax.filter(x => x.esCrypto).length);
+      setTxt('prcount-PIN', Object.keys(fijadasRebotes).length);
+
+      if (entornoActivo === 'rebotes') {
+        setTxt('status-radar', `${filtradosMax.length} contratos de rebote activos en Polymarket · Cash-Out libre 24/7`);
+        renderizarTableroRebotes();
+      }
+    }
+
+    function abrirOrdenPolyRebote(item, accion = 'BUY') {
+      guardarConfig();
+      const stake = Math.max(configApp.stake || 1.0, 1.0);
+      const cents = ((item.ask || item.askEntrada || 0.05) * 100).toFixed(1);
+
+      const params = new URLSearchParams({
+        polyedge_poly: '1',
+        master: configApp.autoTradePoly ? '1' : '0',
+        oid: `reb_${item.uKey}_${accion}_${Date.now()}`,
+        accion,
+        tipo: item.polyTipo,
+        linea: String(item.linea || ''),
+        abs_linea: String(item.absLinea || item.linea || ''),
+        side: String(item.side || ''),
+        outcome: String(item.outcome || ''),
+        abbr: String(item.abbr || ''),
+        subq: String(item.subq || ''),
+        out_idx: String(item.outIdx || '0'),
+        stake: String(stake),
+        cents,
+        max_c: String((parseFloat(cents) + 3.0).toFixed(1)),
+        q: item.tituloEvento || ''
+      });
+
+      window.open(`${item.urlPoly}#${params.toString()}`, '_blank');
+    }
+
+    function comprarYFijarRebotePoly(uKey) {
+      const item = polyRebotesEvaluados.find(x => x.uKey === uKey) || polyRebotesCrudos.find(x => x.uKey === uKey);
+      if (!item) return;
+      fijarPosicionRebotePoly(uKey, true);
+      abrirOrdenPolyRebote(item, 'BUY');
+    }
+
+    function venderCashOutRebotePoly(pinId) {
+      const f = fijadasRebotes[pinId];
+      if (!f) return;
+      abrirOrdenPolyRebote(f, 'SELL');
+    }
+
+    function fijarPosicionRebotePoly(uKey, silencioso = false) {
+      const item = polyRebotesEvaluados.find(x => x.uKey === uKey) || polyRebotesCrudos.find(x => x.uKey === uKey);
+      const pinId = `preb_${uKey}`;
+      if (fijadasRebotes[pinId]) {
+        if (!silencioso) {
+          delete fijadasRebotes[pinId];
+          guardarFijadasRebotes();
+          renderizarTableroRebotes();
+        }
+        return pinId;
+      }
+      if (!item) return null;
+
+      fijadasRebotes[pinId] = {
+        pinId,
+        ...item,
+        stake: Math.max(configApp.stake || 1.0, 1.0),
+        askEntrada: item.ask,
+        bidActual: item.bid,
+        estado: 'ABIERTA',
+        pnlUsd: 0,
+        horaFijada: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+
+      guardarFijadasRebotes();
+      renderizarTableroRebotes();
+      return pinId;
+    }
+
+    function liquidarPosicionRebotePoly(pinId, res, precioVentaManual = null) {
+      const f = fijadasRebotes[pinId];
+      if (!f) return;
+      f.estado = res;
+      if (!statsRebotes.historialIds[pinId]) {
+        statsRebotes.historialIds[pinId] = res;
+        const st = f.stake || 1.0;
+        const acciones = st / f.askEntrada;
+        if (res === 'WIN') {
+          statsRebotes.wins += 1;
+          const pSalida = precioVentaManual !== null ? precioVentaManual : Math.max(f.bidActual || f.askEntrada, f.askEntrada);
+          const gan = parseFloat(((acciones * pSalida) - st).toFixed(2));
+          statsRebotes.pnlUsd = parseFloat((statsRebotes.pnlUsd + gan).toFixed(2));
+          f.pnlUsd = gan;
+        } else {
+          statsRebotes.losses += 1;
+          statsRebotes.pnlUsd = parseFloat((statsRebotes.pnlUsd - st).toFixed(2));
+          f.pnlUsd = parseFloat((-st).toFixed(2));
+        }
+        guardarStatsRebotes();
+      }
+      guardarFijadasRebotes();
+      renderizarTableroRebotes();
+    }
+
+    function quitarFijadaRebotePoly(pinId) {
+      delete fijadasRebotes[pinId];
+      guardarFijadasRebotes();
+      renderizarTableroRebotes();
+    }
+
+    async function actualizarPosicionesFijadasRebotes() {
+      const abiertas = Object.values(fijadasRebotes).filter(f => f.estado === 'ABIERTA');
+      if (abiertas.length === 0) return;
+
+      let cambio = false;
+      await Promise.all(abiertas.map(async f => {
+        try {
+          const r = await fetch(`https://gamma-api.polymarket.com/markets/${f.marketId}`);
+          const m = await r.json();
+          const prs = (typeof m.outcomePrices === 'string' ? JSON.parse(m.outcomePrices) : (m.outcomePrices || [])).map(Number);
+          const idx = parseInt(f.outIdx || '0', 10) || 0;
+          const rawBid0 = parseFloat(m.bestBid || 0);
+          const rawAsk0 = parseFloat(m.bestAsk || 0);
+          const liveBid = idx === 0
+            ? (rawBid0 > 0 ? rawBid0 : (prs[0] || f.bidActual))
+            : (rawAsk0 > 0 && rawAsk0 < 1 ? (1.0 - rawAsk0) : (prs[1] || f.bidActual));
+
+          if (!isNaN(liveBid) && liveBid >= 0) {
+            f.bidActual = liveBid;
+            cambio = true;
+            if (m.closed && (prs[idx] >= 0.98 || prs[idx] <= 0.02)) {
+              liquidarPosicionRebotePoly(f.pinId, prs[idx] >= 0.98 ? 'WIN' : 'LOSS', prs[idx] >= 0.98 ? 1.0 : 0.0);
+            }
+          }
+        } catch (e) {}
+      }));
+
+      if (cambio) {
+        guardarFijadasRebotes();
+        if (entornoActivo === 'rebotes') renderizarTableroRebotes();
+      }
+    }
+
+    function renderizarFijadaReboteCard(f) {
+      const acciones = f.stake / f.askEntrada;
+      const valorVentaHoy = acciones * (f.bidActual || f.askEntrada);
+      const pnlVivo = valorVentaHoy - f.stake;
+      const pctVivo = (pnlVivo / f.stake) * 100;
+
+      if (f.estado !== 'ABIERTA') {
+        const esWin = f.estado === 'WIN';
+        return `
+          <div class="glass-card rounded-2xl p-4 border-2 ${esWin ? 'border-emerald-400' : 'border-red-500/70'} flex items-center justify-between gap-3 text-xs">
+            <div>
+              <div class="font-black text-white">${f.icono} ${escHtml(f.tituloEvento)} · ${escHtml(f.etiqueta)}</div>
+              <div class="text-[11px] ${esWin ? 'text-emerald-300' : 'text-red-300'} font-bold">
+                ${esWin ? `💰 CASH-OUT / GANADA: +$${f.pnlUsd.toFixed(2)}` : `❌ CERRADA: -$${Math.abs(f.pnlUsd).toFixed(2)}`}
+              </div>
+            </div>
+            <button onclick="quitarFijadaRebotePoly('${f.pinId}')" class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer">✕</button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="glass-card rounded-2xl p-4 border-2 ${pnlVivo > 0 ? 'border-emerald-400 shadow-[0_0_24px_rgba(16,185,129,0.22)]' : 'border-cyan-400/70'} space-y-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-black text-white text-sm">${f.icono} ${escHtml(f.tituloEvento)}</span>
+              <span class="ml-2 text-amber-300 font-black">${escHtml(f.etiqueta)}</span>
+            </div>
+            <button onclick="quitarFijadaRebotePoly('${f.pinId}')" class="px-2 py-0.5 rounded bg-gray-800 text-gray-300 cursor-pointer">Quitar ✕</button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-gray-950/80 p-3 rounded-xl border border-gray-800">
+            <div>
+              <span class="block text-[10px] text-gray-400">Entrada ($${f.stake.toFixed(2)})</span>
+              <span class="font-black font-mono text-white">${(f.askEntrada * 100).toFixed(1)}¢ (${acciones.toFixed(1)} acc.)</span>
+            </div>
+            <div>
+              <span class="block text-[10px] text-gray-400">Precio Venta Vivo</span>
+              <span class="font-black font-mono ${pnlVivo >= 0 ? 'text-emerald-300' : 'text-amber-300'}">${((f.bidActual || 0) * 100).toFixed(1)}¢</span>
+            </div>
+            <div>
+              <span class="block text-[10px] text-gray-400">Retiro Cash-Out Hoy</span>
+              <span class="font-black font-mono ${pnlVivo >= 0 ? 'text-emerald-300' : 'text-gray-200'}">$${valorVentaHoy.toFixed(2)} (${pnlVivo >= 0 ? '+' : ''}${pctVivo.toFixed(0)}%)</span>
+            </div>
+            <div>
+              <span class="block text-[10px] text-gray-400">Si Gana al Final (100¢)</span>
+              <span class="font-black font-mono text-amber-300">$${acciones.toFixed(2)} (x${f.multPleno.toFixed(0)})</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button onclick="liquidarPosicionRebotePoly('${f.pinId}', 'WIN', ${f.bidActual || f.askEntrada})" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/50 font-bold cursor-pointer">✅ Registrar Mi Retiro ($${valorVentaHoy.toFixed(2)})</button>
+              <button onclick="liquidarPosicionRebotePoly('${f.pinId}', 'LOSS', 0)" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-200 border border-red-400/40 font-bold cursor-pointer">❌ Perdida</button>
+            </div>
+
+            <button onclick="venderCashOutRebotePoly('${f.pinId}')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-gray-950 font-black flex items-center gap-1.5 shadow-lg cursor-pointer transition">
+              <i class="fa-solid fa-money-bill-transfer"></i>
+              <span>💰 VENDER / CASH-OUT YA EN POLY ($${valorVentaHoy.toFixed(2)})</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderizarTarjetaOportunidadRebote(item) {
+      const stake = Math.max(configApp.stake || 1.0, 1.0);
+      const acciones = stake / item.ask;
+      const askCents = item.ask * 100;
+      const pinId = `preb_${item.uKey}`;
+      const yaFijada = Boolean(fijadasRebotes[pinId]);
+
+      // 3 escalones realistas de Cash-Out sin esperar a que gane el partido!
+      const hito1C = Math.min(85, Math.max(askCents * 2.2, askCents + 2.5));
+      const hito2C = Math.min(92, Math.max(askCents * 5.0, askCents + 8.0));
+      const cobroHito1 = (acciones * (hito1C / 100.0)).toFixed(2);
+      const cobroHito2 = (acciones * (hito2C / 100.0)).toFixed(2);
+      const cobroFinal = acciones.toFixed(2);
+
+      const estadoBadge = item.esVivo
+        ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-red-500/25 text-red-200 border border-red-400 animate-pulse">🔴 EN VIVO ${item.scoreStr ? escHtml(item.scoreStr) : ''} ${item.periodoStr ? `(${escHtml(item.periodoStr)})` : ''}</span>`
+        : `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${item.esCrypto ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/50' : 'bg-sky-500/20 text-sky-200 border border-sky-400/50'}">${item.esCrypto ? '⚡ Vela Rápida' : '⏱️ Hoy'} · Vol $${Math.round(item.volUsd).toLocaleString()}</span>`;
+
+      return `
+        <div class="glass-card rounded-2xl p-4 ${item.esVivo ? 'border-2 border-amber-400/80 shadow-[0_0_22px_rgba(251,191,36,0.16)]' : 'border border-gray-800'} flex flex-col justify-between space-y-3">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-gray-300 truncate">${item.icono} ${escHtml(item.deporteNombre)}</span>
+              ${estadoBadge}
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-sm font-black text-white leading-snug line-clamp-2">${escHtml(item.tituloEvento)}</h4>
+              <div class="shrink-0 px-2.5 py-1 rounded-xl bg-gray-900 border border-amber-400/60 text-center">
+                <span class="block text-[9px] uppercase font-bold text-gray-400">Pleno</span>
+                <span class="block text-sm font-black font-mono text-amber-300">x${item.multPleno >= 10 ? item.multPleno.toFixed(0) : item.multPleno.toFixed(1)}</span>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-gradient-to-br from-amber-950/55 via-gray-900 to-gray-900 border border-amber-400/45 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-black text-white truncate">${escHtml(item.etiqueta)}</span>
+                <span class="shrink-0 text-sm font-black font-mono text-emerald-300">${askCents.toFixed(1)}¢</span>
+              </div>
+              <div class="text-[11px] text-gray-300 flex items-center justify-between">
+                <span>Con <b>$${stake.toFixed(2)}</b> compras:</span>
+                <span class="font-black text-amber-200 font-mono">${acciones.toFixed(1)} acciones</span>
+              </div>
+            </div>
+
+            <!-- TABLA DE RETIRO / CASH-OUT SIN ESPERAR AL FINAL -->
+            <div class="bg-gray-950/85 border border-gray-800 rounded-xl p-2.5 space-y-1 text-[11px]">
+              <div class="text-[10px] font-black text-cyan-300 uppercase">💰 Si rebota vendes (Cash-Out) sin esperar al final:</div>
+              <div class="flex items-center justify-between text-gray-300">
+                <span>Si sube a <b>${hito1C.toFixed(1)}¢</b> → Retiras:</span>
+                <span class="font-mono font-black text-emerald-300">$${cobroHito1} (x${(parseFloat(cobroHito1) / stake).toFixed(1)})</span>
+              </div>
+              <div class="flex items-center justify-between text-gray-300">
+                <span>Si sube a <b>${hito2C.toFixed(1)}¢</b> → Retiras:</span>
+                <span class="font-mono font-black text-emerald-300">$${cobroHito2} (x${(parseFloat(cobroHito2) / stake).toFixed(1)})</span>
+              </div>
+              <div class="flex items-center justify-between text-amber-200 border-t border-gray-800 pt-1">
+                <span>Si gana al final (<b>100¢</b>):</span>
+                <span class="font-mono font-black text-amber-300">$${cobroFinal} (x${item.multPleno.toFixed(0)})</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="fijarPosicionRebotePoly('${item.uKey}', false)" class="py-2 px-3 rounded-xl font-black text-xs flex items-center justify-center gap-1.5 border transition cursor-pointer ${yaFijada ? 'bg-cyan-400 text-gray-950 border-cyan-300' : 'bg-gray-800 hover:bg-cyan-500/20 text-cyan-300 border-cyan-500/50'}">
+              <i class="fa-solid fa-satellite-dish"></i>
+              <span>${yaFijada ? 'Vigilando ✓' : 'Vigilar Rebote'}</span>
+            </button>
+
+            <button onclick="comprarYFijarRebotePoly('${item.uKey}')" class="py-2 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 hover:from-amber-300 hover:to-emerald-300 text-gray-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-lg transition cursor-pointer">
+              <i class="fa-solid fa-bolt"></i>
+              <span>Comprar ($${stake.toFixed(2)})</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderizarTableroRebotes() {
+      const boxFij = document.getElementById('lista-fijados-rebotes');
+      const grilla = document.getElementById('grilla-rebotes');
+      const vacio = document.getElementById('vacio-rebotes');
+      if (!boxFij || !grilla || !vacio) return;
+
+      const listaPin = Object.values(fijadasRebotes).sort((a, b) => (a.estado === 'ABIERTA' ? -1 : 1));
+      boxFij.innerHTML = listaPin.map(renderizarFijadaReboteCard).join('');
+
+      if (subfiltroRebotes === 'PIN') {
+        grilla.innerHTML = '';
+        if (listaPin.length === 0) vacio.classList.remove('hidden');
+        else vacio.classList.add('hidden');
+        return;
+      }
+
+      const filtrados = polyRebotesEvaluados.filter(x => {
+        if (subfiltroRebotes === 'LIVE') return x.esVivo;
+        if (subfiltroRebotes === 'CENT') return x.ask <= 0.052;
+        if (subfiltroRebotes === 'CRYPTO') return x.esCrypto;
+        return true;
+      });
+
+      if (filtrados.length === 0) {
+        grilla.innerHTML = '';
+        vacio.classList.remove('hidden');
+      } else {
+        vacio.classList.add('hidden');
+        grilla.innerHTML = filtrados.slice(0, 60).map(renderizarTarjetaOportunidadRebote).join('');
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       cargarTodoLocal();
       cargarLocalRacing();
       cargarLocalNhl();
       cargarLocalEgames();
       cargarLocalCorners();
+      cargarLocalRebotes();
 
       // Restaurar último entorno elegido
       try {
         const savedEnv = JSON.parse(localStorage.getItem(STORAGE_ENV_MODE_KEY) || '{}');
-        if (savedEnv && savedEnv.modo === 'corners') {
+        if (savedEnv && savedEnv.modo === 'rebotes') {
+          cambiarEntornoPrincipal('rebotes');
+        } else if (savedEnv && savedEnv.modo === 'corners') {
           cambiarEntornoPrincipal('corners');
         } else if (savedEnv && savedEnv.modo === 'egames') {
           cambiarEntornoPrincipal('egames');
@@ -7401,12 +8213,14 @@
         }
       } catch (e) {}
 
+      escanearPolyRebotes(true);
       escanearBcEgamesCombo(true);
       escanearHockeyPolymarket(true);
       escanearBcEbasket(false);
       escanearBcRacing(true);
 
       // Escaneo continuo en vivo
+      setInterval(() => escanearPolyRebotes(true), 12000);
       setInterval(() => escanearBcEgamesCombo(true), 12000);
       setInterval(() => escanearBcEbasket(true), 10000);
       setInterval(() => escanearBcRacing(true), 18000);
