@@ -1814,8 +1814,15 @@
     }
   }
 
-  // Armador SPA Multi-Partido para Combos de CORNERS de Fútbol Real (sin recargar página para conservar el Betslip!)
+  // Armador SPA Multi-Partido para Combos de CORNERS o FRANCOTIRADOR +EV (2-3 Partidos Reales) sin recargar página
   async function iniciarComboCornersBC(comboCfg) {
+    const esSniper = comboCfg.mode === "SNIPER";
+    const tituloModo = esSniper ? "🎯 Doble/Triple Francotirador +EV" : "🚩 Combo de Corners";
+    const colorModo = esSniper ? "#047857" : "#4d7c0f";
+    const fnBuscarPata = (leg, exigir) => esSniper
+      ? buscarBotonEgameLockBC(leg, leg.max_k || 3.5, exigir)
+      : buscarBotonCornerBC(leg, exigir);
+
     ejecutando = true;
     try {
       while (!document.body) {
@@ -1824,7 +1831,7 @@
 
       if (comboCfg.oid && yaFueEjecutadaOrdenBC(comboCfg.oid)) {
         try { sessionStorage.removeItem(COMBO_STORAGE_KEY); } catch (e) {}
-        mostrarBannerEstado(`🛡️ Este Combo de Corners ya fue ejecutado anteriormente.`, "#0284c7");
+        mostrarBannerEstado(`🛡️ Este ${tituloModo} ya fue ejecutado anteriormente.`, "#0284c7");
         return;
       }
 
@@ -1833,15 +1840,17 @@
       const metaPartidos = comboCfg.targetCount || principales.length;
       if (principales.length === 0) return;
 
-      mostrarBannerEstado(`🚩 Armando Combo de Corners (${metaPartidos} partidos): cargando #1 (${principales[0].home} vs ${principales[0].away})...`, "#4d7c0f");
+      mostrarBannerEstado(`${tituloModo} (${metaPartidos} partidos): cargando #1 (${principales[0].home} vs ${principales[0].away})...`, colorModo);
 
-      // 1. Esperar Partido #1 y abrir pestaña Estadísticas -> Córneres
+      // 1. Esperar Partido #1
       let hallazgo0 = null;
       for (let i = 0; i < 36; i++) {
-        if (i === 4 || i === 10 || i === 18) {
+        if (!esSniper && (i === 4 || i === 10 || i === 18)) {
           await abrirTabCornersSiExiste();
+        } else if (esSniper && principales[0].egmkt === "TOTAL" && (i === 6 || i === 14)) {
+          abrirTabTotalsSiExiste();
         }
-        const res0 = buscarBotonCornerBC(principales[0], false);
+        const res0 = fnBuscarPata(principales[0], false);
         if (res0.btn && res0.btn.isConnected) {
           hallazgo0 = res0;
           break;
@@ -1862,7 +1871,7 @@
       for (let idx = 0; idx < colaTotal.length; idx++) {
         if (agregadasOk >= metaPartidos) break;
         const leg = colaTotal[idx];
-        mostrarBannerEstado(`🚩 Corners (${agregadasOk + 1}/${metaPartidos}): ${leg.home} vs ${leg.away} → ${leg.label}...`, "#4d7c0f");
+        mostrarBannerEstado(`${tituloModo} (${agregadasOk + 1}/${metaPartidos}): ${leg.home} vs ${leg.away} → ${leg.label}...`, colorModo);
 
         let listoParaMarcar = false;
         if (idx === 0 && hallazgo0 && hallazgo0.btn && hallazgo0.btn.isConnected) {
@@ -1890,8 +1899,9 @@
               try { linkMatch.click(); } catch (e) {}
               for (let w = 0; w < 22; w++) {
                 await new Promise(r => setTimeout(r, 260));
-                if (w === 3 || w === 8 || w === 14) await abrirTabCornersSiExiste();
-                const chk = buscarBotonCornerBC(leg, true);
+                if (!esSniper && (w === 3 || w === 8 || w === 14)) await abrirTabCornersSiExiste();
+                else if (esSniper && leg.egmkt === "TOTAL" && (w === 5 || w === 12)) abrirTabTotalsSiExiste();
+                const chk = fnBuscarPata(leg, true);
                 if (chk.btn && chk.btn.isConnected) {
                   listoParaMarcar = true;
                   break;
@@ -1905,11 +1915,11 @@
 
         if (!listoParaMarcar) continue;
 
-        const resClick = await intentarMarcarPataEnPlate(() => buscarBotonCornerBC(leg, false), 5);
+        const resClick = await intentarMarcarPataEnPlate(() => fnBuscarPata(leg, false), 5);
         if (resClick.ok) {
           agregadasOk += 1;
           colapsarBetslipSiAbierto();
-          mostrarBannerEstado(`✅ (${agregadasOk}/${metaPartidos}) Corner listo: ${leg.label} (${resClick.k || leg.k}x)`, "#059669");
+          mostrarBannerEstado(`✅ (${agregadasOk}/${metaPartidos}) Listo: ${leg.label} (${resClick.k || leg.k}x)`, "#059669");
           await new Promise(r => setTimeout(r, 160));
         }
       }
@@ -1989,7 +1999,7 @@
     if (ejecutando) return;
     const comboCfg = capturarComboBC();
     if (comboCfg && Array.isArray(comboCfg.legs) && comboCfg.legs.length >= 2) {
-      if (comboCfg.mode === "CORNERS" || (comboCfg.legs[0] && comboCfg.legs[0].cmkt)) {
+      if (comboCfg.mode === "CORNERS" || comboCfg.mode === "SNIPER" || (comboCfg.legs[0] && comboCfg.legs[0].cmkt)) {
         await iniciarComboCornersBC(comboCfg);
       } else if (comboCfg.mode === "EGAMES" || (comboCfg.legs[0] && comboCfg.legs[0].egmkt)) {
         await iniciarComboEgamesBC(comboCfg);
