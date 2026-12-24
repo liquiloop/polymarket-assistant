@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "PolyEdge & BC Strategy v3.2 — Francotirador +EV Real + Poly Centavos + Corners + eGames + Hockey + eBasket + Racing",
-  "version": "3.2.0",
-  "description": "Francotirador +EV Real (Cruce Polymarket vs BC.GAME sin comisión para ganar y multiplicar) + Corners + Hockey + eBasket + Racing.",
+  "name": "PolyEdge & BC Strategy v3.3 — Auditor IA + Combos Polymarket + Francotirador +EV + Corners + eBasket + Racing",
+  "version": "3.3.0",
+  "description": "Auditor Auto-Aprendiz + Combos Nativos Polymarket + Francotirador +EV Real (Poly vs BC) + Corners + Hockey + eBasket + Racing.",
   "permissions": ["tabs", "storage"],
   "background": {
     "service_worker": "background.js"

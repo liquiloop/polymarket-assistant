@@ -2,6 +2,7 @@
   "use strict";
 
   const POLY_STORAGE_KEY = "polyedge_polymarket_active_cfg";
+  const POLY_COMBO_STORAGE_KEY = "polyedge_polymarket_combo_cfg_v1";
   const EXECUTED_VAULT_KEY = "polyedge_master_executed_orders_v1";
 
   function yaFueEjecutadaOrden(oid) {
@@ -83,6 +84,49 @@
     return null;
   }
 
+  function capturarComboPolymarket() {
+    const hash = window.location.hash || "";
+    if (hash.includes("polyedge_polycombo=1")) {
+      try {
+        const params = new URLSearchParams(hash.replace(/^#/, ""));
+        const b64 = params.get("data") || "";
+        if (b64) {
+          const jsonStr = decodeURIComponent(escape(atob(b64)));
+          const parsed = JSON.parse(jsonStr);
+          if (parsed && Array.isArray(parsed.legs) && parsed.legs.length >= 2) {
+            parsed.ts = Date.now();
+            parsed.stepIdx = 0;
+            parsed.clearedOnce = false;
+            parsed.triedDirectSlug = {};
+            sessionStorage.setItem(POLY_COMBO_STORAGE_KEY, JSON.stringify(parsed));
+            sessionStorage.removeItem(POLY_STORAGE_KEY);
+            try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e2) {}
+            return parsed;
+          }
+        }
+      } catch (e) {}
+    }
+
+    try {
+      const saved = sessionStorage.getItem(POLY_COMBO_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && Array.isArray(parsed.legs) && (Date.now() - (parsed.ts || 0) < 160000)) {
+          return parsed;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function guardarProgresoComboPoly(comboCfg) {
+    try {
+      comboCfg.ts = Date.now();
+      sessionStorage.setItem(POLY_COMBO_STORAGE_KEY, JSON.stringify(comboCfg));
+    } catch (e) {}
+  }
+
+  capturarComboPolymarket();
   capturarConfigPolymarket();
 
   function mostrarBannerPoly(texto, colorBg = "#059669") {
@@ -114,7 +158,13 @@
       document.body.appendChild(banner);
     }
     banner.style.background = colorBg;
-    banner.innerHTML = `<span>⚡ <b>PolyEdge v3.1:</b> ${texto}</span>`;
+    banner.innerHTML = `<span>🧠 <b>PolyEdge v3.3:</b> ${texto}</span>`;
+  }
+
+  function esElementoVisiblePoly(el) {
+    if (!el || !el.isConnected) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
   }
 
   function dispararClickLimpioUnico(el) {
@@ -145,15 +195,16 @@
     inputEl.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true, data: strVal, inputType: "insertText" }));
     inputEl.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
 
-    // Puente MAIN-world para que el _valueTracker interno de React 18 en polymarket.com también detecte el cambio
-    if (inputEl.id) {
-      try {
-        const sc = document.createElement("script");
-        sc.textContent = `(function(){var el=document.getElementById(${JSON.stringify(inputEl.id)});if(!el)return;var p=el.value;var s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set;if(s)s.call(el,${JSON.stringify(strVal)});if(el._valueTracker)el._valueTracker.setValue(p);el.dispatchEvent(new InputEvent("input",{bubbles:true,composed:true,data:${JSON.stringify(strVal)},inputType:"insertText"}));el.dispatchEvent(new Event("change",{bubbles:true,composed:true}));})();`;
-        (document.head || document.documentElement).appendChild(sc);
-        sc.remove();
-      } catch (e) {}
-    }
+    // Puente MAIN-world para que el _valueTracker interno de React 18 en polymarket.com detecte el cambio incluso en inputs sin id (como Crear un combo)
+    try {
+      const attrTmp = "data-polyedge-react-inp";
+      inputEl.setAttribute(attrTmp, "1");
+      const sc = document.createElement("script");
+      sc.textContent = `(function(){var el=document.querySelector('[${attrTmp}="1"]');if(!el)return;var p=el.value;var s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set;if(s)s.call(el,${JSON.stringify(strVal)});if(el._valueTracker)el._valueTracker.setValue(p);el.dispatchEvent(new InputEvent("input",{bubbles:true,composed:true,data:${JSON.stringify(strVal)},inputType:"insertText"}));el.dispatchEvent(new Event("change",{bubbles:true,composed:true}));})();`;
+      (document.head || document.documentElement).appendChild(sc);
+      sc.remove();
+      inputEl.removeAttribute(attrTmp);
+    } catch (e) {}
   }
 
   function leerEfectivoVisible() {
@@ -873,12 +924,358 @@
     }
   }
 
+  function tokensLimpiosComboPoly(s) {
+    const stop = new Set(["fc", "cf", "sc", "ac", "club", "team", "esports", "gaming", "the", "city", "united", "de", "al", "fk", "sk", "bc", "hc"]);
+    return String(s || "")
+      .toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9\s]/g, " ")
+      .split(/\s+/)
+      .filter(w => w.length >= 3 && !stop.has(w));
+  }
+
+  function contarPatasVisiblesEnComboRail() {
+    return Array.from(document.querySelectorAll("[data-combo-rail-leg]")).filter(esElementoVisiblePoly).length;
+  }
+
+  function estaSlugEnComboRailVisible(slug) {
+    if (!slug) return false;
+    return Array.from(document.querySelectorAll(`[data-combo-rail-group="sports:${slug}"]`)).some(esElementoVisiblePoly);
+  }
+
+  function buscarYClickearBotonDePataEnComboPage(leg) {
+    const pathActual = window.location.pathname || "";
+    const enPaginaDedicada = leg.slug && pathActual.includes(leg.slug);
+
+    // 1) Si estamos dentro de /combos/sports/<sport>/<slug>, usar los buscadores de tarjetas del partido dedicado
+    if (enPaginaDedicada) {
+      if (leg.tipo === "OU" && leg.linea) {
+        const tCard = encontrarTarjetaTotalsCompleta();
+        if (tCard) {
+          const btn = clickBotonOverUnderEnTotals(tCard, leg);
+          if (btn) return btn;
+        }
+      } else {
+        const mlCard = encontrarTarjetaMoneyline();
+        if (mlCard) {
+          const btn = clickBotonEquipoEnMoneyline(mlCard, {
+            outcome: leg.subq || leg.outcome,
+            abbr: leg.abbr,
+            q: leg.q
+          });
+          if (btn) return btn;
+        }
+      }
+    }
+
+    // 2) Buscar la tarjeta del partido dentro de la lista general de /combos o /es/combos
+    const tHome = tokensLimpiosComboPoly(leg.home);
+    const tAway = tokensLimpiosComboPoly(leg.away);
+    let tarjetaPartido = null;
+
+    // Primero por enlace de combo del partido si está en el DOM
+    if (leg.slug) {
+      const linkEv = Array.from(document.querySelectorAll(`a[href*="${leg.slug}"]`)).find(a => {
+        let p = a.parentElement;
+        for (let u = 0; u < 6 && p; u++) {
+          if (p.querySelectorAll("button.trading-button").length >= 2 && esElementoVisiblePoly(p)) return true;
+          p = p.parentElement;
+        }
+        return false;
+      });
+      if (linkEv) {
+        let curr = linkEv.parentElement;
+        for (let u = 0; u < 6 && curr; u++) {
+          if (curr.querySelectorAll("button.trading-button").length >= 2 && esElementoVisiblePoly(curr)) {
+            tarjetaPartido = curr;
+            break;
+          }
+          curr = curr.parentElement;
+        }
+      }
+    }
+
+    // Respaldo por coincidencia de nombres de ambos equipos en la tarjeta
+    if (!tarjetaPartido && tHome.length && tAway.length) {
+      const bloques = Array.from(document.querySelectorAll("div, section, article")).filter(el => {
+        if (!esElementoVisiblePoly(el)) return false;
+        const btns = el.querySelectorAll("button.trading-button");
+        return btns.length >= 2 && btns.length <= 9;
+      });
+      let menorTam = Infinity;
+      for (const b of bloques) {
+        const txt = (b.innerText || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        if (txt.length > 520) continue;
+        const okH = tHome.some(w => txt.includes(w));
+        const okA = tAway.some(w => txt.includes(w));
+        if (okH && okA && txt.length < menorTam) {
+          menorTam = txt.length;
+          tarjetaPartido = b;
+        }
+      }
+    }
+
+    if (!tarjetaPartido) return null;
+
+    try { tarjetaPartido.scrollIntoView({ behavior: "instant", block: "center" }); } catch (e) {}
+    tarjetaPartido.style.outline = "2px solid #c084fc";
+    tarjetaPartido.style.borderRadius = "12px";
+
+    const tradingBtns = Array.from(tarjetaPartido.querySelectorAll("button.trading-button")).filter(b => !b.disabled && esElementoVisiblePoly(b));
+    if (tradingBtns.length === 0) return null;
+
+    let elegido = null;
+    if (leg.tipo === "OU" && leg.linea) {
+      const esOver = leg.side !== "UNDER";
+      const pref = esOver ? "o" : "u";
+      const pal = esOver ? "over" : "under";
+      elegido = tradingBtns.find(b => {
+        const t = (b.innerText || "").replace(/\s+/g, " ").trim().toLowerCase();
+        return t.includes(leg.linea) && (t.startsWith(`${pref} `) || t.startsWith(`${pref}${leg.linea}`) || t.startsWith(pal));
+      });
+    } else {
+      const abbrLow = (leg.abbr || "").toLowerCase();
+      const targetTxt = (leg.subq || leg.outcome || "").toLowerCase();
+      const targetWords = tokensLimpiosComboPoly(targetTxt);
+
+      if (abbrLow) {
+        elegido = tradingBtns.find(b => (b.innerText || "").replace(/\s+/g, "").toLowerCase().startsWith(abbrLow));
+      }
+      if (!elegido && /empate|draw/i.test(targetTxt) && tradingBtns.length === 3) {
+        elegido = tradingBtns[1];
+      }
+      if (!elegido && targetWords.length) {
+        elegido = tradingBtns.find(b => {
+          const bt = (b.innerText || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          return targetWords.some(w => bt.includes(w));
+        });
+      }
+      if (!elegido && tradingBtns.length >= 2) {
+        // En tarjetas de lista de Combos, los primeros 2-3 botones corresponden a Moneyline (Equipo 1 / [Empate] / Equipo 2)
+        const esEqHome = tokensLimpiosComboPoly(targetTxt).some(w => tHome.includes(w));
+        const esEqAway = tokensLimpiosComboPoly(targetTxt).some(w => tAway.includes(w));
+        if (esEqHome) elegido = tradingBtns[0];
+        else if (esEqAway) elegido = tradingBtns[tradingBtns.length >= 3 && tradingBtns.length <= 3 ? 2 : 1];
+      }
+    }
+
+    if (!elegido) return null;
+
+    const spanSelected = elegido.querySelector('.trading-button-text[data-selected="true"]');
+    elegido.style.outline = "3px solid #a855f7";
+    if (!spanSelected) {
+      dispararClickLimpioUnico(elegido.querySelector("span") || elegido);
+    }
+    return elegido;
+  }
+
+  async function ejecutarComboNativoPolymarket(comboCfg) {
+    while (!document.body) {
+      await new Promise(r => setTimeout(r, 100));
+    }
+
+    if (comboCfg.oid && yaFueEjecutadaOrden(comboCfg.oid)) {
+      try { sessionStorage.removeItem(POLY_COMBO_STORAGE_KEY); } catch (e) {}
+      mostrarBannerPoly("🛡️ Este Combo de Polymarket ya fue ejecutado.", "#7e22ce");
+      return;
+    }
+
+    const path = window.location.pathname || "";
+    const prefijoIdioma = /^\/es(\/|$)/.test(path) ? "/es" : "";
+
+    // Si estamos fuera de /combos (ej. en /sports), entrar a /combos primero
+    if (!path.includes("/combos")) {
+      mostrarBannerPoly("🟣 Abriendo constructor oficial «Crear un combo» de Polymarket...", "#7e22ce");
+      const btnCrear = Array.from(document.querySelectorAll('a[href$="/combos"], a[data-polykit="true"][href*="/combos"]')).find(esElementoVisiblePoly);
+      if (btnCrear) {
+        dispararClickLimpioUnico(btnCrear);
+        await new Promise(r => setTimeout(r, 900));
+      }
+      if (!(window.location.pathname || "").includes("/combos")) {
+        window.location.href = `${prefijoIdioma}/combos`;
+        return;
+      }
+    }
+
+    const totalMeta = comboCfg.legs.length;
+    mostrarBannerPoly(`🟣 Preparando Combo Polymarket (${totalMeta} favoritos verificados)...`, "#7e22ce");
+
+    // Esperar a que hidrate el panel derecho de Combo
+    for (let w = 0; w < 22; w++) {
+      const hayRail = Array.from(document.querySelectorAll('[data-combo-rail-scroll-content="true"], button.trading-button')).some(esElementoVisiblePoly);
+      if (hayRail) break;
+      await new Promise(r => setTimeout(r, 260));
+    }
+
+    // Limpiar selecciones viejas del cupón Combo una sola vez al iniciar
+    if (!comboCfg.clearedOnce) {
+      await new Promise(r => setTimeout(r, 500));
+      if (contarPatasVisiblesEnComboRail() > 0) {
+        const btnBorrarTodo = Array.from(document.querySelectorAll("header button, button")).find(b => {
+          if (!esElementoVisiblePoly(b)) return false;
+          const t = (b.innerText || "").trim().toLowerCase();
+          return t === "borrar todo" || t === "clear all" || t === "clear";
+        });
+        if (btnBorrarTodo) {
+          dispararClickLimpioUnico(btnBorrarTodo);
+          await new Promise(r => setTimeout(r, 450));
+        } else {
+          const btnsQuitar = Array.from(document.querySelectorAll('button[aria-label*="Quitar" i], button[aria-label*="Remove" i]')).filter(esElementoVisiblePoly);
+          for (const bq of btnsQuitar) {
+            dispararClickLimpioUnico(bq);
+            await new Promise(r => setTimeout(r, 180));
+          }
+        }
+      }
+      comboCfg.clearedOnce = true;
+      guardarProgresoComboPoly(comboCfg);
+    }
+
+    // Recorrer cada pata del Combo
+    while (comboCfg.stepIdx < comboCfg.legs.length) {
+      const idx = comboCfg.stepIdx;
+      const leg = comboCfg.legs[idx];
+
+      if (estaSlugEnComboRailVisible(leg.slug)) {
+        comboCfg.stepIdx += 1;
+        guardarProgresoComboPoly(comboCfg);
+        continue;
+      }
+
+      mostrarBannerPoly(`🟣 Combo Poly (${idx + 1}/${totalMeta}): buscando «${leg.etiqueta}» (${leg.titulo})...`, "#7e22ce");
+      const patasAntes = contarPatasVisiblesEnComboRail();
+      let agregada = false;
+
+      // Intento 1: Buscar en la vista actual (y filtrando la categoría del deporte en la barra izquierda si no aparece aún)
+      for (let intento = 0; intento < 8; intento++) {
+        const btn = buscarYClickearBotonDePataEnComboPage(leg);
+        if (btn) {
+          for (let w = 0; w < 8; w++) {
+            await new Promise(r => setTimeout(r, 220));
+            if (estaSlugEnComboRailVisible(leg.slug) || contarPatasVisiblesEnComboRail() > patasAntes) {
+              agregada = true;
+              break;
+            }
+          }
+          if (agregada) break;
+        }
+
+        // En intento 1, clicar el deporte en el menú lateral izquierdo de /combos para filtrar sin recargar
+        if (intento === 1 && leg.sportFilter) {
+          const filtros = Array.from(document.querySelectorAll('a[href*="/combos/sports/"], aside button, aside a, nav a')).filter(esElementoVisiblePoly);
+          const fMatch = filtros.find(el => {
+            const t = (el.innerText || "").toLowerCase();
+            const hr = (el.getAttribute("href") || "").toLowerCase();
+            return leg.sportFilter.some(sf => t.includes(sf) || hr.endsWith(`/${sf}`));
+          });
+          if (fMatch) {
+            dispararClickLimpioUnico(fMatch);
+            await new Promise(r => setTimeout(r, 700));
+          }
+        }
+
+        if (intento === 3 || intento === 5) {
+          window.scrollBy({ top: 550, behavior: "instant" });
+        }
+        await new Promise(r => setTimeout(r, 320));
+      }
+
+      if (agregada) {
+        window.scrollTo({ top: 0, behavior: "instant" });
+        comboCfg.stepIdx += 1;
+        guardarProgresoComboPoly(comboCfg);
+        await new Promise(r => setTimeout(r, 260));
+        continue;
+      }
+
+      // Intento 2: Navegar a la ruta directa de Combo del partido (/combos/sports/<sportCat>/<slug>); Polymarket conserva el cupón en storage!
+      if (leg.slug && leg.sportCat && !(comboCfg.triedDirectSlug || {})[leg.slug]) {
+        comboCfg.triedDirectSlug = comboCfg.triedDirectSlug || {};
+        comboCfg.triedDirectSlug[leg.slug] = true;
+        guardarProgresoComboPoly(comboCfg);
+        window.location.href = `${prefijoIdioma}/combos/sports/${leg.sportCat}/${leg.slug}`;
+        return;
+      }
+
+      // Si ese partido puntual no es elegible para Combo en Polymarket, avanzar al siguiente sin trabarse
+      comboCfg.stepIdx += 1;
+      guardarProgresoComboPoly(comboCfg);
+    }
+
+    // Ya terminamos de marcar las patas -> colocar el importe $ en el bloque de orden del Combo
+    try { sessionStorage.removeItem(POLY_COMBO_STORAGE_KEY); } catch (e) {}
+
+    const patasFinales = contarPatasVisiblesEnComboRail();
+    if (patasFinales < 2) {
+      mostrarBannerPoly(`⚠️ Solo ${patasFinales} selección entró al Combo de Polymarket (se requieren mínimo 2 partidos elegibles en /combos).`, "#d97706");
+      return;
+    }
+
+    let orderBlock = null;
+    for (let w = 0; w < 14; w++) {
+      orderBlock = Array.from(document.querySelectorAll('[data-combo-rail-order-block="true"]')).find(esElementoVisiblePoly);
+      if (orderBlock) break;
+      await new Promise(r => setTimeout(r, 250));
+    }
+
+    const scopeOrden = orderBlock || document;
+    const inputCombo =
+      Array.from(scopeOrden.querySelectorAll('input[aria-label*="combo" i], input[inputmode="decimal"]')).find(esElementoVisiblePoly) || null;
+
+    if (inputCombo && comboCfg.stake) {
+      const wrap = inputCombo.parentElement || inputCombo;
+      wrap.style.outline = "3px solid #c084fc";
+      wrap.style.borderRadius = "10px";
+      inputCombo.focus();
+      setReactInputValue(inputCombo, "");
+      await new Promise(r => setTimeout(r, 120));
+      setReactInputValue(inputCombo, String(comboCfg.stake));
+      await new Promise(r => setTimeout(r, 500));
+    }
+
+    await new Promise(r => setTimeout(r, 400));
+    let multTxt = "";
+    const slotPayout = Array.from(document.querySelectorAll('[data-combo-rail-payout-state-slot="fixed"]')).find(esElementoVisiblePoly);
+    if (slotPayout) {
+      const m = (slotPayout.innerText || "").replace(/\s+/g, " ").match(/(\d+(?:\.\d+)?x)/i);
+      if (m) multTxt = ` · Multiplicador Poly: ${m[1]}`;
+    }
+
+    const btnComprarCombo = Array.from(document.querySelectorAll("button.trading-button[data-combo-rail-action-state]")).find(esElementoVisiblePoly);
+    if (btnComprarCombo) {
+      btnComprarCombo.style.outline = "4px solid #c084fc";
+      btnComprarCombo.style.boxShadow = "0 0 22px rgba(192, 132, 252, 0.85)";
+      if (comboCfg.master && btnComprarCombo.getAttribute("aria-disabled") !== "true" && !btnComprarCombo.disabled) {
+        if (comboCfg.oid) marcarOrdenEjecutada(comboCfg.oid);
+        dispararClickLimpioUnico(btnComprarCombo);
+        mostrarBannerPoly(`🟣 ¡COMBO DE ${patasFinales} PARTIDOS ENVIADO EN POLYMARKET ($${comboCfg.stake}${multTxt})!`, "#7e22ce");
+        return;
+      }
+    }
+
+    mostrarBannerPoly(
+      `🟣 ¡COMBO POLYMARKET (${patasFinales} PARTIDOS) LISTO ($${comboCfg.stake}${multTxt})! Dale a «Comprar combo» a la derecha.`,
+      "#7e22ce"
+    );
+  }
+
   let ejecutandoPoly = false;
 
   async function ejecutarAutoSeleccionPolymarket() {
     escanearCarteraRealSiSolicitado();
 
     if (ejecutandoPoly) return;
+    const comboCfg = capturarComboPolymarket();
+    if (comboCfg) {
+      ejecutandoPoly = true;
+      try {
+        await ejecutarComboNativoPolymarket(comboCfg);
+      } finally {
+        ejecutandoPoly = false;
+      }
+      return;
+    }
+
     const cfg = capturarConfigPolymarket();
     if (!cfg) return;
 

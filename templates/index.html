@@ -56,6 +56,9 @@
         <button onclick="cambiarEntornoPrincipal('sniper')" id="nav-env-sniper" class="px-3.5 py-1.5 rounded-xl font-black border-2 transition cursor-pointer bg-emerald-500/25 border-emerald-400 text-emerald-200 hover:bg-emerald-500/35 shadow-md shadow-emerald-500/25">
           💎 Francotirador +EV Real (<span id="nav-cnt-sniper">0</span>)
         </button>
+        <button onclick="cambiarEntornoPrincipal('auditor')" id="nav-env-auditor" class="px-3.5 py-1.5 rounded-xl font-black border-2 transition cursor-pointer bg-cyan-500/25 border-cyan-400 text-cyan-200 hover:bg-cyan-500/35 shadow-md shadow-cyan-500/25">
+          🧠 Auditor Auto-Aprendiz (<span id="nav-cnt-auditor">0</span>)
+        </button>
         <button onclick="cambiarEntornoPrincipal('rebotes')" id="nav-env-rebotes" class="px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-amber-500/20 border-amber-400/70 text-amber-200 hover:bg-amber-500/30 shadow-sm shadow-amber-500/20">
           ⚡ Poly Centavos x10-x500 (<span id="nav-cnt-rebotes">0</span>)
         </button>
@@ -82,6 +85,17 @@
         </button>
         <button onclick="cambiarEntornoPrincipal('racing', '202')" id="nav-env-racing-202" class="px-3 py-1.5 rounded-xl font-bold border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60">
           🛞 Harness (<span id="nav-cnt-racing-202">0</span>)
+        </button>
+      </div>
+
+      <!-- CINTA VIVA DEL ESCUDO AUDITOR EN TODAS LAS PESTAÑAS -->
+      <div id="barra-escudo-auditor-global" class="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-cyan-950/55 border border-cyan-400/35 text-[11px]">
+        <div class="flex flex-wrap items-center gap-2 text-cyan-100">
+          <span class="font-black text-cyan-300"><i class="fa-solid fa-brain mr-1"></i>Escudo Auditor:</span>
+          <span id="auditor-cinta-resumen">Vigilando y aprendiendo de todas tus jugadas...</span>
+        </div>
+        <button onclick="cambiarEntornoPrincipal('auditor')" class="text-cyan-300 hover:text-white font-black underline cursor-pointer">
+          Ver Autopsias y Reglas Aprendidas →
         </button>
       </div>
     </div>
@@ -1167,15 +1181,15 @@
         </div>
       </section>
 
-      <!-- MULTIPLICADOR SEGURO: DOBLE / TRIPLE FRANCOTIRADOR EN BC.GAME (SOLO 2 O 3 PARTIDOS REALES +EV) -->
-      <section class="glass-card rounded-2xl p-4 border border-amber-400/50 space-y-3">
+      <!-- MULTIPLICADOR SEGURO: DOBLE / TRIPLE FRANCOTIRADOR EN POLYMARKET COMBOS O BC.GAME -->
+      <section class="glass-card rounded-2xl p-4 border border-purple-400/55 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-xs sm:text-sm font-black text-white flex items-center gap-2" id="sniper-titulo-doble">
-              🚀 Multiplicador Inteligente BC: Doble Francotirador (2 Mejores Favoritos Verificados)
+              🟣 Multiplicador Inteligente (Polymarket Combos & BC.GAME): 2 Mejores Favoritos Verificados
             </h3>
-            <p class="text-[11px] text-gray-400">
-              Si quieres multiplicar más rápido en BC.GAME sin regalar tu dinero en combos largos: une <b>solo 2 (o máximo 3) favoritos verificados por Polymarket</b>.
+            <p class="text-[11px] text-gray-300">
+              Une <b>2 a 4 favoritos sólidos verificados</b> y ármalo en 1 clic en <b>🟣 Crear un Combo de Polymarket (0% comisión)</b> o en <b>BC.GAME</b>. <span class="text-amber-300">(Nota bolsillo: en Polymarket los Combos no muestran botón Vender anticipado; mantenlos cortos de 2 o 3 equipos).</span>
             </p>
           </div>
 
@@ -1184,10 +1198,13 @@
               2 Partidos (Ideal ~45% Real)
             </button>
             <button onclick="cambiarTamanoDobleSniper(3)" id="sniper-qbtn-3" class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 font-bold cursor-pointer">
-              3 Partidos (Turbo ~x3.2+)
+              3 Partidos (~x3.2+)
+            </button>
+            <button onclick="cambiarTamanoDobleSniper(4)" id="sniper-qbtn-4" class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-purple-200 border border-purple-400/40 font-bold cursor-pointer">
+              4 Partidos (~x5.5+)
             </button>
             <button onclick="rotarDobleSniper()" class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-amber-300 border border-amber-400/40 font-bold cursor-pointer">
-              <i class="fa-solid fa-shuffle"></i> Otro Par
+              <i class="fa-solid fa-shuffle"></i> Rotar
             </button>
             <button onclick="vaciarManualDobleSniper()" id="btn-sniper-vaciar" class="hidden px-2.5 py-1 rounded-lg bg-red-500/20 text-red-200 border border-red-400/40 font-bold cursor-pointer">
               Vaciar Manual
@@ -1253,6 +1270,146 @@
       </div>
 
     </div><!-- FIN #vista-sniper -->
+
+    <!-- ==================== VISTA 8: SISTEMA AUDITOR AUTO-APRENDIZ ("DINERO DE LOS DOS") ==================== -->
+    <div id="vista-auditor" class="hidden space-y-6">
+
+      <!-- PANEL PRINCIPAL DEL CEREBRO AUDITOR -->
+      <section class="glass-card rounded-2xl p-5 border-2 border-cyan-400/75 shadow-[0_0_32px_rgba(34,211,238,0.18)] space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-800 pb-3.5">
+          <div>
+            <h2 class="text-sm sm:text-base font-black text-white flex flex-wrap items-center gap-2">
+              🧠 Sistema Auditor Auto-Aprendiz — Memoria Forense & Escudo Anti-Errores
+              <span id="badge-estado-auditor" class="text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/60 font-black">ESCUDO ACTIVO 24/7</span>
+            </h2>
+            <p class="text-xs text-gray-300 mt-0.5">
+              Analiza automáticamente cada jugada perdida en los 7 motores, diagnostica <b>cuál fue el fallo exacto</b>, bloquea ligas o rangos tóxicos en cuarentena y <b>endurece solo los colchones matemáticos</b> para no repetir el mismo error.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button onclick="toggleEscudoAuditorActivo()" id="btn-toggle-auditor" class="px-3 py-1.5 rounded-lg bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-black transition cursor-pointer">
+              🛡️ Auto-Protección: ON
+            </button>
+
+            <button onclick="auditorEscanearHistorialExistente(false)" class="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/60 text-cyan-200 font-black transition cursor-pointer">
+              <i class="fa-solid fa-magnifying-glass-chart mr-1"></i>Re-Auditar Todo
+            </button>
+
+            <button onclick="exportarMemoriaAuditorJSON()" class="px-2.5 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 font-bold transition cursor-pointer" title="Guardar copia de seguridad de lo que ha aprendido el Auditor">
+              <i class="fa-solid fa-download"></i> Respaldo
+            </button>
+
+            <label class="px-2.5 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 font-bold transition cursor-pointer" title="Restaurar memoria del Auditor desde un archivo JSON">
+              <i class="fa-solid fa-upload"></i> Restaurar
+              <input type="file" accept=".json" onchange="importarMemoriaAuditorJSON(event)" class="hidden" />
+            </label>
+
+            <button onclick="reiniciarAprendizajeAuditor()" class="px-2.5 py-1.5 rounded-lg bg-gray-800 hover:bg-red-900/40 border border-gray-700 text-gray-400 hover:text-red-300 font-bold transition cursor-pointer">
+              <i class="fa-solid fa-rotate-left"></i> Reset Reglas
+            </button>
+          </div>
+        </div>
+
+        <!-- KPIs GLOBALES UNIFICADOS DE TODOS LOS MOTORES -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div class="bg-gray-900/90 rounded-xl p-3 border border-emerald-500/40">
+            <div class="text-[11px] text-emerald-300 font-bold">🏆 Ganadas Globales</div>
+            <div class="text-2xl font-black text-emerald-400 mt-0.5" id="akpi-wins">0</div>
+            <div class="text-[10px] text-gray-400">Suma de los 7 motores</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3 border border-red-500/40">
+            <div class="text-[11px] text-red-300 font-bold">❌ Perdidas Auditadas</div>
+            <div class="text-2xl font-black text-red-400 mt-0.5" id="akpi-losses">0</div>
+            <div class="text-[10px] text-gray-400">Con autopsia de causa raíz</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3 border border-amber-500/40">
+            <div class="text-[11px] text-amber-300 font-bold">🎯 Efectividad Global</div>
+            <div class="text-2xl font-black text-amber-300 mt-0.5" id="akpi-wr">0%</div>
+            <div class="text-[10px] text-gray-400" id="akpi-tot">0 jugadas auditadas</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3 border border-cyan-500/45">
+            <div class="text-[11px] text-cyan-300 font-bold">🛡️ Trampas Filtradas Hoy</div>
+            <div class="text-2xl font-black text-cyan-300 mt-0.5" id="akpi-filtradas">0</div>
+            <div class="text-[10px] text-gray-400">Pérdidas evitadas a tiempo</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3 border border-gray-800 col-span-2 sm:col-span-1">
+            <div class="text-[11px] text-gray-400 font-bold">💰 Balance Global ($)</div>
+            <div class="text-2xl font-black font-mono text-gray-200 mt-0.5" id="akpi-pnl">$0.00</div>
+            <div class="text-[10px] text-gray-400">Bolsillo real acumulado</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 COLUMNAS DE APRENDIZAJE ACTIVO: CALIBRACIÓN + CUARENTENA + MINAS DE ORO -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+        <!-- 1. AUTO-CALIBRACIÓN MATEMÁTICA VIVA -->
+        <section class="glass-card rounded-2xl p-4 border border-cyan-400/45 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs sm:text-sm font-black text-cyan-300 uppercase tracking-wide">
+              ⚙️ Auto-Calibración de Fórmulas
+            </h3>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 font-bold">Dinámica</span>
+          </div>
+          <p class="text-[11px] text-gray-400">
+            Margen adicional que el Auditor sumó automáticamente a tus fórmulas tras analizar pérdidas cercanas:
+          </p>
+          <div id="auditor-box-calibracion" class="space-y-2 text-xs"></div>
+        </section>
+
+        <!-- 2. LISTA NEGRA / CUARENTENA AUTOMÁTICA -->
+        <section class="glass-card rounded-2xl p-4 border border-red-500/45 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs sm:text-sm font-black text-red-300 uppercase tracking-wide">
+              🚫 Cuarentena Anti-Pérdidas
+            </h3>
+            <span id="auditor-cnt-bloqueos" class="text-[10px] px-2 py-0.5 rounded bg-red-500/20 text-red-200 border border-red-400/40 font-bold">0 bloqueos</span>
+          </div>
+          <p class="text-[11px] text-gray-400">
+            Ligas, pistas, mercados o rangos de cuota bloqueados automáticamente por reincidencia (≥3 jugadas con ≤35% acierto o 3 fallos seguidos):
+          </p>
+          <div id="auditor-box-bloqueos" class="space-y-2 text-xs max-h-72 overflow-y-auto pr-1"></div>
+        </section>
+
+        <!-- 3. MINAS DE ORO (PATRONES GANADORES COMPROBADOS) -->
+        <section class="glass-card rounded-2xl p-4 border border-emerald-400/45 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs sm:text-sm font-black text-emerald-300 uppercase tracking-wide">
+              🏆 Patrones Ganadores (Priorizados)
+            </h3>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 font-bold">Impulso +Score</span>
+          </div>
+          <p class="text-[11px] text-gray-400">
+            Ligas y mercados donde tu historial real tiene ≥67% de acierto y ganancia positiva (suben al #1 del tablero):
+          </p>
+          <div id="auditor-box-ganadores" class="space-y-2 text-xs max-h-72 overflow-y-auto pr-1"></div>
+        </section>
+
+      </div>
+
+      <!-- BITÁCORA FORENSE DE AUTOPSIAS -->
+      <section class="glass-card rounded-2xl p-5 border border-gray-800 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-black text-white">🔬 Bitácora Forense de Autopsias (¿Qué falló y qué regla aprendió?)</h3>
+            <p class="text-xs text-gray-400">Cada pérdida o victoria deja huella aquí con el diagnóstico matemático exacto y el ajuste aplicado.</p>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs">
+            <button onclick="cambiarFiltroBitacoraAuditor('ALL')" id="abtab-ALL" class="px-2.5 py-1 rounded-lg bg-cyan-500/25 text-cyan-200 border border-cyan-400 font-black cursor-pointer">Todas</button>
+            <button onclick="cambiarFiltroBitacoraAuditor('LOSS')" id="abtab-LOSS" class="px-2.5 py-1 rounded-lg bg-gray-800 text-red-300 border border-red-400/40 font-bold cursor-pointer">Solo Errores / Perdidas</button>
+            <button onclick="cambiarFiltroBitacoraAuditor('WIN')" id="abtab-WIN" class="px-2.5 py-1 rounded-lg bg-gray-800 text-emerald-300 border border-emerald-400/40 font-bold cursor-pointer">Solo Ganadas</button>
+          </div>
+        </div>
+
+        <div id="auditor-lista-autopsias" class="space-y-2.5"></div>
+      </section>
+
+    </div><!-- FIN #vista-auditor -->
 
   </main>
 
@@ -1479,8 +1636,23 @@
       const sumaQ1Q2 = q1Pts + q2Pts;
       const baseX2 = sumaQ1Q2 * 2;
       const divQ1 = parseFloat((q1Pts / 3.2).toFixed(2));
-      const metaUnder = parseFloat((baseX2 + divQ1).toFixed(2));
-      const metaOver = baseX2 - 12;
+      const ajAudEb = typeof auditorObtenerAjustes === 'function' ? auditorObtenerAjustes() : { ebasketExtraUnderPts: 0, ebasketExtraOverPts: 0 };
+      const metaUnder = parseFloat((baseX2 + divQ1 + (ajAudEb.ebasketExtraUnderPts || 0)).toFixed(2));
+      const metaOver = parseFloat((baseX2 - 12 - (ajAudEb.ebasketExtraOverPts || 0)).toFixed(2));
+
+      // Si el Auditor puso esta liga específica de eBasketball en cuarentena por pérdidas repetidas, descartar con aviso claro
+      if (typeof auditorEvaluarCandidato === 'function') {
+        const chkLigaEb = auditorEvaluarCandidato('EBASKET', p.liga, 'TOTAL', minK, 1, `eb_${p.eid}`);
+        if (chkLigaEb.bloqueado) {
+          return {
+            ...p,
+            faseEstrategia: 'DESCARTADA',
+            q1Pts, q2Pts, q3Pts, q4Pts, sumaQ1Q2, baseX2, divQ1, metaUnder, metaOver,
+            mejorUnder: null, mejorOver: null, jugadaRecomendada: null,
+            motivoDescarte: `🛡️ BLOQUEADO POR AUDITOR: ${chkLigaEb.motivo}`
+          };
+        }
+      }
 
       const opcionesBC = p.opcionesTotales || [];
 
@@ -1713,6 +1885,25 @@
           f.pnlUsd = parseFloat((-stakeUsado).toFixed(2));
         }
         guardarStats();
+        if (typeof auditarJugadaResuelta === 'function') {
+          auditarJugadaResuelta({
+            motor: 'EBASKET',
+            pinId,
+            res,
+            stake: stakeUsado,
+            cuota: Number(f.jugada.k || 1.75),
+            pnlUsd: f.pnlUsd,
+            liga: f.liga || 'eBasketball',
+            titulo: `${f.homeLimpio} vs ${f.awayLimpio}`,
+            mercado: f.jugada.tipo,
+            linea: Number(f.jugada.linea),
+            totalFinal: Number(f.totalActual),
+            sumaQ1Q2: Number(f.sumaQ1Q2 || 0),
+            q3Pts: f.periodScores && f.periodScores[2] ? (Number(f.periodScores[2].home_score || 0) + Number(f.periodScores[2].away_score || 0)) : null,
+            q4Pts: f.periodScores && f.periodScores[3] ? (Number(f.periodScores[3].home_score || 0) + Number(f.periodScores[3].away_score || 0)) : null,
+            huboProrroga: Boolean(f.periodScores && f.periodScores.length > 4)
+          });
+        }
       }
       guardarFijadas();
     }
@@ -2258,7 +2449,9 @@
     }
 
     function actualizarModoActivo() {
-      if (entornoActivo === 'sniper') {
+      if (entornoActivo === 'auditor') {
+        auditorEscanearHistorialExistente(false);
+      } else if (entornoActivo === 'sniper') {
         escanearFrancotiradorReal(false);
       } else if (entornoActivo === 'rebotes') {
         escanearPolyRebotes(false);
@@ -2289,6 +2482,7 @@
       const vCorners = document.getElementById('vista-corners');
       const vRebotes = document.getElementById('vista-rebotes');
       const vSniper = document.getElementById('vista-sniper');
+      const vAuditor = document.getElementById('vista-auditor');
       const hIconBox = document.getElementById('header-badge-icon');
       const hFa = document.getElementById('header-fa-icon');
       const hTitle = document.getElementById('header-main-title');
@@ -2296,15 +2490,32 @@
       const hSub = document.getElementById('header-subtitle');
 
       // Resaltar botón superior activo
-      const navIds = ['nav-env-sniper', 'nav-env-rebotes', 'nav-env-corners', 'nav-env-egames', 'nav-env-nhl', 'nav-env-ebasket', 'nav-env-racing-ALL', 'nav-env-racing-55', 'nav-env-racing-58', 'nav-env-racing-202'];
+      const navIds = ['nav-env-sniper', 'nav-env-auditor', 'nav-env-rebotes', 'nav-env-corners', 'nav-env-egames', 'nav-env-nhl', 'nav-env-ebasket', 'nav-env-racing-ALL', 'nav-env-racing-55', 'nav-env-racing-58', 'nav-env-racing-202'];
       navIds.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         el.className = 'px-3.5 py-1.5 rounded-xl font-bold border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60';
       });
       if (vSniper) vSniper.classList.add('hidden');
+      if (vAuditor) vAuditor.classList.add('hidden');
 
-      if (modo === 'sniper') {
+      if (modo === 'auditor') {
+        vEbasket.classList.add('hidden');
+        vRacing.classList.add('hidden');
+        if (vNhl) vNhl.classList.add('hidden');
+        if (vEgames) vEgames.classList.add('hidden');
+        if (vCorners) vCorners.classList.add('hidden');
+        if (vRebotes) vRebotes.classList.add('hidden');
+        if (vAuditor) vAuditor.classList.remove('hidden');
+        const activeBtn = document.getElementById('nav-env-auditor');
+        if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border-2 transition cursor-pointer bg-cyan-500/30 border-cyan-400 text-cyan-200 ring-2 ring-white';
+        hIconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-sky-500 to-emerald-400 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-cyan-500/30';
+        hFa.className = 'fa-solid fa-brain';
+        hTitle.innerHTML = 'Sistema Auditor <span class="text-cyan-400">AUTO-APRENDIZ & ESCUDO</span>';
+        hPill.innerText = 'Autopsia de Errores · Auto-Calibración Viva';
+        hSub.innerHTML = '<b>Revisa cada pérdida, detecta la causa raíz, bloquea ligas trampa y ajusta tus colchones matemáticos automáticamente</b>';
+        renderizarPanelAuditorCompleto();
+      } else if (modo === 'sniper') {
         vEbasket.classList.add('hidden');
         vRacing.classList.add('hidden');
         if (vNhl) vNhl.classList.add('hidden');
@@ -2844,7 +3055,16 @@
       for (const c of carrerasCrudasList) {
         if (c.scheduled <= ahoraSec + 15 || c.scheduled > maxSched) continue;
         const ev = evaluarCarreraHarville(c, minK);
-        if (ev) evaluadas.push(ev);
+        if (!ev) continue;
+        if (typeof auditorEvaluarCandidato === 'function') {
+          const chkR = auditorEvaluarCandidato('RACING', c.pista, ev.mejorDato.mkt, ev.mejorDato.k, 1, `rac_${c.eid}`);
+          if (chkR.bloqueado) continue;
+          if (chkR.esGanadorComprobado) {
+            ev.mejorDato.score += chkR.bonusScore;
+            ev.selloAuditor = chkR.etiquetaPatron;
+          }
+        }
+        evaluadas.push(ev);
       }
 
       if (sortMode === 'SOON') {
@@ -3450,6 +3670,22 @@
           f.pnlUsd = parseFloat((-st).toFixed(2));
         }
         guardarStatsRacing();
+        if (typeof auditarJugadaResuelta === 'function') {
+          auditarJugadaResuelta({
+            motor: 'RACING',
+            pinId,
+            res,
+            stake: st,
+            cuota: Number((f.jugada && f.jugada.k) || 1.5),
+            pnlUsd: f.pnlUsd,
+            liga: f.pista || (f.patas && f.patas[0] ? f.patas[0].pista : 'Racing'),
+            titulo: f.esCombo ? `Combo Racing (${(f.patas || []).length} carreras)` : `${f.pista} R${f.numCarrera || ''} · #${(f.jugada || {}).num || ''} ${(f.jugada || {}).name || ''}`,
+            mercado: f.esCombo ? 'COMBO' : ((f.jugada || {}).mkt || 'PLACE'),
+            patasCount: f.esCombo && f.patas ? f.patas.length : 1,
+            prob: (f.jugada || {}).probReal || 0,
+            detalleExtra: textoPodio
+          });
+        }
       }
       guardarFijadasRacing();
     }
@@ -4733,13 +4969,22 @@
       const ahoraMs = Date.now();
       const limiteMs = ahoraMs + maxHoras * 3600 * 1000;
 
+      const ajAudNhl = typeof auditorObtenerAjustes === 'function' ? auditorObtenerAjustes() : { nhlExtraEdgeCents: 0 };
       const evaluados = [];
       for (const j of juegosNhlCrudos) {
         // Filtrar estrictamente por la ventana de horas elegida (los juegos EN VIVO entran siempre!)
         if (!j.esVivo && maxHoras < 900 && j.horaInicioMs > limiteMs) continue;
 
         const opcionesCalificadas = j.candidatos
-          .filter(op => op.ask <= maxAskPermitido + 0.004 && op.fairP >= 0.44)
+          .filter(op => {
+            if (op.ask > maxAskPermitido + 0.004 || op.fairP < 0.44) return false;
+            if (((op.fairP - op.ask) * 100.0) < -(1.5 - (ajAudNhl.nhlExtraEdgeCents || 0))) return false;
+            if (typeof auditorEvaluarCandidato === 'function') {
+              const chkN = auditorEvaluarCandidato('NHL', 'NHL', op.polyTipo, 1.0 / op.ask, 1, `nhl_${op.mktKey}`);
+              if (chkN.bloqueado) return false;
+            }
+            return true;
+          })
           .map(op => {
             const edgeCents = (op.fairP - op.ask) * 100.0;
             const cuotaEq = 1.0 / op.ask;
@@ -4941,6 +5186,21 @@
           f.pnlUsd = parseFloat((-st).toFixed(2));
         }
         guardarStatsNhl();
+        if (typeof auditarJugadaResuelta === 'function') {
+          auditarJugadaResuelta({
+            motor: 'NHL',
+            pinId,
+            res,
+            stake: st,
+            cuota: parseFloat((1.0 / (f.jugada.askEntrada || 0.5)).toFixed(2)),
+            pnlUsd: f.pnlUsd,
+            liga: 'NHL Hockey',
+            titulo: f.titulo || f.slug,
+            mercado: f.jugada.polyTipo || 'OU',
+            prob: f.jugada.fairP || 0,
+            askCents: (f.jugada.askEntrada || 0.5) * 100
+          });
+        }
       }
       guardarFijadasNhl();
     }
@@ -5813,6 +6073,10 @@
       for (const item of egamesCrudosList) {
         if (origen === 'LIVE' && !item.esVivo) continue;
         if (origen === 'PRE' && item.esVivo) continue;
+        if (typeof auditorEvaluarCandidato === 'function') {
+          const chkEg = auditorEvaluarCandidato('EGAMES', item.liga, 'EGAME', idealK, 1, `eg_${item.eid}`);
+          if (chkEg.bloqueado) continue;
+        }
         if (estaCercaDeCerrarRelojEgame(item)) continue;
 
         const ops = evaluarOpcionesSegurasEgame(item, minK, maxK, minProb);
@@ -6447,6 +6711,22 @@
           c.pnlUsd = parseFloat((-st).toFixed(2));
         }
         guardarStatsEgames();
+        if (typeof auditarJugadaResuelta === 'function') {
+          const pataPerdida = (c.patas || []).find(pt => pt.estadoPata === 'LOSS');
+          auditarJugadaResuelta({
+            motor: 'EGAMES',
+            pinId,
+            res,
+            stake: st,
+            cuota: Number(c.cuotaInicial || cuotaFinal),
+            pnlUsd: c.pnlUsd,
+            liga: pataPerdida ? (pataPerdida.familia || 'eGames') : 'eGames Combo',
+            titulo: `Combo eGames (${(c.patas || []).length} equipos)`,
+            mercado: 'COMBO',
+            patasCount: (c.patas || []).length,
+            detalleExtra: pataPerdida ? `Falló ${pataPerdida.homeLimpio} vs ${pataPerdida.awayLimpio} (${pataPerdida.etiqueta} @ ${pataPerdida.k}x)` : ''
+          });
+        }
       }
       guardarFijadasEgames();
     }
@@ -7188,14 +7468,23 @@
       const modoEstilo = (document.getElementById('select-cor-modo') || {}).value || 'SAFE';
       const ahoraSec = Date.now() / 1000;
 
+      const ajAudCor = typeof auditorObtenerAjustes === 'function' ? auditorObtenerAjustes() : { cornersExtraProb: 0 };
       const evaluados = [];
       for (const p of cornersPartidosCrudos) {
         if (!p.esVivo && (p.scheduled <= ahoraSec + 30 || (p.scheduled - ahoraSec) > maxHoras * 3600)) continue;
         const { opciones, lambdaMercado } = evaluarOpcionesCornersPartido(p);
-        if (opciones.length === 0) continue;
+        const opcionesFiltradas = opciones.filter(op => {
+          if (op.probReal < (0.55 + (ajAudCor.cornersExtraProb || 0))) return false;
+          if (typeof auditorEvaluarCandidato === 'function') {
+            const chkC = auditorEvaluarCandidato('CORNERS', `${p.pais} · ${p.liga}`, op.familiaFiltro, op.k, 1, `cor_${p.eid}_${op.opKey}`);
+            if (chkC.bloqueado) return false;
+          }
+          return true;
+        });
+        if (opcionesFiltradas.length === 0) continue;
 
         // Ordenar opciones según el estilo elegido (SAFE = mayor probabilidad con cuota >= 1.24x; VALUE = mejor EV/cuota 1.50+; BOOST = cuotas >= 1.50x)
-        const ordenadas = [...opciones].sort((a, b) => {
+        const ordenadas = [...opcionesFiltradas].sort((a, b) => {
           const sA = modoEstilo === 'SAFE'
             ? (a.probReal * 120 + (a.k >= 1.25 && a.k <= 1.65 ? 18 : 0) + a.evPct)
             : (modoEstilo === 'BOOST'
@@ -7545,6 +7834,8 @@
         estado: 'EN_CURSO',
         pnlUsd: 0,
         horaFijada: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        liga: `${p.pais ? p.pais + ' · ' : ''}${p.liga || 'Fútbol'}`,
+        familiaFiltro: op.familiaFiltro || 'CORNER',
         titulo: `${p.home} vs ${p.away}`,
         detalleJugada: op.etiqueta
       };
@@ -7605,6 +7896,21 @@
           f.pnlUsd = parseFloat((-st).toFixed(2));
         }
         guardarStatsCorners();
+        if (typeof auditarJugadaResuelta === 'function') {
+          auditarJugadaResuelta({
+            motor: 'CORNERS',
+            pinId,
+            res,
+            stake: st,
+            cuota: Number(f.cuota || 1.5),
+            pnlUsd: f.pnlUsd,
+            liga: f.liga || 'Fútbol Corners',
+            titulo: f.titulo,
+            mercado: f.esCombo ? 'COMBO' : (f.familiaFiltro || 'CORNER'),
+            patasCount: f.esCombo ? 4 : 1,
+            detalleExtra: f.detalleJugada || ''
+          });
+        }
       }
       guardarFijadasCorners();
       renderizarTableroCorners();
@@ -8085,7 +8391,16 @@
 
     function recalcularTableroRebotes() {
       const maxCents = parseFloat((document.getElementById('select-reb-maxc') || {}).value || '18') || 18;
-      const filtradosMax = polyRebotesCrudos.filter(x => (x.ask * 100) <= maxCents + 0.15);
+      const ajAudReb = typeof auditorObtenerAjustes === 'function' ? auditorObtenerAjustes() : { rebotesMinCents: 0.4 };
+      const filtradosMax = polyRebotesCrudos.filter(x => {
+        const cAsk = x.ask * 100;
+        if (cAsk > maxCents + 0.15 || cAsk < (ajAudReb.rebotesMinCents || 0.4)) return false;
+        if (typeof auditorEvaluarCandidato === 'function') {
+          const chkReb = auditorEvaluarCandidato('REBOTES', x.deporteNombre, x.polyTipo, x.multPleno, 1, `reb_${x.uKey}`);
+          if (chkReb.bloqueado) return false;
+        }
+        return true;
+      });
       polyRebotesEvaluados = filtradosMax;
 
       const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
@@ -8191,6 +8506,20 @@
           f.pnlUsd = parseFloat((-st).toFixed(2));
         }
         guardarStatsRebotes();
+        if (typeof auditarJugadaResuelta === 'function') {
+          auditarJugadaResuelta({
+            motor: 'REBOTES',
+            pinId,
+            res,
+            stake: st,
+            cuota: Number((f.multPleno || (1.0 / (f.askEntrada || 0.1))).toFixed(2)),
+            pnlUsd: f.pnlUsd,
+            liga: f.deporteNombre || 'Polymarket Centavos',
+            titulo: `${f.tituloEvento} · ${f.etiqueta}`,
+            mercado: f.polyTipo || 'BINARY',
+            askCents: (f.askEntrada || 0.05) * 100
+          });
+        }
       }
       guardarFijadasRebotes();
       renderizarTableroRebotes();
@@ -9023,13 +9352,29 @@
 
     function recalcularTableroSniper() {
       const perfil = (document.getElementById('select-sniper-perfil') || {}).value || 'BALANCED';
-      const minProb = perfil === 'ULTRA_SAFE' ? 0.64 : (perfil === 'HIGH_EV' ? 0.52 : 0.56);
+      const ajAudSnp = typeof auditorObtenerAjustes === 'function' ? auditorObtenerAjustes() : { sniperExtraProb: 0, sniperMaxK: 2.50 };
+      const minProbBase = perfil === 'ULTRA_SAFE' ? 0.64 : (perfil === 'HIGH_EV' ? 0.52 : 0.56);
+      const minProb = Math.min(0.76, minProbBase + (ajAudSnp.sniperExtraProb || 0));
       const minK = perfil === 'ULTRA_SAFE' ? 1.30 : (perfil === 'HIGH_EV' ? 1.48 : 1.35);
-      const maxK = perfil === 'ULTRA_SAFE' ? 1.80 : (perfil === 'HIGH_EV' ? 2.50 : 2.28);
+      const maxKPerfil = perfil === 'ULTRA_SAFE' ? 1.80 : (perfil === 'HIGH_EV' ? 2.50 : 2.28);
+      const maxK = Math.min(maxKPerfil, ajAudSnp.sniperMaxK || 2.50);
 
-      const filtradas = sniperOportunidadesCrudas.filter(o =>
-        o.probConsenso >= minProb && o.cuotaMejor >= minK && o.cuotaMejor <= maxK
-      );
+      const filtradas = [];
+      for (const o of sniperOportunidadesCrudas) {
+        if (o.probConsenso < minProb || o.cuotaMejor < minK || o.cuotaMejor > maxK) continue;
+        let bonusAud = 0;
+        let selloAuditor = '';
+        if (typeof auditorEvaluarCandidato === 'function') {
+          const chkS = auditorEvaluarCandidato('SNIPER', o.liga, o.bcEgmkt || o.polyTipo, o.cuotaMejor, 1, `snp_${o.uKey}`);
+          if (chkS.bloqueado) continue;
+          if (chkS.esGanadorComprobado) {
+            bonusAud = chkS.bonusScore;
+            selloAuditor = chkS.etiquetaPatron;
+          }
+        }
+        filtradas.push({ ...o, selloAuditor, rankScoreEf: o.rankScore + bonusAud });
+      }
+      filtradas.sort((a, b) => b.rankScoreEf - a.rankScoreEf);
       sniperOportunidadesEvaluadas = filtradas;
 
       const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
@@ -9050,8 +9395,8 @@
     }
 
     function cambiarTamanoDobleSniper(n) {
-      sniperTamanoDoble = n === 3 ? 3 : 2;
-      [2, 3].forEach(k => {
+      sniperTamanoDoble = [2, 3, 4].includes(n) ? n : 2;
+      [2, 3, 4].forEach(k => {
         const b = document.getElementById(`sniper-qbtn-${k}`);
         if (!b) return;
         b.className = k === sniperTamanoDoble
@@ -9078,13 +9423,13 @@
 
     function toggleMeterAlDobleSniper(uKey) {
       const item = sniperOportunidadesEvaluadas.find(x => x.uKey === uKey) || sniperOportunidadesCrudas.find(x => x.uKey === uKey);
-      if (!item || !item.tieneBc) return;
+      if (!item) return;
       const idx = sniperManualDoble.findIndex(x => x.uKey === uKey);
       if (idx >= 0) {
         sniperManualDoble.splice(idx, 1);
       } else {
-        if (sniperManualDoble.length >= 3) {
-          alert('Para proteger tu dinero real, el Francotirador limita el combo a máximo 3 favoritos verificados.');
+        if (sniperManualDoble.length >= 5) {
+          alert('Para proteger nuestro dinero real, limitamos el Combo Francotirador a máximo 5 favoritos verificados.');
           return;
         }
         sniperManualDoble.push(item);
@@ -9100,25 +9445,29 @@
       if (sniperManualDoble.length > 0) {
         sniperDobleActual = [...sniperManualDoble];
         if (btnVac) btnVac.classList.remove('hidden');
-        if (tit) tit.innerText = `🚀 Tu Combinada Corta Francotirador (${sniperDobleActual.length} Favoritos Verificados)`;
+        if (tit) tit.innerText = `🟣 Tu Combo Francotirador Personalizado (${sniperDobleActual.length} Favoritos Verificados)`;
         renderizarPanelDobleSniper();
         return;
       }
 
       if (btnVac) btnVac.classList.add('hidden');
-      if (tit) tit.innerText = `🚀 Multiplicador Inteligente BC: ${sniperTamanoDoble === 2 ? 'Doble' : 'Triple'} Francotirador (${sniperTamanoDoble} Mejores Favoritos Verificados)`;
+      if (tit) tit.innerText = `🟣 Multiplicador Inteligente (Polymarket Combos & BC.GAME): ${sniperTamanoDoble} Mejores Favoritos Verificados`;
 
-      const candidatosBc = sniperOportunidadesEvaluadas
-        .filter(x => x.tieneBc && x.kBc >= 1.32 && x.kBc <= 2.15 && x.probConsenso >= 0.56)
-        .sort((a, b) => (b.probConsenso * b.kBc) - (a.probConsenso * a.kBc));
+      // Preferir partidos cruzados (que sirven TANTO para Polymarket Combo COMO para BC.GAME Combo), completando con favoritos líquidos de Polymarket si faltan
+      const cruzados = sniperOportunidadesEvaluadas
+        .filter(x => x.tieneBc && x.kPoly >= 1.28 && x.kPoly <= 2.15 && x.probConsenso >= 0.56)
+        .sort((a, b) => (b.probConsenso * b.cuotaMejor) - (a.probConsenso * a.cuotaMejor));
+      const soloPoly = sniperOportunidadesEvaluadas
+        .filter(x => !x.tieneBc && x.kPoly >= 1.28 && x.kPoly <= 2.05 && x.probConsenso >= 0.58);
+      const pool = [...cruzados, ...soloPoly];
 
-      if (candidatosBc.length < 2) {
-        sniperDobleActual = candidatosBc.slice(0, sniperTamanoDoble);
+      if (pool.length < 2) {
+        sniperDobleActual = pool.slice(0, sniperTamanoDoble);
       } else {
-        const start = (sniperRotacionIdx * sniperTamanoDoble) % candidatosBc.length;
+        const start = (sniperRotacionIdx * sniperTamanoDoble) % pool.length;
         const sel = [];
-        for (let i = 0; i < Math.min(sniperTamanoDoble, candidatosBc.length); i++) {
-          sel.push(candidatosBc[(start + i) % candidatosBc.length]);
+        for (let i = 0; i < Math.min(sniperTamanoDoble, pool.length); i++) {
+          sel.push(pool[(start + i) % pool.length]);
         }
         sniperDobleActual = sel;
       }
@@ -9132,55 +9481,117 @@
       if (sniperDobleActual.length < 2) {
         box.innerHTML = `
           <div class="p-3 rounded-xl bg-gray-900/90 border border-gray-800 text-xs text-gray-400 text-center">
-            Se necesitan al menos 2 favoritos cruzados en BC.GAME para armar el Doble Francotirador (o usa los tiros directos 1 a 1 abajo).
+            Esperando al menos 2 favoritos verificados para armar el Combo en Polymarket o BC.GAME.
           </div>
         `;
         return;
       }
 
       const stake = configApp.stake || 1.0;
-      let cuotaTotal = 1.0;
+      const stakePoly = Math.max(stake, 1.0);
+      let cuotaPolyTotal = 1.0;
+      let cuotaBcTotal = 1.0;
+      let todosTienenBc = true;
       let probConjunta = 1.0;
 
       const filas = sniperDobleActual.map((item, i) => {
-        cuotaTotal *= item.kBc;
+        cuotaPolyTotal *= item.kPoly;
+        if (item.tieneBc) cuotaBcTotal *= item.kBc;
+        else todosTienenBc = false;
         probConjunta *= item.probConsenso;
         return `
           <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-gray-900/95 border border-gray-800 text-xs">
             <div class="min-w-0">
-              <span class="font-black text-emerald-300 mr-1.5">#${i + 1}</span>
+              <span class="font-black text-purple-300 mr-1.5">#${i + 1}</span>
               <span class="font-black text-white">${item.icono} ${escHtml(item.titulo)}</span>
               <span class="ml-2 text-amber-300 font-bold">${escHtml(item.etiquetaJugada)}</span>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 font-black">
-                Poly ${(item.pPoly * 100).toFixed(0)}%
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-200 border border-purple-400/40 font-mono font-black">
+                Poly ${item.kPoly.toFixed(2)}x
               </span>
-              <span class="font-mono font-black text-amber-300">${item.kBc.toFixed(2)}x</span>
+              ${item.tieneBc ? `<span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/40 font-mono font-black">BC ${item.kBc.toFixed(2)}x</span>` : ''}
             </div>
           </div>
         `;
       }).join('');
 
-      const retorno = (stake * cuotaTotal).toFixed(2);
-      const limpia = (stake * (cuotaTotal - 1)).toFixed(2);
+      const retornoPoly = (stakePoly * cuotaPolyTotal).toFixed(2);
+      const retornoBc = (stake * cuotaBcTotal).toFixed(2);
 
       box.innerHTML = `
         <div class="space-y-2.5">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${filas}</div>
           <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-gray-800 text-xs">
             <div class="flex flex-wrap items-center gap-3">
-              <span class="text-gray-300">Cuota Combinada BC: <b class="text-amber-300 font-mono text-sm">x${cuotaTotal.toFixed(2)}</b></span>
-              <span class="text-gray-300">Prob. Real Conjunta: <b class="text-emerald-300 font-mono">${(probConjunta * 100).toFixed(1)}%</b></span>
-              <span class="text-gray-300">Cobro con $${stake.toFixed(2)}: <b class="text-emerald-300 font-mono">$${retorno} (+$${limpia})</b></span>
+              <span class="text-gray-300">Prob. Real Conjunta: <b class="text-emerald-300 font-mono text-sm">${(probConjunta * 100).toFixed(1)}%</b></span>
+              <span class="text-purple-200">Combo Polymarket: <b class="text-purple-300 font-mono text-sm">~x${cuotaPolyTotal.toFixed(2)} ($${retornoPoly})</b></span>
+              ${todosTienenBc ? `<span class="text-gray-300">Combo BC: <b class="text-amber-300 font-mono text-sm">x${cuotaBcTotal.toFixed(2)} ($${retornoBc})</b></span>` : ''}
             </div>
-            <button onclick="lanzarDobleSniperEnBC()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-amber-400 hover:from-emerald-300 hover:to-amber-300 text-gray-950 font-black flex items-center gap-2 shadow-lg cursor-pointer transition">
-              <i class="fa-solid fa-crosshairs"></i>
-              <span>🚀 Jugar ${sniperDobleActual.length === 2 ? 'Doble' : 'Triple'} en BC ($${stake.toFixed(2)} → $${retorno})</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="lanzarComboNativoPolymarket()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-500 via-indigo-500 to-emerald-400 hover:from-purple-400 hover:to-emerald-300 text-white font-black flex items-center gap-2 shadow-lg shadow-purple-500/25 cursor-pointer transition">
+                <i class="fa-solid fa-layer-group"></i>
+                <span>🟣 Crear Combo en Polymarket ($${stakePoly.toFixed(2)} → ~$${retornoPoly})</span>
+              </button>
+              ${todosTienenBc ? `
+                <button onclick="lanzarDobleSniperEnBC()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-amber-400 hover:from-emerald-300 hover:to-amber-300 text-gray-950 font-black flex items-center gap-2 shadow-lg cursor-pointer transition">
+                  <i class="fa-solid fa-crosshairs"></i>
+                  <span>🚀 Combo en BC ($${stake.toFixed(2)} → $${retornoBc})</span>
+                </button>
+              ` : ''}
+            </div>
           </div>
         </div>
       `;
+    }
+
+    function obtenerFiltroDeporteComboPoly(urlPoly, deporte) {
+      const slug = String(urlPoly || '').split('/event/')[1] || '';
+      const pref = (slug.split('-')[0] || '').toLowerCase();
+      if (pref === 'nba') return { sportCat: 'nba', sportFilter: ['nba'] };
+      if (pref === 'nhl') return { sportCat: 'nhl', sportFilter: ['nhl', 'hockey'] };
+      if (pref === 'nfl') return { sportCat: 'nfl', sportFilter: ['nfl'] };
+      if (pref === 'cfb') return { sportCat: 'cfb', sportFilter: ['college football', 'cfb'] };
+      if (['cs2', 'dota2', 'lol', 'val'].includes(pref) || deporte === 'Esports Pro') return { sportCat: pref || 'esports', sportFilter: ['esports'] };
+      if (['atp', 'wta', 'itf'].includes(pref) || deporte === 'Tenis') return { sportCat: pref || 'tennis', sportFilter: ['tenis', 'tennis'] };
+      return { sportCat: pref || 'soccer', sportFilter: ['futbol', 'fútbol', 'soccer'] };
+    }
+
+    function lanzarComboNativoPolymarket() {
+      if (sniperDobleActual.length < 2) return;
+      guardarConfig();
+      const stakePoly = Math.max(configApp.stake || 1.0, 1.0);
+
+      const legs = sniperDobleActual.map(x => {
+        const slug = String(x.urlPoly || '').split('/event/')[1] || '';
+        const sf = obtenerFiltroDeporteComboPoly(x.urlPoly, x.deporte);
+        return {
+          slug,
+          sportCat: sf.sportCat,
+          sportFilter: sf.sportFilter,
+          titulo: x.titulo,
+          home: x.bcHome || x.titulo.split(' vs ')[0] || '',
+          away: x.bcAway || x.titulo.split(' vs ')[1] || '',
+          etiqueta: x.etiquetaJugada,
+          tipo: x.polyTipo,
+          linea: String(x.polyLinea || ''),
+          side: String(x.polySide || ''),
+          outcome: String(x.polyOutcome || ''),
+          abbr: String(x.polyAbbr || ''),
+          subq: String(x.polySubq || ''),
+          q: x.titulo
+        };
+      });
+
+      const payload = {
+        oid: `polycmb_${Date.now()}`,
+        master: Boolean(configApp.autoTradePoly),
+        stake: String(stakePoly),
+        legs
+      };
+
+      const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+      window.open(`https://polymarket.com/es/combos#polyedge_polycombo=1&data=${encodeURIComponent(b64)}`, '_blank');
     }
 
     function lanzarDobleSniperEnBC() {
@@ -9324,6 +9735,20 @@
           f.pnlUsd = parseFloat((-f.stake).toFixed(2));
         }
         guardarStatsSniper();
+        if (typeof auditarJugadaResuelta === 'function') {
+          auditarJugadaResuelta({
+            motor: 'SNIPER',
+            pinId,
+            res,
+            stake: f.stake,
+            cuota: Number(f.cuotaEntrada || 1.55),
+            pnlUsd: f.pnlUsd,
+            liga: f.liga || f.deporte || 'Francotirador',
+            titulo: `${f.titulo} · ${f.etiquetaJugada}`,
+            mercado: f.bcEgmkt || f.polyTipo || 'ML',
+            prob: f.probConsenso || 0.6
+          });
+        }
       }
       guardarFijadasSniper();
       renderizarTableroSniper();
@@ -9443,7 +9868,10 @@
               ${badgeTiempo}
             </div>
 
-            <div>${badgeCruce}</div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${badgeCruce}
+              ${item.selloAuditor ? `<span class="text-[10px] font-black px-2 py-0.5 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400">🧠 ${escHtml(item.selloAuditor)}</span>` : ''}
+            </div>
 
             <div class="flex items-center justify-between gap-2">
               <h4 class="text-sm font-black text-white leading-snug">${escHtml(item.titulo)}</h4>
@@ -9499,8 +9927,8 @@
                 </button>
               </div>
               <div class="grid grid-cols-2 gap-2">
-                <button onclick="toggleMeterAlDobleSniper('${item.uKey}')" class="py-1.5 px-2 rounded-lg text-[11px] font-bold border transition cursor-pointer ${enManualDoble ? 'bg-amber-400 text-gray-950 border-amber-300 font-black' : 'bg-gray-900 hover:bg-gray-800 text-amber-200 border-amber-400/40'}">
-                  ${enManualDoble ? '✓ En Tu Doble BC' : '➕ Pasar al Doble BC'}
+                <button onclick="toggleMeterAlDobleSniper('${item.uKey}')" class="py-1.5 px-2 rounded-lg text-[11px] font-bold border transition cursor-pointer ${enManualDoble ? 'bg-purple-400 text-gray-950 border-purple-300 font-black' : 'bg-gray-900 hover:bg-gray-800 text-purple-200 border-purple-400/50'}">
+                  ${enManualDoble ? '✓ En Tu Combo' : '🟣 Pasar a Combo'}
                 </button>
                 <button onclick="fijarJugadaSniper('${item.uKey}')" class="py-1.5 px-2 rounded-lg text-[11px] font-bold border transition cursor-pointer ${yaFijada ? 'bg-cyan-400 text-gray-950 border-cyan-300 font-black' : 'bg-gray-900 hover:bg-gray-800 text-cyan-200 border-cyan-400/40'}">
                   ${yaFijada ? '📌 Vigilando ✓' : '📌 Fijar / Vigilar'}
@@ -9508,11 +9936,14 @@
               </div>
             ` : `
               <div class="grid grid-cols-2 gap-2">
-                <button onclick="fijarJugadaSniper('${item.uKey}', 'POLY')" class="py-2 px-2.5 rounded-xl text-xs font-bold border transition cursor-pointer ${yaFijada ? 'bg-cyan-400 text-gray-950 border-cyan-300 font-black' : 'bg-gray-800 hover:bg-cyan-500/20 text-cyan-200 border-cyan-400/40'}">
-                  ${yaFijada ? '📌 Vigilando ✓' : '📌 Vigilar'}
+                <button onclick="abrirJugadaSniperPoly('${item.uKey}', 'BUY')" class="col-span-2 py-2 px-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-sky-400 hover:from-emerald-300 hover:to-sky-300 text-gray-950 font-black text-xs flex items-center justify-center gap-1 shadow-lg cursor-pointer">
+                  <span>🏆 Directa Poly ${item.kPoly.toFixed(2)}x ($${stakePoly.toFixed(0)})</span>
                 </button>
-                <button onclick="abrirJugadaSniperPoly('${item.uKey}', 'BUY')" class="py-2 px-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-sky-400 hover:from-emerald-300 hover:to-sky-300 text-gray-950 font-black text-xs flex items-center justify-center gap-1 shadow-lg cursor-pointer">
-                  <span>🏆 Poly ${item.kPoly.toFixed(2)}x ($${stakePoly.toFixed(0)})</span>
+                <button onclick="toggleMeterAlDobleSniper('${item.uKey}')" class="py-1.5 px-2 rounded-lg text-[11px] font-bold border transition cursor-pointer ${enManualDoble ? 'bg-purple-400 text-gray-950 border-purple-300 font-black' : 'bg-gray-900 hover:bg-gray-800 text-purple-200 border-purple-400/50'}">
+                  ${enManualDoble ? '✓ En Tu Combo' : '🟣 Pasar a Combo'}
+                </button>
+                <button onclick="fijarJugadaSniper('${item.uKey}', 'POLY')" class="py-1.5 px-2 rounded-lg text-[11px] font-bold border transition cursor-pointer ${yaFijada ? 'bg-cyan-400 text-gray-950 border-cyan-300 font-black' : 'bg-gray-900 hover:bg-gray-800 text-cyan-200 border-cyan-400/40'}">
+                  ${yaFijada ? '📌 Vigilando ✓' : '📌 Vigilar'}
                 </button>
               </div>
             `}
@@ -9554,6 +9985,747 @@
       }
     }
 
+    // =========================================================================
+    // MOTOR 8: SISTEMA AUDITOR AUTO-APRENDIZ & ESCUDO ANTI-ERRORES ("DINERO DE LOS DOS")
+    // =========================================================================
+    const STORAGE_AUDITOR_BRAIN_KEY = 'polyedge_auditor_brain_v1';
+    let filtroBitacoraAuditor = 'ALL'; // 'ALL' | 'LOSS' | 'WIN'
+    const auditorTrampasFiltradasHoySet = new Set();
+
+    function crearCerebroAuditorBase() {
+      return {
+        enabled: true,
+        processedIds: {},
+        autopsias: [],
+        patrones: {},
+        perdonados: {},
+        ajustes: {
+          ebasketExtraUnderPts: 0.0,
+          ebasketExtraOverPts: 0.0,
+          sniperExtraProb: 0.0,
+          sniperMaxK: 2.35,
+          cornersExtraProb: 0.0,
+          nhlExtraEdgeCents: 0.0,
+          rebotesMinCents: 0.4
+        }
+      };
+    }
+
+    let auditorBrain = crearCerebroAuditorBase();
+
+    function cargarLocalAuditor() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_AUDITOR_BRAIN_KEY) || 'null');
+        if (raw && typeof raw === 'object') {
+          const base = crearCerebroAuditorBase();
+          auditorBrain = Object.assign(base, raw);
+          auditorBrain.ajustes = Object.assign(base.ajustes, raw.ajustes || {});
+          auditorBrain.processedIds = raw.processedIds || {};
+          auditorBrain.patrones = raw.patrones || {};
+          auditorBrain.perdonados = raw.perdonados || {};
+          auditorBrain.autopsias = Array.isArray(raw.autopsias) ? raw.autopsias : [];
+        }
+      } catch (e) {
+        auditorBrain = crearCerebroAuditorBase();
+      }
+      actualizarCintaGlobalAuditor();
+    }
+
+    function guardarLocalAuditor() {
+      try {
+        localStorage.setItem(STORAGE_AUDITOR_BRAIN_KEY, JSON.stringify(auditorBrain));
+      } catch (e) {}
+      actualizarCintaGlobalAuditor();
+      if (entornoActivo === 'auditor') {
+        renderizarPanelAuditorCompleto();
+      }
+    }
+
+    function auditorObtenerAjustes() {
+      if (!auditorBrain || !auditorBrain.enabled) {
+        return {
+          ebasketExtraUnderPts: 0,
+          ebasketExtraOverPts: 0,
+          sniperExtraProb: 0,
+          sniperMaxK: 2.50,
+          cornersExtraProb: 0,
+          nhlExtraEdgeCents: 0,
+          rebotesMinCents: 0.4
+        };
+      }
+      return auditorBrain.ajustes;
+    }
+
+    function clasificarBandaCuotaAuditor(k) {
+      const kv = Number(k || 1.5);
+      if (kv < 1.38) return 'Cuota Corta (<1.38x)';
+      if (kv <= 1.75) return 'Zona Dulce (1.38x-1.75x)';
+      if (kv <= 2.15) return 'Cuota Media-Alta (1.76x-2.15x)';
+      return 'Cuota Alta (>2.15x)';
+    }
+
+    function normalizarClavePatronAuditor(txt) {
+      return String(txt || 'General').trim().replace(/\s+/g, ' ').slice(0, 56);
+    }
+
+    function actualizarPatronAuditor(pKey, label, categoria, esWin, pnlUsd) {
+      if (!auditorBrain.patrones[pKey]) {
+        auditorBrain.patrones[pKey] = {
+          key: pKey,
+          label,
+          categoria,
+          wins: 0,
+          losses: 0,
+          streakLoss: 0,
+          pnlUsd: 0,
+          bloqueado: false,
+          motivoBloqueo: ''
+        };
+      }
+      const p = auditorBrain.patrones[pKey];
+      if (esWin) {
+        p.wins += 1;
+        p.streakLoss = 0;
+      } else {
+        p.losses += 1;
+        p.streakLoss = (p.streakLoss || 0) + 1;
+      }
+      p.pnlUsd = parseFloat(((p.pnlUsd || 0) + Number(pnlUsd || 0)).toFixed(2));
+
+      const tot = p.wins + p.losses;
+      const wr = tot > 0 ? (p.wins / tot) : 1;
+
+      // Regla de Cuarentena Automática: si no está perdonado manualmente y acumula >=3 jugadas con <=35% acierto (o 3 derrotas al hilo), bloquear!
+      if (!auditorBrain.perdonados[pKey]) {
+        if (p.streakLoss >= 3 || (tot >= 3 && wr <= 0.35 && p.pnlUsd < 0)) {
+          p.bloqueado = true;
+          p.motivoBloqueo = p.streakLoss >= 3
+            ? `${p.streakLoss} pérdidas seguidas (${p.wins}G-${p.losses}P, $${p.pnlUsd.toFixed(2)})`
+            : `Efectividad baja ${(wr * 100).toFixed(0)}% (${p.wins}G-${p.losses}P, $${p.pnlUsd.toFixed(2)})`;
+        } else if (p.bloqueado && wr >= 0.50) {
+          p.bloqueado = false;
+          p.motivoBloqueo = '';
+        }
+      }
+      return p;
+    }
+
+    function auditorEvaluarCandidato(motor, liga, mercado, cuota, patasCount = 1, refUnica = '') {
+      if (!auditorBrain || !auditorBrain.enabled) {
+        return { bloqueado: false, motivo: '', esGanadorComprobado: false, bonusScore: 0, etiquetaPatron: '' };
+      }
+
+      const ligaClean = normalizarClavePatronAuditor(liga || motor);
+      const mktClean = normalizarClavePatronAuditor(mercado || 'GENERAL');
+      const bandaClean = clasificarBandaCuotaAuditor(cuota);
+
+      const clavesRevisar = [
+        `LIGA:${motor}:${ligaClean}`,
+        `MKT:${motor}:${mktClean}`,
+        `BANDA:${motor}:${bandaClean}`
+      ];
+      if (patasCount >= 5) clavesRevisar.push('COMBO:LARGO_5PLUS');
+
+      for (const ck of clavesRevisar) {
+        const pat = auditorBrain.patrones[ck];
+        if (pat && pat.bloqueado && !auditorBrain.perdonados[ck]) {
+          if (refUnica) {
+            const antes = auditorTrampasFiltradasHoySet.size;
+            auditorTrampasFiltradasHoySet.add(String(refUnica));
+            if (auditorTrampasFiltradasHoySet.size !== antes) {
+              const elF = document.getElementById('akpi-filtradas');
+              if (elF) elF.innerText = auditorTrampasFiltradasHoySet.size;
+            }
+          }
+          return {
+            bloqueado: true,
+            motivo: `${pat.label} en cuarentena (${pat.motivoBloqueo})`,
+            esGanadorComprobado: false,
+            bonusScore: 0,
+            etiquetaPatron: ''
+          };
+        }
+      }
+
+      // Verificar si coincide con un Patrón Ganador Comprobado (>=2 victorias, >=67% WR y balance positivo)
+      let mejorWr = 0;
+      let mejorPat = null;
+      for (const ck of [`LIGA:${motor}:${ligaClean}`, `MKT:${motor}:${mktClean}`]) {
+        const pat = auditorBrain.patrones[ck];
+        if (!pat) continue;
+        const tot = pat.wins + pat.losses;
+        const wr = tot > 0 ? (pat.wins / tot) : 0;
+        if (pat.wins >= 2 && wr >= 0.67 && pat.pnlUsd > 0 && wr > mejorWr) {
+          mejorWr = wr;
+          mejorPat = pat;
+        }
+      }
+
+      if (mejorPat) {
+        return {
+          bloqueado: false,
+          motivo: '',
+          esGanadorComprobado: true,
+          bonusScore: 18,
+          etiquetaPatron: `Patrón Ganador ${(mejorWr * 100).toFixed(0)}% (${mejorPat.wins}G-${mejorPat.losses}P)`
+        };
+      }
+
+      return { bloqueado: false, motivo: '', esGanadorComprobado: false, bonusScore: 0, etiquetaPatron: '' };
+    }
+
+    function auditarJugadaResuelta(ev, silenciosoBatch = false) {
+      if (!ev || !ev.pinId || (ev.res !== 'WIN' && ev.res !== 'LOSS')) return false;
+      if (auditorBrain.processedIds[ev.pinId]) return false;
+      auditorBrain.processedIds[ev.pinId] = ev.res;
+
+      const esWin = ev.res === 'WIN';
+      const motor = String(ev.motor || 'GENERAL').toUpperCase();
+      const ligaClean = normalizarClavePatronAuditor(ev.liga || motor);
+      const mktClean = normalizarClavePatronAuditor(ev.mercado || 'GENERAL');
+      const bandaClean = clasificarBandaCuotaAuditor(ev.cuota);
+      const aj = auditorBrain.ajustes;
+
+      // 1) Actualizar estadísticas de patrones (Liga, Mercado, Banda de Cuota y Tamaño de Combo)
+      const pLiga = actualizarPatronAuditor(`LIGA:${motor}:${ligaClean}`, `${motor} · ${ligaClean}`, 'Liga / Pista', esWin, ev.pnlUsd);
+      const pMkt = actualizarPatronAuditor(`MKT:${motor}:${mktClean}`, `${motor} · Mercado ${mktClean}`, 'Tipo de Mercado', esWin, ev.pnlUsd);
+      const pBanda = actualizarPatronAuditor(`BANDA:${motor}:${bandaClean}`, `${motor} · ${bandaClean}`, 'Rango de Cuota', esWin, ev.pnlUsd);
+      let pCombo = null;
+      if ((ev.patasCount || 1) >= 5) {
+        pCombo = actualizarPatronAuditor('COMBO:LARGO_5PLUS', 'Combos Largos (5+ Equipos)', 'Tamaño de Combo', esWin, ev.pnlUsd);
+      }
+
+      // 2) AUTOPSIA FORENSE DE LA CAUSA RAÍZ Y AUTO-CALIBRACIÓN MATEMÁTICA
+      let causaRaiz = '';
+      let accionAprendida = '';
+
+      if (esWin) {
+        causaRaiz = `Lectura correcta en ${ligaClean} (${mktClean} @ ${Number(ev.cuota || 1.5).toFixed(2)}x).`;
+        // Si venimos acertando bien en eBasket, relajar suavemente 0.5 pts sin bajar de 0 para no perder oportunidades buenas
+        if (motor === 'EBASKET' && ev.mercado === 'UNDER' && aj.ebasketExtraUnderPts > 0 && pMkt.wins % 3 === 0) {
+          aj.ebasketExtraUnderPts = parseFloat(Math.max(0, aj.ebasketExtraUnderPts - 0.5).toFixed(1));
+          accionAprendida = `Racha sólida en UNDER: margen extra calibrado a +${aj.ebasketExtraUnderPts} pts.`;
+        } else if (motor === 'EBASKET' && ev.mercado === 'OVER' && aj.ebasketExtraOverPts > 0 && pMkt.wins % 3 === 0) {
+          aj.ebasketExtraOverPts = parseFloat(Math.max(0, aj.ebasketExtraOverPts - 0.5).toFixed(1));
+          accionAprendida = `Racha sólida en OVER: margen extra calibrado a +${aj.ebasketExtraOverPts} pts.`;
+        } else {
+          accionAprendida = `Patrón reforzado (${pLiga.wins}G-${pLiga.losses}P en ${ligaClean}).`;
+        }
+      } else {
+        // DIAGNÓSTICO EXACTO DE LA PÉRDIDA SEGÚN EL MOTOR Y LOS NÚMEROS REALES
+        if (motor === 'EBASKET') {
+          const diffLinea = (ev.totalFinal !== undefined && ev.linea !== undefined) ? Math.abs(ev.totalFinal - ev.linea) : 99;
+          const pts2H = (ev.q3Pts || 0) + (ev.q4Pts || 0);
+          if (ev.huboProrroga) {
+            causaRaiz = `Se empató el partido y la Prórroga sumó puntos extra rompiendo ${ev.mercado} ${ev.linea} (Final: ${ev.totalFinal} pts).`;
+            if (ev.mercado === 'UNDER') {
+              aj.ebasketExtraUnderPts = parseFloat(Math.min(7.5, aj.ebasketExtraUnderPts + 1.0).toFixed(1));
+              accionAprendida = `Colchón UNDER subido a +${aj.ebasketExtraUnderPts} pts adicionales para absorber cierres apretados.`;
+            }
+          } else if (diffLinea <= 5.5) {
+            causaRaiz = `Fallo por colchón corto: terminó en ${ev.totalFinal} pts vs línea ${ev.mercado} ${ev.linea} (faltaron solo ${diffLinea.toFixed(1)} pts).`;
+            if (ev.mercado === 'UNDER') {
+              aj.ebasketExtraUnderPts = parseFloat(Math.min(7.5, aj.ebasketExtraUnderPts + 1.5).toFixed(1));
+              accionAprendida = `Auto-ajuste aplicado: ahora Meta UNDER exige +${aj.ebasketExtraUnderPts} pts extra sobre la fórmula.`;
+            } else {
+              aj.ebasketExtraOverPts = parseFloat(Math.min(7.5, aj.ebasketExtraOverPts + 1.5).toFixed(1));
+              accionAprendida = `Auto-ajuste aplicado: ahora Meta OVER exige −${aj.ebasketExtraOverPts} pts extra de margen.`;
+            }
+          } else if (ev.mercado === 'UNDER' && ev.sumaQ1Q2 > 0 && pts2H > ev.sumaQ1Q2 * 1.25) {
+            causaRaiz = `Explosión atípica en 2da mitad (${pts2H} pts en Q3+Q4 vs ${ev.sumaQ1Q2} pts en Q1+Q2).`;
+            aj.ebasketExtraUnderPts = parseFloat(Math.min(7.5, aj.ebasketExtraUnderPts + 1.5).toFixed(1));
+            accionAprendida = `Endurecido filtro UNDER (+${aj.ebasketExtraUnderPts} pts) + vigilancia sobre ${ligaClean}.`;
+          } else {
+            causaRaiz = `Cambio brusco de ritmo en 2da mitad (Total ${ev.totalFinal} vs ${ev.mercado} ${ev.linea}).`;
+            if (ev.mercado === 'UNDER') aj.ebasketExtraUnderPts = parseFloat(Math.min(7.5, aj.ebasketExtraUnderPts + 1.0).toFixed(1));
+            else aj.ebasketExtraOverPts = parseFloat(Math.min(7.5, aj.ebasketExtraOverPts + 1.0).toFixed(1));
+            accionAprendida = `Ajustado margen de seguridad en eBasket (${ev.mercado}).`;
+          }
+        } else if ((ev.patasCount || 1) >= 4) {
+          causaRaiz = `Exceso de exposición en Combo de ${ev.patasCount} patas${ev.detalleExtra ? ` (${ev.detalleExtra})` : ''}: basta 1 fallo para tumbar todo el boleto.`;
+          accionAprendida = pCombo && pCombo.bloqueado
+            ? `Combos largos puestos en alerta máxima; usa Tiros Directos o Dobles de 2 equipos en Francotirador +EV.`
+            : `Registrado fallo por multiplicación de varianza en combo largo (${ev.patasCount} patas).`;
+        } else if (motor === 'REBOTES') {
+          const cIn = Number(ev.askCents || 5);
+          if (cIn < 7.0) {
+            causaRaiz = `Contrato ultra-barato (${cIn.toFixed(1)}¢ = ${ (100 / Math.max(0.5, cIn)).toFixed(0)}x) con <7% de probabilidad real expiró sin rebote.`;
+            aj.rebotesMinCents = parseFloat(Math.min(12.0, Math.max(aj.rebotesMinCents + 2.5, 6.0)).toFixed(1));
+            accionAprendida = `Subido piso mínimo en Poly Centavos a ≥ ${aj.rebotesMinCents}¢ para evitar equipos desahuciados.`;
+          } else {
+            causaRaiz = `Posición de rebote (${cIn.toFixed(1)}¢) dejada hasta el final sin tomar Cash-Out intermedio.`;
+            aj.rebotesMinCents = parseFloat(Math.min(12.0, aj.rebotesMinCents + 1.5).toFixed(1));
+            accionAprendida = `Piso mínimo ajustado a ≥ ${aj.rebotesMinCents}¢ · Recuerda vender en el primer rebote verde.`;
+          }
+        } else if (motor === 'SNIPER') {
+          if (Number(ev.cuota) > 1.92) {
+            causaRaiz = `Cuota alta volátil (${Number(ev.cuota).toFixed(2)}x) donde la varianza castigó al favorito.`;
+            aj.sniperMaxK = parseFloat(Math.max(1.78, aj.sniperMaxK - 0.10).toFixed(2));
+            accionAprendida = `Tope máximo de cuota en Francotirador reducido a ≤ ${aj.sniperMaxK.toFixed(2)}x.`;
+          } else {
+            causaRaiz = `Sorpresa deportiva contra favorito de ${((ev.prob || 0.58) * 100).toFixed(0)}% @ ${Number(ev.cuota).toFixed(2)}x.`;
+            aj.sniperExtraProb = parseFloat(Math.min(0.08, aj.sniperExtraProb + 0.015).toFixed(3));
+            accionAprendida = `Probabilidad mínima exigida en Francotirador subida +${(aj.sniperExtraProb * 100).toFixed(1)}%.`;
+          }
+        } else if (motor === 'CORNERS') {
+          causaRaiz = `Ritmo de córners se frenó en ${ligaClean} (${ev.detalleExtra || ev.mercado}).`;
+          aj.cornersExtraProb = parseFloat(Math.min(0.08, aj.cornersExtraProb + 0.02).toFixed(3));
+          accionAprendida = `Exigencia de probabilidad real en Corners BC subida +${(aj.cornersExtraProb * 100).toFixed(1)}%.`;
+        } else if (motor === 'NHL') {
+          causaRaiz = `Varianza en hielo NHL (${ev.mercado} @ ${Number(ev.cuota).toFixed(2)}x).`;
+          aj.nhlExtraEdgeCents = parseFloat(Math.min(2.5, aj.nhlExtraEdgeCents + 0.5).toFixed(1));
+          accionAprendida = `Ventaja mínima sobre Vegas en NHL subida +${aj.nhlExtraEdgeCents}¢.`;
+        } else if (motor === 'RACING') {
+          causaRaiz = `Corredor fuera de cobro en ${ligaClean} (${ev.mercado} @ ${Number(ev.cuota).toFixed(2)}x${ev.detalleExtra ? ` · ${ev.detalleExtra}` : ''}).`;
+          accionAprendida = ev.mercado === 'WIN'
+            ? `Registrado fallo a Ganador 1º en ${ligaClean} (priorizar Top 2 / Posición Top 3 da triple escudo).`
+            : `Monitoreando pista ${ligaClean} (${pLiga.wins}G-${pLiga.losses}P).`;
+        }
+
+        if (pLiga.bloqueado) {
+          accionAprendida = `🚫 CUARENTENA ACTIVADA: «${pLiga.label}» quedó BLOQUEADA automáticamente (${pLiga.motivoBloqueo}).`;
+        } else if (pMkt.bloqueado) {
+          accionAprendida = `🚫 CUARENTENA ACTIVADA: «${pMkt.label}» quedó BLOQUEADO automáticamente (${pMkt.motivoBloqueo}).`;
+        } else if (pBanda.bloqueado) {
+          accionAprendida = `🚫 CUARENTENA ACTIVADA: «${pBanda.label}» quedó BLOQUEADO automáticamente (${pBanda.motivoBloqueo}).`;
+        }
+      }
+
+      auditorBrain.autopsias.unshift({
+        id: ev.pinId,
+        fecha: new Date().toLocaleString([], { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
+        motor,
+        res: ev.res,
+        liga: ligaClean,
+        titulo: ev.titulo || ligaClean,
+        mercado: mktClean,
+        cuota: Number(ev.cuota || 1.5),
+        pnlUsd: Number(ev.pnlUsd || 0),
+        causaRaiz,
+        accionAprendida
+      });
+
+      if (auditorBrain.autopsias.length > 140) {
+        auditorBrain.autopsias = auditorBrain.autopsias.slice(0, 140);
+      }
+
+      if (!silenciosoBatch) {
+        guardarLocalAuditor();
+      }
+      return true;
+    }
+
+    // Audita retroactivamente cualquier jugada resuelta que ya esté guardada en cualquiera de las 7 pestañas
+    function auditorEscanearHistorialExistente(silencioso = true) {
+      let nuevas = 0;
+
+      for (const [pinId, f] of Object.entries(fijadas || {})) {
+        if (f.estado === 'WIN' || f.estado === 'LOSS') {
+          const ok = auditarJugadaResuelta({
+            motor: 'EBASKET',
+            pinId,
+            res: f.estado,
+            stake: f.stake || 1,
+            cuota: Number((f.jugada || {}).k || 1.75),
+            pnlUsd: Number(f.pnlUsd || (f.estado === 'WIN' ? 0.75 : -1)),
+            liga: f.liga || 'eBasketball',
+            titulo: `${f.homeLimpio || ''} vs ${f.awayLimpio || ''}`,
+            mercado: (f.jugada || {}).tipo || 'UNDER',
+            linea: Number((f.jugada || {}).linea || 0),
+            totalFinal: Number(f.totalActual || 0),
+            sumaQ1Q2: Number(f.sumaQ1Q2 || 0),
+            q3Pts: f.periodScores && f.periodScores[2] ? (Number(f.periodScores[2].home_score || 0) + Number(f.periodScores[2].away_score || 0)) : null,
+            q4Pts: f.periodScores && f.periodScores[3] ? (Number(f.periodScores[3].home_score || 0) + Number(f.periodScores[3].away_score || 0)) : null,
+            huboProrroga: Boolean(f.periodScores && f.periodScores.length > 4)
+          }, true);
+          if (ok) nuevas++;
+        }
+      }
+
+      for (const [pinId, f] of Object.entries(fijadasRacing || {})) {
+        if (f.estado === 'WIN' || f.estado === 'LOSS') {
+          const ok = auditarJugadaResuelta({
+            motor: 'RACING',
+            pinId,
+            res: f.estado,
+            stake: f.stake || 1,
+            cuota: Number((f.jugada || {}).k || 1.5),
+            pnlUsd: Number(f.pnlUsd || 0),
+            liga: f.pista || (f.patas && f.patas[0] ? f.patas[0].pista : 'Racing'),
+            titulo: f.esCombo ? `Combo Racing (${(f.patas || []).length} carreras)` : `${f.pista || 'Racing'} · #${(f.jugada || {}).num || ''} ${(f.jugada || {}).name || ''}`,
+            mercado: f.esCombo ? 'COMBO' : ((f.jugada || {}).mkt || 'PLACE'),
+            patasCount: f.esCombo && f.patas ? f.patas.length : 1,
+            detalleExtra: f.podioOficial || ''
+          }, true);
+          if (ok) nuevas++;
+        }
+      }
+
+      for (const [pinId, f] of Object.entries(fijadasNhl || {})) {
+        if (f.estado === 'WIN' || f.estado === 'LOSS') {
+          const ok = auditarJugadaResuelta({
+            motor: 'NHL',
+            pinId,
+            res: f.estado,
+            stake: f.stake || 1,
+            cuota: parseFloat((1.0 / ((f.jugada || {}).askEntrada || 0.5)).toFixed(2)),
+            pnlUsd: Number(f.pnlUsd || 0),
+            liga: 'NHL Hockey',
+            titulo: f.titulo || f.slug,
+            mercado: (f.jugada || {}).polyTipo || 'OU',
+            prob: (f.jugada || {}).fairP || 0.55
+          }, true);
+          if (ok) nuevas++;
+        }
+      }
+
+      for (const [pinId, c] of Object.entries(fijadasEgames || {})) {
+        if (c.estado === 'WIN' || c.estado === 'LOSS') {
+          const pataP = (c.patas || []).find(pt => pt.estadoPata === 'LOSS');
+          const ok = auditarJugadaResuelta({
+            motor: 'EGAMES',
+            pinId,
+            res: c.estado,
+            stake: c.stake || 1,
+            cuota: Number(c.cuotaInicial || 10),
+            pnlUsd: Number(c.pnlUsd || 0),
+            liga: pataP ? (pataP.familia || 'eGames') : 'eGames Combo',
+            titulo: `Combo eGames (${(c.patas || []).length} equipos)`,
+            mercado: 'COMBO',
+            patasCount: (c.patas || []).length,
+            detalleExtra: pataP ? `Falló ${pataP.homeLimpio} vs ${pataP.awayLimpio} (${pataP.etiqueta} @ ${pataP.k}x)` : ''
+          }, true);
+          if (ok) nuevas++;
+        }
+      }
+
+      for (const [pinId, f] of Object.entries(fijadasCorners || {})) {
+        if (f.estado === 'WIN' || f.estado === 'LOSS') {
+          const ok = auditarJugadaResuelta({
+            motor: 'CORNERS',
+            pinId,
+            res: f.estado,
+            stake: f.stake || 1,
+            cuota: Number(f.cuota || 1.5),
+            pnlUsd: Number(f.pnlUsd || 0),
+            liga: f.liga || 'Fútbol Corners',
+            titulo: f.titulo || 'Corners BC',
+            mercado: f.esCombo ? 'COMBO' : (f.familiaFiltro || 'CORNER'),
+            patasCount: f.esCombo ? 4 : 1,
+            detalleExtra: f.detalleJugada || ''
+          }, true);
+          if (ok) nuevas++;
+        }
+      }
+
+      for (const [pinId, f] of Object.entries(fijadasRebotes || {})) {
+        if (f.estado === 'WIN' || f.estado === 'LOSS') {
+          const ok = auditarJugadaResuelta({
+            motor: 'REBOTES',
+            pinId,
+            res: f.estado,
+            stake: f.stake || 1,
+            cuota: Number(f.multPleno || 5),
+            pnlUsd: Number(f.pnlUsd || 0),
+            liga: f.deporteNombre || 'Poly Centavos',
+            titulo: `${f.tituloEvento || ''} · ${f.etiqueta || ''}`,
+            mercado: f.polyTipo || 'BINARY',
+            askCents: (f.askEntrada || 0.05) * 100
+          }, true);
+          if (ok) nuevas++;
+        }
+      }
+
+      for (const [pinId, f] of Object.entries(fijadasSniper || {})) {
+        if (f.estado === 'WIN' || f.estado === 'LOSS') {
+          const ok = auditarJugadaResuelta({
+            motor: 'SNIPER',
+            pinId,
+            res: f.estado,
+            stake: f.stake || 1,
+            cuota: Number(f.cuotaEntrada || 1.55),
+            pnlUsd: Number(f.pnlUsd || 0),
+            liga: f.liga || 'Francotirador',
+            titulo: `${f.titulo || ''} · ${f.etiquetaJugada || ''}`,
+            mercado: f.bcEgmkt || f.polyTipo || 'ML',
+            prob: f.probConsenso || 0.6
+          }, true);
+          if (ok) nuevas++;
+        }
+      }
+
+      guardarLocalAuditor();
+      if (!silencioso) {
+        renderizarPanelAuditorCompleto();
+      }
+      return nuevas;
+    }
+
+    function obtenerTotalesGlobalesBolsillo() {
+      const fuentes = [statsFijadas, statsRacing, statsNhl, statsEgames, statsCorners, statsRebotes, statsSniper];
+      let wins = 0, losses = 0, pnl = 0;
+      for (const s of fuentes) {
+        if (!s) continue;
+        wins += Number(s.wins || 0);
+        losses += Number(s.losses || 0);
+        pnl += Number(s.pnlUsd || 0);
+      }
+      return { wins, losses, pnl: parseFloat(pnl.toFixed(2)) };
+    }
+
+    function contarReglasActivasAuditor() {
+      const bloq = Object.values(auditorBrain.patrones || {}).filter(p => p.bloqueado && !auditorBrain.perdonados[p.key]).length;
+      const aj = auditorBrain.ajustes || {};
+      let calibraciones = 0;
+      if (aj.ebasketExtraUnderPts > 0) calibraciones++;
+      if (aj.ebasketExtraOverPts > 0) calibraciones++;
+      if (aj.sniperExtraProb > 0) calibraciones++;
+      if (aj.sniperMaxK < 2.35) calibraciones++;
+      if (aj.cornersExtraProb > 0) calibraciones++;
+      if (aj.nhlExtraEdgeCents > 0) calibraciones++;
+      if (aj.rebotesMinCents > 0.5) calibraciones++;
+      return { bloq, calibraciones, totalReglas: bloq + calibraciones };
+    }
+
+    function actualizarCintaGlobalAuditor() {
+      const { bloq, calibraciones, totalReglas } = contarReglasActivasAuditor();
+      const cantAut = (auditorBrain.autopsias || []).length;
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      setTxt('nav-cnt-auditor', totalReglas);
+
+      const cinta = document.getElementById('auditor-cinta-resumen');
+      if (cinta) {
+        if (!auditorBrain.enabled) {
+          cinta.innerHTML = `<span class="text-amber-300 font-bold">Auto-protección en PAUSA</span> · ${cantAut} jugadas en memoria.`;
+        } else if (totalReglas === 0 && cantAut === 0) {
+          cinta.innerHTML = `ACTIVO 24/7 · Vigilando tus 7 motores (apenas se liquide una jugada, aprenderá de inmediato).`;
+        } else {
+          cinta.innerHTML = `ACTIVO · <b>${cantAut}</b> autopsias · <b class="text-red-300">${bloq}</b> bloqueos en cuarentena · <b class="text-emerald-300">${calibraciones}</b> fórmulas auto-ajustadas · <b>${auditorTrampasFiltradasHoySet.size}</b> trampas filtradas hoy`;
+        }
+      }
+    }
+
+    function toggleEscudoAuditorActivo() {
+      auditorBrain.enabled = !auditorBrain.enabled;
+      guardarLocalAuditor();
+      recalcularTodosLosTablerosConAuditor();
+    }
+
+    function perdonarPatronAuditor(pKey) {
+      auditorBrain.perdonados[pKey] = true;
+      if (auditorBrain.patrones[pKey]) {
+        auditorBrain.patrones[pKey].bloqueado = false;
+      }
+      guardarLocalAuditor();
+      recalcularTodosLosTablerosConAuditor();
+    }
+
+    function recalcularTodosLosTablerosConAuditor() {
+      try { recalcularTableroSniper(); } catch (e) {}
+      try { recalcularTableroRebotes(); } catch (e) {}
+      try { recalcularTableroCorners(); } catch (e) {}
+      try { recalcularTableroEgames(); } catch (e) {}
+      try { recalcularTableroNhl(); } catch (e) {}
+      try { recalcularTableroRacing(); } catch (e) {}
+      try { cambiarCuotaMinima(); } catch (e) {}
+    }
+
+    function cambiarFiltroBitacoraAuditor(nuevo) {
+      filtroBitacoraAuditor = nuevo;
+      ['ALL', 'LOSS', 'WIN'].forEach(k => {
+        const b = document.getElementById(`abtab-${k}`);
+        if (!b) return;
+        b.className = k === nuevo
+          ? 'px-2.5 py-1 rounded-lg bg-cyan-500/25 text-cyan-200 border border-cyan-400 font-black cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg bg-gray-800 text-gray-300 border border-gray-700 font-bold cursor-pointer';
+      });
+      renderizarPanelAuditorCompleto();
+    }
+
+    function reiniciarAprendizajeAuditor() {
+      if (!confirm('¿Resetear las reglas aprendidas y bloqueos en cuarentena del Auditor (tus contadores de dinero no se borran)?')) return;
+      auditorBrain = crearCerebroAuditorBase();
+      auditorTrampasFiltradasHoySet.clear();
+      guardarLocalAuditor();
+      recalcularTodosLosTablerosConAuditor();
+    }
+
+    function exportarMemoriaAuditorJSON() {
+      const dataStr = JSON.stringify(auditorBrain, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `auditor_polyedge_memoria_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function importarMemoriaAuditorJSON(ev) {
+      const file = ev && ev.target && ev.target.files ? ev.target.files[0] : null;
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          if (parsed && typeof parsed === 'object' && parsed.ajustes) {
+            const base = crearCerebroAuditorBase();
+            auditorBrain = Object.assign(base, parsed);
+            auditorBrain.ajustes = Object.assign(base.ajustes, parsed.ajustes || {});
+            guardarLocalAuditor();
+            recalcularTodosLosTablerosConAuditor();
+            alert('✅ Memoria del Auditor restaurada con éxito.');
+          }
+        } catch (e) {
+          alert('Archivo JSON inválido.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function renderizarPanelAuditorCompleto() {
+      const glob = obtenerTotalesGlobalesBolsillo();
+      const tot = glob.wins + glob.losses;
+      const wr = tot > 0 ? Math.round((glob.wins / tot) * 100) : 0;
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      setTxt('akpi-wins', glob.wins);
+      setTxt('akpi-losses', glob.losses);
+      setTxt('akpi-wr', `${wr}%`);
+      setTxt('akpi-tot', `${(auditorBrain.autopsias || []).length} autopsias en memoria`);
+      setTxt('akpi-filtradas', auditorTrampasFiltradasHoySet.size);
+
+      const pnlEl = document.getElementById('akpi-pnl');
+      if (pnlEl) {
+        pnlEl.innerText = `${glob.pnl >= 0 ? '+' : '-'}$${Math.abs(glob.pnl).toFixed(2)}`;
+        pnlEl.className = `text-2xl font-black font-mono mt-0.5 ${glob.pnl > 0 ? 'text-emerald-400' : (glob.pnl < 0 ? 'text-red-400' : 'text-gray-200')}`;
+      }
+
+      const btnT = document.getElementById('btn-toggle-auditor');
+      const bdg = document.getElementById('badge-estado-auditor');
+      if (btnT) {
+        btnT.className = auditorBrain.enabled
+          ? 'px-3 py-1.5 rounded-lg bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-black transition cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400 text-amber-200 font-black transition cursor-pointer';
+        btnT.innerText = `🛡️ Auto-Protección: ${auditorBrain.enabled ? 'ON' : 'PAUSADA'}`;
+      }
+      if (bdg) {
+        bdg.innerText = auditorBrain.enabled ? 'ESCUDO ACTIVO 24/7' : 'EN PAUSA';
+        bdg.className = auditorBrain.enabled
+          ? 'text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/60 font-black'
+          : 'text-[10px] px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-200 border border-amber-400/60 font-black';
+      }
+
+      // 1) Caja de Auto-Calibración Matemática
+      const aj = auditorBrain.ajustes;
+      const boxCal = document.getElementById('auditor-box-calibracion');
+      if (boxCal) {
+        const filasCal = [
+          { lbl: '🏀 eBasket Colchón UNDER', val: aj.ebasketExtraUnderPts > 0 ? `+${aj.ebasketExtraUnderPts.toFixed(1)} pts extra` : 'Base exacta (+0.0 pts)', act: aj.ebasketExtraUnderPts > 0 },
+          { lbl: '🏀 eBasket Colchón OVER', val: aj.ebasketExtraOverPts > 0 ? `−${aj.ebasketExtraOverPts.toFixed(1)} pts extra` : 'Base exacta (0.0 pts)', act: aj.ebasketExtraOverPts > 0 },
+          { lbl: '💎 Francotirador Prob. Mínima', val: aj.sniperExtraProb > 0 ? `+${(aj.sniperExtraProb * 100).toFixed(1)}% más estricto` : 'Estándar (+0.0%)', act: aj.sniperExtraProb > 0 },
+          { lbl: '💎 Francotirador Tope Cuota', val: `≤ ${aj.sniperMaxK.toFixed(2)}x`, act: aj.sniperMaxK < 2.35 },
+          { lbl: '🚩 Corners Prob. Extra', val: aj.cornersExtraProb > 0 ? `+${(aj.cornersExtraProb * 100).toFixed(1)}% más estricto` : 'Estándar (+0.0%)', act: aj.cornersExtraProb > 0 },
+          { lbl: '🏒 Hockey NHL Ventaja Extra', val: aj.nhlExtraEdgeCents > 0 ? `+${aj.nhlExtraEdgeCents.toFixed(1)}¢ extra vs Vegas` : 'Estándar (+0.0¢)', act: aj.nhlExtraEdgeCents > 0 },
+          { lbl: '⚡ Poly Centavos Piso Mínimo', val: `≥ ${aj.rebotesMinCents.toFixed(1)}¢`, act: aj.rebotesMinCents > 0.5 }
+        ];
+        boxCal.innerHTML = filasCal.map(r => `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-gray-900/95 border ${r.act ? 'border-cyan-400/60' : 'border-gray-800'}">
+            <span class="text-gray-300 font-semibold">${r.lbl}</span>
+            <span class="font-mono font-black ${r.act ? 'text-cyan-300' : 'text-gray-400'}">${r.val}</span>
+          </div>
+        `).join('');
+      }
+
+      // 2) Caja de Cuarentena / Bloqueos Automáticos
+      const todosPatrones = Object.values(auditorBrain.patrones || {});
+      const bloqueados = todosPatrones.filter(p => p.bloqueado && !auditorBrain.perdonados[p.key]);
+      setTxt('auditor-cnt-bloqueos', `${bloqueados.length} bloqueos`);
+      const boxBloq = document.getElementById('auditor-box-bloqueos');
+      if (boxBloq) {
+        if (bloqueados.length === 0) {
+          boxBloq.innerHTML = `<div class="p-3 rounded-xl bg-gray-900/80 border border-gray-800 text-gray-400 text-center">Ninguna liga o mercado en cuarentena todavía. Cuando un patrón falle 3 veces seguidas o caiga ≤35%, quedará bloqueado aquí automáticamente.</div>`;
+        } else {
+          boxBloq.innerHTML = bloqueados.map(b => `
+            <div class="p-2.5 rounded-xl bg-red-950/45 border border-red-500/50 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-black text-red-200 truncate">🚫 ${escHtml(b.label)}</div>
+                <div class="text-[10px] text-gray-300">${escHtml(b.motivoBloqueo)}</div>
+              </div>
+              <button onclick="perdonarPatronAuditor('${b.key.replace(/'/g, "\\'")}')" class="shrink-0 px-2 py-1 rounded bg-gray-800 hover:bg-gray-700 text-amber-300 border border-amber-400/40 text-[10px] font-bold cursor-pointer">
+                Perdonar
+              </button>
+            </div>
+          `).join('');
+        }
+      }
+
+      // 3) Caja de Patrones Ganadores Comprobados
+      const ganadores = todosPatrones
+        .filter(p => p.wins >= 1 && p.pnlUsd > 0 && (p.wins / (p.wins + p.losses)) >= 0.60)
+        .sort((a, b) => b.pnlUsd - a.pnlUsd)
+        .slice(0, 10);
+      const boxGan = document.getElementById('auditor-box-ganadores');
+      if (boxGan) {
+        if (ganadores.length === 0) {
+          boxGan.innerHTML = `<div class="p-3 rounded-xl bg-gray-900/80 border border-gray-800 text-gray-400 text-center">A medida que tus jugadas fijadas cierren en verde, aquí aparecerán tus ligas y mercados más rentables.</div>`;
+        } else {
+          boxGan.innerHTML = ganadores.map(g => {
+            const wrG = Math.round((g.wins / (g.wins + g.losses)) * 100);
+            return `
+              <div class="p-2.5 rounded-xl bg-emerald-950/45 border border-emerald-500/45 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-black text-emerald-200 truncate">🏆 ${escHtml(g.label)}</div>
+                  <div class="text-[10px] text-gray-300">${g.wins}G - ${g.losses}P (${wrG}% acierto)</div>
+                </div>
+                <span class="shrink-0 font-mono font-black text-emerald-300">+$${g.pnlUsd.toFixed(2)}</span>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      // 4) Bitácora Forense de Autopsias
+      const boxAut = document.getElementById('auditor-lista-autopsias');
+      if (boxAut) {
+        const lista = (auditorBrain.autopsias || []).filter(a => {
+          if (filtroBitacoraAuditor === 'LOSS') return a.res === 'LOSS';
+          if (filtroBitacoraAuditor === 'WIN') return a.res === 'WIN';
+          return true;
+        });
+
+        if (lista.length === 0) {
+          boxAut.innerHTML = `<div class="p-6 rounded-xl bg-gray-900/80 border border-gray-800 text-xs text-gray-400 text-center">Aún no hay autopsias registradas con este filtro. Apenas fijes jugadas y terminen los partidos, el Auditor escribirá aquí cada diagnóstico y regla aprendida.</div>`;
+        } else {
+          boxAut.innerHTML = lista.slice(0, 50).map(a => {
+            const esW = a.res === 'WIN';
+            return `
+              <div class="p-3.5 rounded-xl bg-gray-900/95 border-l-4 ${esW ? 'border-emerald-400' : 'border-red-500'} border border-gray-800 space-y-1.5 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2 py-0.5 rounded font-black text-[10px] ${esW ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-red-500/20 text-red-300 border border-red-400/40'}">
+                      ${esW ? '🏆 GANADA' : '❌ PERDIDA · AUTOPSIA'}
+                    </span>
+                    <span class="px-2 py-0.5 rounded bg-gray-800 text-cyan-300 font-bold text-[10px]">${escHtml(a.motor)}</span>
+                    <span class="font-black text-white">${escHtml(a.titulo)}</span>
+                    <span class="font-mono text-amber-300 font-bold">@ ${a.cuota.toFixed(2)}x</span>
+                  </div>
+                  <div class="flex items-center gap-2 text-[11px]">
+                    <span class="font-mono font-black ${a.pnlUsd >= 0 ? 'text-emerald-300' : 'text-red-300'}">${a.pnlUsd >= 0 ? '+' : '-'}$${Math.abs(a.pnlUsd).toFixed(2)}</span>
+                    <span class="text-gray-500">${escHtml(a.fecha)}</span>
+                  </div>
+                </div>
+                <div class="text-gray-300"><b>🔍 Diagnóstico:</b> ${escHtml(a.causaRaiz)}</div>
+                <div class="text-cyan-300 font-semibold"><b>🧠 Aprendizaje Aplicado:</b> ${escHtml(a.accionAprendida)}</div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       cargarTodoLocal();
       cargarLocalRacing();
@@ -9562,11 +10734,15 @@
       cargarLocalCorners();
       cargarLocalRebotes();
       cargarLocalSniper();
+      cargarLocalAuditor();
+      auditorEscanearHistorialExistente(true);
 
       // Restaurar último entorno elegido (por defecto abrir el nuevo Francotirador +EV si no hay uno previo)
       try {
         const savedEnv = JSON.parse(localStorage.getItem(STORAGE_ENV_MODE_KEY) || '{}');
-        if (savedEnv && savedEnv.modo === 'sniper') {
+        if (savedEnv && savedEnv.modo === 'auditor') {
+          cambiarEntornoPrincipal('auditor');
+        } else if (savedEnv && savedEnv.modo === 'sniper') {
           cambiarEntornoPrincipal('sniper');
         } else if (savedEnv && savedEnv.modo === 'rebotes') {
           cambiarEntornoPrincipal('rebotes');
