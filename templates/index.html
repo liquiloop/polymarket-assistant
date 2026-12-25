@@ -9174,6 +9174,9 @@
                   // Datos Polymarket
                   marketId: String(m.id),
                   urlPoly: `https://polymarket.com/event/${slug}`,
+                  polyTeam0: partesVs[0].trim(),
+                  polyTeam1: partesVs[1].trim(),
+                  polyComboSlot: esDraw ? 'DRAW' : (intersectaTokensSniper(tokGt, tokP0) ? 'TOP' : 'BOT'),
                   polyTipo: 'BINARY',
                   polyLinea: '',
                   polyAbsLinea: '',
@@ -9308,6 +9311,9 @@
                   volUsd,
                   marketId: String(m.id),
                   urlPoly: `https://polymarket.com/event/${slug}`,
+                  polyTeam0: partesVs[0].trim(),
+                  polyTeam1: partesVs[1].trim(),
+                  polyComboSlot: idx === 0 ? 'TOP' : 'BOT',
                   polyTipo: 'ML',
                   polyLinea: '',
                   polyAbsLinea: '',
@@ -9392,6 +9398,9 @@
                   volUsd,
                   marketId: String(m.id),
                   urlPoly: `https://polymarket.com/event/${slug}`,
+                  polyTeam0: partesVs[0].trim(),
+                  polyTeam1: partesVs[1].trim(),
+                  polyComboSlot: esOver ? 'OVER' : 'UNDER',
                   polyTipo: 'OU',
                   polyLinea: linStr,
                   polyAbsLinea: linStr,
@@ -9645,6 +9654,19 @@
       return { sportCat: pref || 'soccer', sportFilter: ['futbol', 'fútbol', 'soccer'] };
     }
 
+    function extraerTerminosLupaPoly(t0, t1) {
+      const stop = new Set(['fc', 'cf', 'sc', 'ac', 'club', 'team', 'esports', 'gaming', 'the', 'city', 'united', 'real', 'sporting']);
+      const terms = [];
+      for (const raw of [t0, t1]) {
+        const clean = String(raw || '').replace(/\(.*?\)/g, '').trim();
+        if (clean.length >= 4 && clean.length <= 22) terms.push(clean);
+        const words = clean.split(/\s+/).filter(w => w.length >= 4 && !stop.has(w.toLowerCase()));
+        words.sort((a, b) => b.length - a.length);
+        if (words[0]) terms.push(words[0]);
+      }
+      return Array.from(new Set(terms)).slice(0, 4);
+    }
+
     function lanzarComboNativoPolymarket() {
       if (sniperDobleActual.length < 2) return;
       guardarConfig();
@@ -9653,13 +9675,19 @@
       const legs = sniperDobleActual.map(x => {
         const slug = String(x.urlPoly || '').split('/event/')[1] || '';
         const sf = obtenerFiltroDeporteComboPoly(x.urlPoly, x.deporte);
+        const pT0 = x.polyTeam0 || (x.titulo.split(' vs ')[0] || '').trim();
+        const pT1 = x.polyTeam1 || (x.titulo.split(' vs ')[1] || '').trim();
         return {
           slug,
           sportCat: sf.sportCat,
           sportFilter: sf.sportFilter,
+          polyTeam0: pT0,
+          polyTeam1: pT1,
+          comboSlot: x.polyComboSlot || '',
+          searchTerms: extraerTerminosLupaPoly(pT0, pT1),
           titulo: x.titulo,
-          home: x.bcHome || x.titulo.split(' vs ')[0] || '',
-          away: x.bcAway || x.titulo.split(' vs ')[1] || '',
+          home: x.bcHome || pT0,
+          away: x.bcAway || pT1,
           etiqueta: x.etiquetaJugada,
           tipo: x.polyTipo,
           linea: String(x.polyLinea || ''),
@@ -9667,7 +9695,7 @@
           outcome: String(x.polyOutcome || ''),
           abbr: String(x.polyAbbr || ''),
           subq: String(x.polySubq || ''),
-          q: x.titulo
+          q: `${pT0} vs ${pT1}`
         };
       });
 

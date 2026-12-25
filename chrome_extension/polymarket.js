@@ -158,7 +158,7 @@
       document.body.appendChild(banner);
     }
     banner.style.background = colorBg;
-    banner.innerHTML = `<span>🧠 <b>PolyEdge v3.3:</b> ${texto}</span>`;
+    banner.innerHTML = `<span>🧠 <b>PolyEdge v3.4:</b> ${texto}</span>`;
   }
 
   function esElementoVisiblePoly(el) {
@@ -943,130 +943,209 @@
     return Array.from(document.querySelectorAll(`[data-combo-rail-group="sports:${slug}"]`)).some(esElementoVisiblePoly);
   }
 
-  function buscarYClickearBotonDePataEnComboPage(leg) {
-    const pathActual = window.location.pathname || "";
-    const enPaginaDedicada = leg.slug && pathActual.includes(leg.slug);
-
-    // 1) Si estamos dentro de /combos/sports/<sport>/<slug>, usar los buscadores de tarjetas del partido dedicado
-    if (enPaginaDedicada) {
-      if (leg.tipo === "OU" && leg.linea) {
-        const tCard = encontrarTarjetaTotalsCompleta();
-        if (tCard) {
-          const btn = clickBotonOverUnderEnTotals(tCard, leg);
-          if (btn) return btn;
-        }
-      } else {
-        const mlCard = encontrarTarjetaMoneyline();
-        if (mlCard) {
-          const btn = clickBotonEquipoEnMoneyline(mlCard, {
-            outcome: leg.subq || leg.outcome,
-            abbr: leg.abbr,
-            q: leg.q
-          });
-          if (btn) return btn;
-        }
-      }
+  async function escribirEnLupaCombosPoly(termino) {
+    const labelSearch = Array.from(document.querySelectorAll('main label[data-slot="search-input"], label[data-slot="search-input"]')).find(esElementoVisiblePoly);
+    let inp = document.getElementById("sports-search-input");
+    if (!inp && labelSearch) {
+      dispararClickLimpioUnico(labelSearch);
+      await new Promise(r => setTimeout(r, 220));
+      inp = document.getElementById("sports-search-input") || labelSearch.querySelector("input");
     }
+    if (!inp) return false;
+    if (labelSearch && !esElementoVisiblePoly(inp)) {
+      dispararClickLimpioUnico(labelSearch);
+      await new Promise(r => setTimeout(r, 180));
+    }
+    try { inp.focus(); } catch (e) {}
+    setReactInputValue(inp, "");
+    await new Promise(r => setTimeout(r, 90));
+    setReactInputValue(inp, termino);
+    await new Promise(r => setTimeout(r, 520));
+    return true;
+  }
 
-    // 2) Buscar la tarjeta del partido dentro de la lista general de /combos o /es/combos
-    const tHome = tokensLimpiosComboPoly(leg.home);
-    const tAway = tokensLimpiosComboPoly(leg.away);
-    let tarjetaPartido = null;
+  async function limpiarLupaCombosPoly() {
+    const btnClear = Array.from(document.querySelectorAll('main button[aria-label="Clear search"], button[aria-label="Clear search"]')).find(esElementoVisiblePoly);
+    if (btnClear) {
+      dispararClickLimpioUnico(btnClear);
+      await new Promise(r => setTimeout(r, 260));
+      return;
+    }
+    const inp = document.getElementById("sports-search-input");
+    if (inp && inp.value) {
+      setReactInputValue(inp, "");
+      await new Promise(r => setTimeout(r, 260));
+    }
+  }
 
-    // Primero por enlace de combo del partido si está en el DOM
+  function encontrarTarjetaPartidoEnListaCombos(leg) {
+    const t0 = tokensLimpiosComboPoly(leg.polyTeam0 || leg.home);
+    const t1 = tokensLimpiosComboPoly(leg.polyTeam1 || leg.away);
+
+    // 1) Coincidencia exacta por slug en el enlace overlay <a href*="<slug>"> de la tarjeta (sin tope de <=9 botones para soportar Fútbol de 14 nodos / 7 visibles!)
     if (leg.slug) {
-      const linkEv = Array.from(document.querySelectorAll(`a[href*="${leg.slug}"]`)).find(a => {
-        let p = a.parentElement;
-        for (let u = 0; u < 6 && p; u++) {
-          if (p.querySelectorAll("button.trading-button").length >= 2 && esElementoVisiblePoly(p)) return true;
-          p = p.parentElement;
-        }
-        return false;
-      });
-      if (linkEv) {
-        let curr = linkEv.parentElement;
-        for (let u = 0; u < 6 && curr; u++) {
-          if (curr.querySelectorAll("button.trading-button").length >= 2 && esElementoVisiblePoly(curr)) {
-            tarjetaPartido = curr;
-            break;
+      const links = Array.from(document.querySelectorAll(`a[href*="${leg.slug}"]`));
+      for (const a of links) {
+        let curr = a.parentElement;
+        for (let u = 0; u < 8 && curr; u++) {
+          const visBtns = Array.from(curr.querySelectorAll("button.trading-button")).filter(esElementoVisiblePoly);
+          if (visBtns.length >= 2 && visBtns.length <= 10 && esElementoVisiblePoly(curr)) {
+            return { card: curr, hrefDetalle: a.getAttribute("href") || "" };
           }
           curr = curr.parentElement;
         }
       }
     }
 
-    // Respaldo por coincidencia de nombres de ambos equipos en la tarjeta
-    if (!tarjetaPartido && tHome.length && tAway.length) {
-      const bloques = Array.from(document.querySelectorAll("div, section, article")).filter(el => {
+    // 2) Respaldo por tokens de ambos equipos dentro de tarjetas visibles en main
+    if (t0.length && t1.length) {
+      const bloques = Array.from(document.querySelectorAll("main div, main section, main article, div")).filter(el => {
         if (!esElementoVisiblePoly(el)) return false;
-        const btns = el.querySelectorAll("button.trading-button");
-        return btns.length >= 2 && btns.length <= 9;
+        const visBtns = Array.from(el.querySelectorAll("button.trading-button")).filter(esElementoVisiblePoly);
+        return visBtns.length >= 2 && visBtns.length <= 8;
       });
+      let mejor = null;
       let menorTam = Infinity;
       for (const b of bloques) {
         const txt = (b.innerText || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-        if (txt.length > 520) continue;
-        const okH = tHome.some(w => txt.includes(w));
-        const okA = tAway.some(w => txt.includes(w));
-        if (okH && okA && txt.length < menorTam) {
+        if (txt.length > 560) continue;
+        if (t0.some(w => txt.includes(w)) && t1.some(w => txt.includes(w)) && txt.length < menorTam) {
           menorTam = txt.length;
-          tarjetaPartido = b;
+          mejor = b;
         }
+      }
+      if (mejor) {
+        const aLink = mejor.querySelector('a[href*="/combos/"]');
+        return { card: mejor, hrefDetalle: aLink ? (aLink.getAttribute("href") || "") : "" };
       }
     }
 
-    if (!tarjetaPartido) return null;
+    return null;
+  }
+
+  async function seleccionarPataEnPaginaDetalleCombo(leg) {
+    if (leg.tipo === "OU" && leg.linea) {
+      const tCard = encontrarTarjetaTotalsCompleta();
+      if (tCard) {
+        await seleccionarLineaEnCarrusel(tCard, leg.linea);
+        const btn = clickBotonOverUnderEnTotals(tCard, leg);
+        if (btn) return btn;
+      }
+      return null;
+    }
+
+    // Moneyline en página dedicada (#moneyline-button-section o tarjeta Moneyline)
+    const secMl = Array.from(document.querySelectorAll("#moneyline-button-section")).find(esElementoVisiblePoly) || encontrarTarjetaMoneyline();
+    if (!secMl) return null;
+    const mlBtns = Array.from(secMl.querySelectorAll("button.trading-button")).filter(b => !b.disabled && esElementoVisiblePoly(b));
+    if (mlBtns.length < 2) return null;
+
+    const es3Way = mlBtns.length === 3;
+    let elegido = null;
+    if (leg.comboSlot === "DRAW" && es3Way) {
+      elegido = mlBtns[1];
+    } else if (leg.abbr) {
+      const ab = leg.abbr.toLowerCase();
+      elegido = mlBtns.find(b => (b.innerText || "").replace(/\s+/g, "").toLowerCase().startsWith(ab));
+    }
+    if (!elegido) {
+      const words = tokensLimpiosComboPoly(leg.subq || leg.outcome);
+      if (words.length) {
+        elegido = mlBtns.find(b => {
+          const bt = (b.innerText || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          return words.some(w => bt.includes(w));
+        });
+      }
+    }
+    if (!elegido) {
+      elegido = leg.comboSlot === "TOP" ? mlBtns[0] : mlBtns[es3Way ? 2 : 1];
+    }
+    if (elegido) {
+      elegido.style.outline = "3px solid #a855f7";
+      const yaSel = elegido.querySelector('.trading-button-text[data-selected="true"]');
+      if (!yaSel) dispararClickLimpioUnico(elegido.querySelector("span") || elegido);
+      return elegido;
+    }
+    return null;
+  }
+
+  function clickearBotonEnTarjetaListaCombos(cardInfo, leg) {
+    if (!cardInfo || !cardInfo.card) return { btn: null, necesitaDetalleHref: "" };
+    const tarjetaPartido = cardInfo.card;
 
     try { tarjetaPartido.scrollIntoView({ behavior: "instant", block: "center" }); } catch (e) {}
     tarjetaPartido.style.outline = "2px solid #c084fc";
     tarjetaPartido.style.borderRadius = "12px";
 
-    const tradingBtns = Array.from(tarjetaPartido.querySelectorAll("button.trading-button")).filter(b => !b.disabled && esElementoVisiblePoly(b));
-    if (tradingBtns.length === 0) return null;
+    // IMPORTANTE: Filtrar SOLO botones visibles!
+    // En 2-way hay 6 visibles columna por columna: [0: Top ML, 1: Bot ML, 2: Top Spread, 3: Bot Spread, 4: Over, 5: Under]
+    // En 3-way Fútbol hay 7 visibles columna por columna: [0: Top Win, 1: Draw, 2: Bot Win, 3: Top Spread, 4: Bot Spread, 5: Over, 6: Under]
+    const visBtns = Array.from(tarjetaPartido.querySelectorAll("button.trading-button")).filter(b => !b.disabled && esElementoVisiblePoly(b));
+    if (visBtns.length < 2) return { btn: null, necesitaDetalleHref: "" };
 
-    let elegido = null;
     if (leg.tipo === "OU" && leg.linea) {
       const esOver = leg.side !== "UNDER";
       const pref = esOver ? "o" : "u";
       const pal = esOver ? "over" : "under";
-      elegido = tradingBtns.find(b => {
+      const btnOu = visBtns.find(b => {
         const t = (b.innerText || "").replace(/\s+/g, " ").trim().toLowerCase();
         return t.includes(leg.linea) && (t.startsWith(`${pref} `) || t.startsWith(`${pref}${leg.linea}`) || t.startsWith(pal));
       });
-    } else {
-      const abbrLow = (leg.abbr || "").toLowerCase();
-      const targetTxt = (leg.subq || leg.outcome || "").toLowerCase();
-      const targetWords = tokensLimpiosComboPoly(targetTxt);
+      if (btnOu) {
+        btnOu.style.outline = "3px solid #a855f7";
+        if (!btnOu.querySelector('.trading-button-text[data-selected="true"]')) {
+          dispararClickLimpioUnico(btnOu.querySelector("span") || btnOu);
+        }
+        return { btn: btnOu, necesitaDetalleHref: "" };
+      }
+      // Si la tarjeta muestra otra línea principal (ej. 51.5 y buscamos 49.5), abrir el enlace oficial de detalle de la tarjeta!
+      return { btn: null, necesitaDetalleHref: cardInfo.hrefDetalle || "" };
+    }
 
-      if (abbrLow) {
-        elegido = tradingBtns.find(b => (b.innerText || "").replace(/\s+/g, "").toLowerCase().startsWith(abbrLow));
-      }
-      if (!elegido && /empate|draw/i.test(targetTxt) && tradingBtns.length === 3) {
-        elegido = tradingBtns[1];
-      }
-      if (!elegido && targetWords.length) {
-        elegido = tradingBtns.find(b => {
+    // Seleccionar ESTRICTAMENTE de la columna Moneyline (primeros 2 botones en 2-way o primeros 3 en 3-way Fútbol), jamás Spread ni Total!
+    const es3Way = visBtns.length === 7 || visBtns.length === 3 || visBtns.some(b => /^\s*(draw|empate)\b/i.test((b.innerText || "").trim()));
+    const mlBtns = visBtns.slice(0, es3Way ? 3 : 2);
+
+    let elegido = null;
+    const targetTxt = (leg.subq || leg.outcome || "").toLowerCase();
+    if ((leg.comboSlot === "DRAW" || /\b(draw|empate)\b/i.test(targetTxt)) && es3Way) {
+      elegido = mlBtns[1];
+    }
+    if (!elegido && leg.abbr) {
+      const ab = leg.abbr.toLowerCase();
+      elegido = mlBtns.find(b => (b.innerText || "").replace(/\s+/g, "").toLowerCase().startsWith(ab));
+    }
+    if (!elegido) {
+      const targetWords = tokensLimpiosComboPoly(targetTxt);
+      if (targetWords.length) {
+        elegido = mlBtns.find(b => {
           const bt = (b.innerText || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
           return targetWords.some(w => bt.includes(w));
         });
       }
-      if (!elegido && tradingBtns.length >= 2) {
-        // En tarjetas de lista de Combos, los primeros 2-3 botones corresponden a Moneyline (Equipo 1 / [Empate] / Equipo 2)
-        const esEqHome = tokensLimpiosComboPoly(targetTxt).some(w => tHome.includes(w));
-        const esEqAway = tokensLimpiosComboPoly(targetTxt).some(w => tAway.includes(w));
-        if (esEqHome) elegido = tradingBtns[0];
-        else if (esEqAway) elegido = tradingBtns[tradingBtns.length >= 3 && tradingBtns.length <= 3 ? 2 : 1];
+    }
+    if (!elegido) {
+      // Posición exacta verificada en Polymarket: Top Row = polyTeam0 (mlBtns[0]), Bottom Row = polyTeam1 (mlBtns[1 o 2])
+      if (leg.comboSlot === "TOP") {
+        elegido = mlBtns[0];
+      } else if (leg.comboSlot === "BOT") {
+        elegido = mlBtns[es3Way ? 2 : 1];
+      } else {
+        const t0 = tokensLimpiosComboPoly(leg.polyTeam0 || leg.home);
+        const t1 = tokensLimpiosComboPoly(leg.polyTeam1 || leg.away);
+        const tw = tokensLimpiosComboPoly(targetTxt);
+        if (tw.some(w => t0.includes(w))) elegido = mlBtns[0];
+        else if (tw.some(w => t1.includes(w))) elegido = mlBtns[es3Way ? 2 : 1];
       }
     }
 
-    if (!elegido) return null;
+    if (!elegido) return { btn: null, necesitaDetalleHref: "" };
 
-    const spanSelected = elegido.querySelector('.trading-button-text[data-selected="true"]');
     elegido.style.outline = "3px solid #a855f7";
-    if (!spanSelected) {
+    if (!elegido.querySelector('.trading-button-text[data-selected="true"]')) {
       dispararClickLimpioUnico(elegido.querySelector("span") || elegido);
     }
-    return elegido;
+    return { btn: elegido, necesitaDetalleHref: "" };
   }
 
   async function ejecutarComboNativoPolymarket(comboCfg) {
@@ -1083,33 +1162,55 @@
     const path = window.location.pathname || "";
     const prefijoIdioma = /^\/es(\/|$)/.test(path) ? "/es" : "";
 
-    // Si estamos fuera de /combos (ej. en /sports), entrar a /combos primero
+    // Si estamos fuera de /combos, entrar a /combos primero
     if (!path.includes("/combos")) {
       mostrarBannerPoly("🟣 Abriendo constructor oficial «Crear un combo» de Polymarket...", "#7e22ce");
-      const btnCrear = Array.from(document.querySelectorAll('a[href$="/combos"], a[data-polykit="true"][href*="/combos"]')).find(esElementoVisiblePoly);
-      if (btnCrear) {
-        dispararClickLimpioUnico(btnCrear);
-        await new Promise(r => setTimeout(r, 900));
+      window.location.href = `${prefijoIdioma}/combos`;
+      return;
+    }
+
+    const totalMeta = comboCfg.legs.length;
+
+    // Esperar hidratación de la página de Combos
+    for (let w = 0; w < 24; w++) {
+      const hayUI = Array.from(document.querySelectorAll('[data-combo-rail-scroll-content="true"], button.trading-button')).some(esElementoVisiblePoly);
+      if (hayUI) break;
+      await new Promise(r => setTimeout(r, 250));
+    }
+
+    // Si venimos de abrir la página dedicada de detalle de un partido (ej. para elegir una línea Total alternativa), marcarla aquí y volver a /combos!
+    const legActual = comboCfg.legs[comboCfg.stepIdx];
+    if (legActual && legActual.slug && path.includes(legActual.slug)) {
+      mostrarBannerPoly(`🟣 Marcando línea dedicada «${legActual.etiqueta}»...`, "#7e22ce");
+      const patasAntes = contarPatasVisiblesEnComboRail();
+      for (let w = 0; w < 14; w++) {
+        const btnDet = await seleccionarPataEnPaginaDetalleCombo(legActual);
+        if (btnDet) {
+          await new Promise(r => setTimeout(r, 550));
+          if (estaSlugEnComboRailVisible(legActual.slug) || contarPatasVisiblesEnComboRail() > patasAntes) break;
+        }
+        await new Promise(r => setTimeout(r, 300));
       }
-      if (!(window.location.pathname || "").includes("/combos")) {
+      comboCfg.stepIdx += 1;
+      guardarProgresoComboPoly(comboCfg);
+      if (comboCfg.stepIdx < comboCfg.legs.length) {
         window.location.href = `${prefijoIdioma}/combos`;
         return;
       }
     }
 
-    const totalMeta = comboCfg.legs.length;
-    mostrarBannerPoly(`🟣 Preparando Combo Polymarket (${totalMeta} favoritos verificados)...`, "#7e22ce");
-
-    // Esperar a que hidrate el panel derecho de Combo
-    for (let w = 0; w < 22; w++) {
-      const hayRail = Array.from(document.querySelectorAll('[data-combo-rail-scroll-content="true"], button.trading-button')).some(esElementoVisiblePoly);
-      if (hayRail) break;
-      await new Promise(r => setTimeout(r, 260));
+    // Asegurarnos de estar en la vista general "Todos" de /combos (no encerrados dentro de /combos/sports/nfl)
+    if (/\/combos\/(sports|esports)\//i.test(window.location.pathname || "") && comboCfg.stepIdx < comboCfg.legs.length) {
+      const tabTodos = Array.from(document.querySelectorAll('a[href="/es/combos"], a[href="/combos"]')).find(esElementoVisiblePoly);
+      if (tabTodos) {
+        dispararClickLimpioUnico(tabTodos);
+        await new Promise(r => setTimeout(r, 650));
+      }
     }
 
     // Limpiar selecciones viejas del cupón Combo una sola vez al iniciar
     if (!comboCfg.clearedOnce) {
-      await new Promise(r => setTimeout(r, 500));
+      await new Promise(r => setTimeout(r, 450));
       if (contarPatasVisiblesEnComboRail() > 0) {
         const btnBorrarTodo = Array.from(document.querySelectorAll("header button, button")).find(b => {
           if (!esElementoVisiblePoly(b)) return false;
@@ -1131,7 +1232,7 @@
       guardarProgresoComboPoly(comboCfg);
     }
 
-    // Recorrer cada pata del Combo
+    // Recorrer cada pata usando la LUPA BUSCADORA INLINE (#sports-search-input) en /combos!
     while (comboCfg.stepIdx < comboCfg.legs.length) {
       const idx = comboCfg.stepIdx;
       const leg = comboCfg.legs[idx];
@@ -1142,62 +1243,61 @@
         continue;
       }
 
-      mostrarBannerPoly(`🟣 Combo Poly (${idx + 1}/${totalMeta}): buscando «${leg.etiqueta}» (${leg.titulo})...`, "#7e22ce");
+      mostrarBannerPoly(`🟣 Combo Poly (${idx + 1}/${totalMeta}): buscando con lupa «${leg.etiqueta}» (${leg.titulo})...`, "#7e22ce");
       const patasAntes = contarPatasVisiblesEnComboRail();
       let agregada = false;
+      let hrefDetallePendiente = "";
 
-      // Intento 1: Buscar en la vista actual (y filtrando la categoría del deporte en la barra izquierda si no aparece aún)
-      for (let intento = 0; intento < 8; intento++) {
-        const btn = buscarYClickearBotonDePataEnComboPage(leg);
-        if (btn) {
-          for (let w = 0; w < 8; w++) {
-            await new Promise(r => setTimeout(r, 220));
-            if (estaSlugEnComboRailVisible(leg.slug) || contarPatasVisiblesEnComboRail() > patasAntes) {
-              agregada = true;
-              break;
+      const terminos = Array.isArray(leg.searchTerms) && leg.searchTerms.length > 0
+        ? leg.searchTerms
+        : [leg.polyTeam0, leg.polyTeam1, leg.home, leg.away].filter(Boolean);
+
+      // Primero revisar si ya está visible sin buscar; si no, buscar término por término en #sports-search-input
+      const intentosBusqueda = ["", ...terminos];
+      for (const term of intentosBusqueda) {
+        if (term) {
+          await escribirEnLupaCombosPoly(term);
+        }
+
+        const cardInfo = encontrarTarjetaPartidoEnListaCombos(leg);
+        if (cardInfo) {
+          const resClick = clickearBotonEnTarjetaListaCombos(cardInfo, leg);
+          if (resClick.necesitaDetalleHref) {
+            hrefDetallePendiente = resClick.necesitaDetalleHref;
+            break;
+          }
+          if (resClick.btn) {
+            for (let w = 0; w < 9; w++) {
+              await new Promise(r => setTimeout(r, 220));
+              if (estaSlugEnComboRailVisible(leg.slug) || contarPatasVisiblesEnComboRail() > patasAntes) {
+                agregada = true;
+                break;
+              }
             }
-          }
-          if (agregada) break;
-        }
-
-        // En intento 1, clicar el deporte en el menú lateral izquierdo de /combos para filtrar sin recargar
-        if (intento === 1 && leg.sportFilter) {
-          const filtros = Array.from(document.querySelectorAll('a[href*="/combos/sports/"], aside button, aside a, nav a')).filter(esElementoVisiblePoly);
-          const fMatch = filtros.find(el => {
-            const t = (el.innerText || "").toLowerCase();
-            const hr = (el.getAttribute("href") || "").toLowerCase();
-            return leg.sportFilter.some(sf => t.includes(sf) || hr.endsWith(`/${sf}`));
-          });
-          if (fMatch) {
-            dispararClickLimpioUnico(fMatch);
-            await new Promise(r => setTimeout(r, 700));
+            if (agregada) break;
           }
         }
-
-        if (intento === 3 || intento === 5) {
-          window.scrollBy({ top: 550, behavior: "instant" });
-        }
-        await new Promise(r => setTimeout(r, 320));
       }
 
+      await limpiarLupaCombosPoly();
+
       if (agregada) {
-        window.scrollTo({ top: 0, behavior: "instant" });
         comboCfg.stepIdx += 1;
         guardarProgresoComboPoly(comboCfg);
-        await new Promise(r => setTimeout(r, 260));
+        await new Promise(r => setTimeout(r, 220));
         continue;
       }
 
-      // Intento 2: Navegar a la ruta directa de Combo del partido (/combos/sports/<sportCat>/<slug>); Polymarket conserva el cupón en storage!
-      if (leg.slug && leg.sportCat && !(comboCfg.triedDirectSlug || {})[leg.slug]) {
+      // Si era una línea Total alternativa que requiere abrir el href real de la tarjeta
+      if (hrefDetallePendiente && !(comboCfg.triedDirectSlug || {})[leg.slug]) {
         comboCfg.triedDirectSlug = comboCfg.triedDirectSlug || {};
         comboCfg.triedDirectSlug[leg.slug] = true;
         guardarProgresoComboPoly(comboCfg);
-        window.location.href = `${prefijoIdioma}/combos/sports/${leg.sportCat}/${leg.slug}`;
+        window.location.href = hrefDetallePendiente;
         return;
       }
 
-      // Si ese partido puntual no es elegible para Combo en Polymarket, avanzar al siguiente sin trabarse
+      // Si ese partido puntual no está habilitado por Polymarket dentro de /combos, avanzar al siguiente
       comboCfg.stepIdx += 1;
       guardarProgresoComboPoly(comboCfg);
     }
