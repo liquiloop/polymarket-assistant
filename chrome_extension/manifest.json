@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "PolyEdge & BC Strategy v3.4 — Combos Polymarket Lupa + Auditor IA + Francotirador +EV + Racing 76%",
-  "version": "3.4.0",
-  "description": "Buscador Lupa Combos Polymarket + Auditor Auto-Aprendiz + Francotirador +EV Real + Racing 1a1 + eBasket + Corners.",
+  "name": "PolyEdge & BC Strategy v3.5 — Combos Polymarket MAIN + Auditor IA + Francotirador +EV + Racing 76%",
+  "version": "3.5.0",
+  "description": "Combos Nativos Polymarket en MAIN world + Auditor Auto-Aprendiz + Francotirador +EV Real + Racing 1a1 76%.",
   "permissions": ["tabs", "storage"],
   "background": {
     "service_worker": "background.js"
@@ -33,8 +33,17 @@
         "https://polymarket.com/*",
         "https://*.polymarket.com/*"
       ],
-      "js": ["polymarket.js"],
+      "js": ["poly_bridge.js"],
       "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://polymarket.com/*",
+        "https://*.polymarket.com/*"
+      ],
+      "js": ["polymarket.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
     }
   ]
 }

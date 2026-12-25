@@ -9331,7 +9331,7 @@
                   bcEgmkt: 'WIN2',
                   bcOutid: outBcId,
                   bcLinea: '',
-                  rankScore: probConsenso * 100 + Math.max(0, Math.max(evMejor, evCruzado)) * 3.4 + (tieneBc2 ? 24 : 0) + (esVivo ? 14 : 0)
+                  rankScore: probConsenso * 100 + Math.max(0, Math.max(evMejor, evCruzado)) * 3.4 + (tieneBc2 ? 24 : 0) + (esVivo ? 14 : 0) + 12
                 });
               }
             } else if (smt === 'totals' && bcMatch) {
@@ -9351,7 +9351,8 @@
                 const outBcId = esOver ? '12' : '13';
                 const askP = asks[idx];
                 const bidP = bids[idx];
-                if (askP <= 0.18 || askP >= 0.80) continue;
+                // En Totales solo líneas principales líquidas (evita líneas extremas ilíquidas que no están en la portada de Combos)
+                if (askP <= 0.35 || askP >= 0.67 || (askP - bidP) > 0.035) continue;
 
                 const pPoly = (askP + bidP) / 2.0;
                 const kPoly = 1.0 / askP;
@@ -9550,13 +9551,16 @@
       if (btnVac) btnVac.classList.add('hidden');
       if (tit) tit.innerText = `🟣 Multiplicador Inteligente (Polymarket Combos & BC.GAME): ${sniperTamanoDoble} Mejores Favoritos Verificados`;
 
-      // Preferir partidos cruzados (que sirven TANTO para Polymarket Combo COMO para BC.GAME Combo), completando con favoritos líquidos de Polymarket si faltan
-      const cruzados = sniperOportunidadesEvaluadas
-        .filter(x => x.tieneBc && x.kPoly >= 1.28 && x.kPoly <= 2.15 && x.probConsenso >= 0.56)
+      // En el Armador de Combo priorizamos Ganador (Moneyline / 1x2) que siempre están disponibles directo en la portada de /es/combos en 1 clic sin líneas alternativas ocultas!
+      const esGanadorDirecto = (x) => x.polyTipo === 'ML' || x.polyTipo === 'BINARY';
+      const cruzadosMl = sniperOportunidadesEvaluadas
+        .filter(x => x.tieneBc && esGanadorDirecto(x) && x.kPoly >= 1.28 && x.kPoly <= 2.15 && x.probConsenso >= 0.56)
         .sort((a, b) => (b.probConsenso * b.cuotaMejor) - (a.probConsenso * a.cuotaMejor));
-      const soloPoly = sniperOportunidadesEvaluadas
-        .filter(x => !x.tieneBc && x.kPoly >= 1.28 && x.kPoly <= 2.05 && x.probConsenso >= 0.58);
-      const pool = [...cruzados, ...soloPoly];
+      const soloPolyMl = sniperOportunidadesEvaluadas
+        .filter(x => !x.tieneBc && esGanadorDirecto(x) && x.kPoly >= 1.28 && x.kPoly <= 2.05 && x.probConsenso >= 0.58);
+      const otrosTotales = sniperOportunidadesEvaluadas
+        .filter(x => !esGanadorDirecto(x) && x.kPoly >= 1.32 && x.kPoly <= 2.10 && x.probConsenso >= 0.56);
+      const pool = [...cruzadosMl, ...soloPolyMl, ...otrosTotales];
 
       if (pool.length < 2) {
         sniperDobleActual = pool.slice(0, sniperTamanoDoble);

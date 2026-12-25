@@ -28,12 +28,20 @@
     } catch (e) {}
   }
 
-  function reportarResultadoMaster(payload) {
+  function enviarMensajeExtensionPoly(payload) {
     try {
       if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.sendMessage) {
-        chrome.runtime.sendMessage(Object.assign({ type: "POLYEDGE_MASTER_ACK" }, payload));
+        chrome.runtime.sendMessage(payload);
+        return;
       }
     } catch (e) {}
+    try {
+      window.postMessage({ __polyedge_to_ext: true, payload }, "*");
+    } catch (e2) {}
+  }
+
+  function reportarResultadoMaster(payload) {
+    enviarMensajeExtensionPoly(Object.assign({ type: "POLYEDGE_MASTER_ACK" }, payload));
   }
 
   function capturarConfigPolymarket() {
@@ -158,7 +166,7 @@
       document.body.appendChild(banner);
     }
     banner.style.background = colorBg;
-    banner.innerHTML = `<span>🧠 <b>PolyEdge v3.4:</b> ${texto}</span>`;
+    banner.innerHTML = `<span>🧠 <b>PolyEdge v3.5:</b> ${texto}</span>`;
   }
 
   function esElementoVisiblePoly(el) {
@@ -192,19 +200,15 @@
     if (tracker) {
       try { tracker.setValue(prevVal); } catch (e) {}
     }
+    // Además invocar onChange directo en __reactProps$ si React 18 lo expone en world: MAIN
+    try {
+      const reactPropsKey = Object.keys(inputEl).find(k => k.startsWith("__reactProps$"));
+      if (reactPropsKey && inputEl[reactPropsKey] && typeof inputEl[reactPropsKey].onChange === "function") {
+        inputEl[reactPropsKey].onChange({ target: inputEl, currentTarget: inputEl });
+      }
+    } catch (e) {}
     inputEl.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true, data: strVal, inputType: "insertText" }));
     inputEl.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
-
-    // Puente MAIN-world para que el _valueTracker interno de React 18 en polymarket.com detecte el cambio incluso en inputs sin id (como Crear un combo)
-    try {
-      const attrTmp = "data-polyedge-react-inp";
-      inputEl.setAttribute(attrTmp, "1");
-      const sc = document.createElement("script");
-      sc.textContent = `(function(){var el=document.querySelector('[${attrTmp}="1"]');if(!el)return;var p=el.value;var s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set;if(s)s.call(el,${JSON.stringify(strVal)});if(el._valueTracker)el._valueTracker.setValue(p);el.dispatchEvent(new InputEvent("input",{bubbles:true,composed:true,data:${JSON.stringify(strVal)},inputType:"insertText"}));el.dispatchEvent(new Event("change",{bubbles:true,composed:true}));})();`;
-      (document.head || document.documentElement).appendChild(sc);
-      sc.remove();
-      inputEl.removeAttribute(attrTmp);
-    } catch (e) {}
   }
 
   function leerEfectivoVisible() {
@@ -905,7 +909,7 @@
         /\b(claim|reclamar|redeem)\b/i.test((b.innerText || "").trim())
       );
 
-      chrome.runtime.sendMessage({
+      enviarMensajeExtensionPoly({
         type: "POLYEDGE_PORTFOLIO_DATA",
         ok: true,
         cartera: mCartera ? mCartera[1] : "",
@@ -916,7 +920,7 @@
 
       mostrarBannerPoly(`✅ Cartera sincronizada con PolyEdge (${posiciones.length} posiciones detectadas).`, "#059669");
     } catch (e) {
-      chrome.runtime.sendMessage({
+      enviarMensajeExtensionPoly({
         type: "POLYEDGE_PORTFOLIO_DATA",
         ok: false,
         error: String(e)
@@ -944,34 +948,41 @@
   }
 
   async function escribirEnLupaCombosPoly(termino) {
-    const labelSearch = Array.from(document.querySelectorAll('main label[data-slot="search-input"], label[data-slot="search-input"]')).find(esElementoVisiblePoly);
+    // IMPORTANTE: #sports-search-input es ÚNICO en la lista de Combos, mientras que label[data-slot="search-input"] tiene un duplicado en la barra superior!
+    // Siempre localizar el label envolvente DESDE #sports-search-input (inp.closest) para jamás clicar el buscador global del header!
     let inp = document.getElementById("sports-search-input");
-    if (!inp && labelSearch) {
-      dispararClickLimpioUnico(labelSearch);
-      await new Promise(r => setTimeout(r, 220));
-      inp = document.getElementById("sports-search-input") || labelSearch.querySelector("input");
+    const labelSearch = inp
+      ? inp.closest('label[data-slot="search-input"]')
+      : Array.from(document.querySelectorAll('main label[data-slot="search-input"]')).find(esElementoVisiblePoly);
+
+    if (labelSearch) {
+      // Cuando la lupa está cerrada #sports-search-input mide width: 0 (16x0); clicar el label lo expande!
+      if (!inp || inp.getBoundingClientRect().width < 25) {
+        dispararClickLimpioUnico(labelSearch);
+        await new Promise(r => setTimeout(r, 240));
+        inp = document.getElementById("sports-search-input") || labelSearch.querySelector("input");
+      }
     }
     if (!inp) return false;
-    if (labelSearch && !esElementoVisiblePoly(inp)) {
-      dispararClickLimpioUnico(labelSearch);
-      await new Promise(r => setTimeout(r, 180));
-    }
+
     try { inp.focus(); } catch (e) {}
-    setReactInputValue(inp, "");
-    await new Promise(r => setTimeout(r, 90));
+    if (inp.value) {
+      await limpiarLupaCombosPoly();
+    }
     setReactInputValue(inp, termino);
-    await new Promise(r => setTimeout(r, 520));
+    await new Promise(r => setTimeout(r, 600));
     return true;
   }
 
   async function limpiarLupaCombosPoly() {
-    const btnClear = Array.from(document.querySelectorAll('main button[aria-label="Clear search"], button[aria-label="Clear search"]')).find(esElementoVisiblePoly);
+    const inp = document.getElementById("sports-search-input");
+    const scopeLabel = inp ? (inp.closest('label[data-slot="search-input"]') || document) : document;
+    const btnClear = Array.from(scopeLabel.querySelectorAll('button[aria-label="Clear search"]')).find(esElementoVisiblePoly);
     if (btnClear) {
       dispararClickLimpioUnico(btnClear);
       await new Promise(r => setTimeout(r, 260));
       return;
     }
-    const inp = document.getElementById("sports-search-input");
     if (inp && inp.value) {
       setReactInputValue(inp, "");
       await new Promise(r => setTimeout(r, 260));
