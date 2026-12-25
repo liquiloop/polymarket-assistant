@@ -1296,6 +1296,10 @@
               <i class="fa-solid fa-magnifying-glass-chart mr-1"></i>Re-Auditar Todo
             </button>
 
+            <button onclick="copiarReporteAuditorPortapapeles()" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/60 text-emerald-200 font-black transition cursor-pointer" title="Copia el resumen exacto de todas tus Ganadas, Perdidas y Autopsias para pegárselo a la IA en el chat">
+              <i class="fa-solid fa-clipboard-check mr-1"></i>Copiar Informe para IA
+            </button>
+
             <button onclick="exportarMemoriaAuditorJSON()" class="px-2.5 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 font-bold transition cursor-pointer" title="Guardar copia de seguridad de lo que ha aprendido el Auditor">
               <i class="fa-solid fa-download"></i> Respaldo
             </button>
@@ -1634,57 +1638,99 @@
       }
 
       const sumaQ1Q2 = q1Pts + q2Pts;
+      const mediaCuarto1H = sumaQ1Q2 / 2.0;
       const baseX2 = sumaQ1Q2 * 2;
       const divQ1 = parseFloat((q1Pts / 3.2).toFixed(2));
       const ajAudEb = typeof auditorObtenerAjustes === 'function' ? auditorObtenerAjustes() : { ebasketExtraUnderPts: 0, ebasketExtraOverPts: 0 };
       const metaUnder = parseFloat((baseX2 + divQ1 + (ajAudEb.ebasketExtraUnderPts || 0)).toFixed(2));
       const metaOver = parseFloat((baseX2 - 12 - (ajAudEb.ebasketExtraOverPts || 0)).toFixed(2));
 
-      // Si el Auditor puso esta liga específica de eBasketball en cuarentena por pérdidas repetidas, descartar con aviso claro
+      // 1) ESCUDO DE LIGA EN CUARENTENA POR EL AUDITOR
       if (typeof auditorEvaluarCandidato === 'function') {
-        const chkLigaEb = auditorEvaluarCandidato('EBASKET', p.liga, 'TOTAL', minK, 1, `eb_${p.eid}`);
-        if (chkLigaEb.bloqueado) {
+        const chkLigaOnly = auditorEvaluarCandidato('EBASKET', p.liga, 'LIGA_CHECK', minK, 1, `eb_liga_${p.eid}`);
+        if (chkLigaOnly.bloqueado) {
           return {
             ...p,
             faseEstrategia: 'DESCARTADA',
             q1Pts, q2Pts, q3Pts, q4Pts, sumaQ1Q2, baseX2, divQ1, metaUnder, metaOver,
             mejorUnder: null, mejorOver: null, jugadaRecomendada: null,
-            motivoDescarte: `🛡️ BLOQUEADO POR AUDITOR: ${chkLigaEb.motivo}`
+            motivoDescarte: `🛡️ BLOQUEADO POR AUDITOR: ${chkLigaOnly.motivo}`
           };
         }
       }
 
+      // 2) ESCUDO ANTI-TRAMPA DE BC EN Q3 / Q4 (Verifica que el ritmo vivo de la 2da mitad NO haya roto la foto del descanso!)
+      const enQ4OProrroga = (ms === 16 || ms === 40 || ms === 33 || ps.length >= 4);
+      const q3Terminado = (ms === 32 || enQ4OProrroga);
+      const ptsEn2H = Math.max(0, p.totalActual - sumaQ1Q2);
+      const diffMarcadorVivo = Math.abs((p.hPts || 0) - (p.aPts || 0));
+
+      // Detectar si Q3 se disparó en puntos (rompe el UNDER aunque BC suba la línea para tentarte!)
+      const q3ExplotoContraUnder = (q3Pts !== null && q3Pts > mediaCuarto1H + 4.5) || (ptsEn2H > mediaCuarto1H * 1.45 && !enQ4OProrroga);
+      // En Q4 con marcador cerrado (<= 5 pts), tiros libres intencionales y riesgo de Prórroga matan el UNDER
+      const riesgoProrrogaContraUnder = enQ4OProrroga && diffMarcadorVivo <= 5;
+      // Si ya terminó Q3, proyectar cuánto cerrará con el ritmo real de Q3 para no caer en líneas trampa de BC
+      const pisoProyeccionVivaUnder = q3Terminado && q3Pts !== null
+        ? (p.totalActual + Math.max(mediaCuarto1H, q3Pts * 0.90) + 2.5)
+        : metaUnder;
+      const metaUnderEfectiva = Math.max(metaUnder, parseFloat(pisoProyeccionVivaUnder.toFixed(2)));
+
+      // Detectar si Q3 se congeló en puntos (BC baja la línea para tentarte al OVER cuando el partido ya se enfrió!)
+      const q3SeCongeloContraOver = q3Terminado && q3Pts !== null && q3Pts < (mediaCuarto1H - 4.0);
+      const techoProyeccionVivaOver = q3Terminado && q3Pts !== null
+        ? (p.totalActual + Math.min(mediaCuarto1H, q3Pts) - 2.0)
+        : metaOver;
+      const metaOverEfectiva = Math.min(metaOver, parseFloat(techoProyeccionVivaOver.toFixed(2)));
+
       const opcionesBC = p.opcionesTotales || [];
 
-      // Evaluar candidatas UNDER: línea de BC >= metaUnder y cuota >= minK
-      // (Además, si ya está en 4to cuarto avanzado, verificar que todavía falten al menos 12 pts de margen respecto al marcador vivo para no entrar ahorcado)
-      const candidatasUnder = opcionesBC
-        .filter(op => op.linea >= metaUnder && op.kUnder >= minK && (op.linea - p.totalActual) >= 10.5)
-        .map(op => ({
-          tipo: 'UNDER',
-          outId: '13',
-          spec: op.spec,
-          linea: op.linea,
-          k: op.kUnder,
-          colchonExtra: parseFloat((op.linea - metaUnder).toFixed(1)),
-          // Puntaje: premiamos cuota sólida >= 1.72 y más puntos de colchón arriba de metaUnder
-          score: (op.kUnder >= 1.72 ? 15 : 5) + (op.linea - metaUnder) * 2.5 + op.kUnder * 4
-        }))
-        .sort((a, b) => b.score - a.score);
+      // Evaluar candidatas UNDER verificando Auditor con mercado exacto 'UNDER' + cuota real + Escudo Anti-Trampa Q3/Q4
+      const margenVivoMinUnder = enQ4OProrroga ? 15.5 : 12.0;
+      const candidatasUnder = (q3ExplotoContraUnder || riesgoProrrogaContraUnder)
+        ? []
+        : opcionesBC
+            .filter(op => {
+              if (op.linea < metaUnderEfectiva + 1.5 || op.kUnder < minK) return false;
+              if ((op.linea - p.totalActual) < margenVivoMinUnder) return false;
+              if (typeof auditorEvaluarCandidato === 'function') {
+                const chkU = auditorEvaluarCandidato('EBASKET', p.liga, 'UNDER', op.kUnder, 1, `eb_u_${p.eid}_${op.linea}`);
+                if (chkU.bloqueado) return false;
+              }
+              return true;
+            })
+            .map(op => ({
+              tipo: 'UNDER',
+              outId: '13',
+              spec: op.spec,
+              linea: op.linea,
+              k: op.kUnder,
+              colchonExtra: parseFloat((op.linea - metaUnderEfectiva).toFixed(1)),
+              score: (op.kUnder >= 1.72 ? 15 : 5) + (op.linea - metaUnderEfectiva) * 2.5 + op.kUnder * 4
+            }))
+            .sort((a, b) => b.score - a.score);
 
-      // Evaluar candidatas OVER: línea de BC <= metaOver y cuota >= minK
-      const candidatasOver = opcionesBC
-        .filter(op => op.linea <= metaOver && op.kOver >= minK)
-        .map(op => ({
-          tipo: 'OVER',
-          outId: '12',
-          spec: op.spec,
-          linea: op.linea,
-          k: op.kOver,
-          colchonExtra: parseFloat((metaOver - op.linea).toFixed(1)),
-          score: (op.kOver >= 1.72 ? 15 : 5) + (metaOver - op.linea) * 2.5 + op.kOver * 4
-        }))
-        .sort((a, b) => b.score - a.score);
+      // Evaluar candidatas OVER verificando Auditor con mercado exacto 'OVER' + cuota real + Escudo Anti-Congelamiento Q3
+      const candidatasOver = (q3SeCongeloContraOver || enQ4OProrroga)
+        ? []
+        : opcionesBC
+            .filter(op => {
+              if (op.linea > metaOverEfectiva - 1.0 || op.kOver < minK) return false;
+              if (typeof auditorEvaluarCandidato === 'function') {
+                const chkO = auditorEvaluarCandidato('EBASKET', p.liga, 'OVER', op.kOver, 1, `eb_o_${p.eid}_${op.linea}`);
+                if (chkO.bloqueado) return false;
+              }
+              return true;
+            })
+            .map(op => ({
+              tipo: 'OVER',
+              outId: '12',
+              spec: op.spec,
+              linea: op.linea,
+              k: op.kOver,
+              colchonExtra: parseFloat((metaOverEfectiva - op.linea).toFixed(1)),
+              score: (op.kOver >= 1.72 ? 15 : 5) + (metaOverEfectiva - op.linea) * 2.5 + op.kOver * 4
+            }))
+            .sort((a, b) => b.score - a.score);
 
       const mejorUnder = candidatasUnder[0] || null;
       const mejorOver = candidatasOver[0] || null;
@@ -1698,12 +1744,18 @@
 
       let motivoDescarte = '';
       if (!jugadaRecomendada) {
-        if (opcionesBC.length === 0) {
+        if (q3ExplotoContraUnder) {
+          motivoDescarte = `🛑 Trampa BC descartada: Q3 aceleró a ${q3Pts} pts (rompió el ritmo de 1ra mitad ${mediaCuarto1H.toFixed(1)} pts/cuarto).`;
+        } else if (riesgoProrrogaContraUnder) {
+          motivoDescarte = `🛑 Descartado en Q4 por marcador cerrado (${p.hPts}-${p.aPts}): alto riesgo de tiros libres finales o Prórroga.`;
+        } else if (q3SeCongeloContraOver) {
+          motivoDescarte = `🛑 Trampa BC descartada: Q3 cayó a solo ${q3Pts} pts (el partido se enfrió y BC bajó la línea para tentar al Over).`;
+        } else if (opcionesBC.length === 0) {
           motivoDescarte = 'BC tiene cerradas/bloqueadas las líneas de Total en este momento.';
         } else {
           const minL = opcionesBC[0].linea;
           const maxL = opcionesBC[opcionesBC.length - 1].linea;
-          motivoDescarte = `BC ofrece líneas de ${minL} a ${maxL} (no llega a ≥${metaUnder} para Under ni baja a ≤${metaOver} para Over con cuota ≥${minK.toFixed(2)}x).`;
+          motivoDescarte = `BC ofrece líneas de ${minL} a ${maxL} (no supera con margen seguro ≥${(metaUnderEfectiva + 1.5).toFixed(1)} para Under ni baja a ≤${(metaOverEfectiva - 1.0).toFixed(1)} para Over).`;
         }
       }
 
@@ -2841,11 +2893,11 @@
           continue;
         }
 
-        // 1) POSICIÓN (Top 3 — mercado 50402): el mayor colchón (ganas llegando 1º, 2º o 3º!)
-        if (r.kPlace >= minK && r.kPlace <= 2.65) {
+        // 1) POSICIÓN (Top 3 — mercado 50402): prohibido aceptar -9.5% EV donde la comisión de BC te desangra!
+        if (r.kPlace >= minK && r.kPlace <= 2.45) {
           const evPct = (r.p3 * r.kPlace - 1.0) * 100;
-          if ((evPct >= 0 && r.p3 >= 0.56) || (r.p3 >= 0.62 && evPct >= -9.5)) {
-            const score = r.p3 * 100 + evPct * 2.3 + (evPct > 0 ? 14 : 0) + 6;
+          if ((evPct >= 0.5 && r.p3 >= 0.60) || (r.p3 >= 0.68 && evPct >= -2.2)) {
+            const score = r.p3 * 100 + evPct * 2.8 + (evPct > 0 ? 16 : 0) + 6;
             opcionesRunner.push({
               mkt: 'PLACE',
               mktLabel: 'Posición (Top 3)',
@@ -2864,12 +2916,12 @@
           }
         }
 
-        // 2) TOP 2 (1º o 2º — mercado 50401): excelente equilibrio cuota/seguridad + detector de Fórmula Excel!
-        if (r.kTop2 >= minK && r.kTop2 <= 2.65) {
+        // 2) TOP 2 (1º o 2º — mercado 50401): exigir valor matemático real o Fórmula Excel B>=40!
+        if (r.kTop2 >= minK && r.kTop2 <= 2.45) {
           const evPct = (r.p2 * r.kTop2 - 1.0) * 100;
-          if ((evPct >= 0 && r.p2 >= 0.55) || (r.p2 >= 0.61 && evPct >= -9.5)) {
-            const cumpleExcel = (c.sp === '55' && excelB >= 40.0 && evPct >= 3.0 && r.kTop2 <= 2.55);
-            const score = r.p2 * 100 + evPct * 2.3 + (cumpleExcel ? 26 : (evPct > 0 ? 14 : 0)) + 4;
+          const cumpleExcel = (c.sp === '55' && excelB >= 40.0 && evPct >= 3.0 && r.kTop2 <= 2.55);
+          if (cumpleExcel || (evPct >= 0.5 && r.p2 >= 0.58) || (r.p2 >= 0.66 && evPct >= -2.0)) {
+            const score = r.p2 * 100 + evPct * 2.8 + (cumpleExcel ? 28 : (evPct > 0 ? 16 : 0)) + 4;
             opcionesRunner.push({
               mkt: 'TOP2',
               mktLabel: 'Top 2 (1º o 2º)',
@@ -2892,10 +2944,10 @@
           }
         }
 
-        // 3) VICTORIA (1º — mercado 50400): solo si es el #1 con dominio aplastante sobre el 2do favorito!
-        if (r.cid === fav.cid && r.kWin >= minK && r.kWin <= 2.40) {
+        // 3) VICTORIA (1º — mercado 50400): solo súper favoritos con dominio >=18% y sin comisión abusiva
+        if (r.cid === fav.cid && r.kWin >= minK && r.kWin <= 2.20) {
           const evPct = (r.p1 * r.kWin - 1.0) * 100;
-          if (r.p1 >= 0.46 && gapFav >= 0.14) {
+          if (r.p1 >= 0.52 && gapFav >= 0.18 && evPct >= -2.5) {
             const score = r.p1 * 100 + gapFav * 55 + evPct * 1.6;
             opcionesRunner.push({
               mkt: 'WIN',
@@ -7142,17 +7194,21 @@
             const minRest = Math.max(4, 92 - minVivo);
             const ritmoActual = cornersVivoTot / minVivo;
             const ritmoBase = lambdaMercado / 92.0;
-            const pesoVivo = Math.min(0.65, minVivo / 95.0);
+            const pesoVivo = Math.min(0.75, minVivo / 85.0);
             const lambdaRest = ((ritmoActual * pesoVivo) + (ritmoBase * (1 - pesoVivo))) * minRest;
             const faltan = Math.floor(linea) - cornersVivoTot;
             if (esOver && faltan < 0) continue;
             const pPoisOver = faltan < 0 ? 0.99 : poissonProbMayorQue(lambdaRest, faltan);
             const pPois = esOver ? pPoisOver : (1.0 - pPoisOver);
-            pReal = pReal * 0.55 + pPois * 0.45;
+            // Si el ritmo real en vivo contradice la apuesta (pPois < 1/kv), descartar trampa de BC!
+            if (minVivo >= 18 && (pPois * kv) < 0.98) continue;
+            pReal = pReal * 0.45 + pPois * 0.55;
             notaRitmo = `En vivo ${cornersVivoTot} córners (${p.cornersHome}-${p.cornersAway}) al ${minVivo}' · Proyección final ${(cornersVivoTot + lambdaRest).toFixed(1)}`;
           }
 
+          if (pReal < 0.60) continue;
           const evPct = (pReal * kv - 1.0) * 100;
+          if (evPct < -3.0) continue;
           const colchon = esOver ? (lambdaMercado - linea) : (linea - lambdaMercado);
           const score = pReal * 100 + evPct * 1.8 + Math.max(0, colchon) * 4.5 + (kv >= 1.32 && kv <= 1.85 ? 8 : 0);
 
@@ -9054,7 +9110,8 @@
 
                 const evMejor = (probConsenso * cuotaMejor - 1.0) * 100;
                 const evCruzado = mejorCasa === 'POLY' ? ((pBc * kPoly - 1.0) * 100) : ((pPoly * kBc - 1.0) * 100);
-                if (evMejor < -1.2 && evCruzado < 0.5) continue;
+                // Prohibido entrar con Valor Esperado negativo contra BC: exigir ventaja real >= +1.0%!
+                if (Math.max(evMejor, evCruzado) < 1.0) continue;
 
                 const uKey = `snp_${m.id}_0`;
                 if (vistosSniperKey.has(uKey)) continue;
@@ -9185,7 +9242,8 @@
                 const evCruzado = tieneBc2
                   ? (mejorCasa === 'POLY' ? ((pBc * kPoly - 1.0) * 100) : ((pPoly * kBc - 1.0) * 100))
                   : evMejor;
-                if (tieneBc2 && evMejor < -1.0 && evCruzado < 0.4) continue;
+                if (tieneBc2 && Math.max(evMejor, evCruzado) < 1.0) continue;
+                if (!tieneBc2 && evMejor < -0.5) continue;
 
                 const uKey = `snp_${m.id}_${idx}`;
                 if (vistosSniperKey.has(uKey)) continue;
@@ -10031,11 +10089,58 @@
       actualizarCintaGlobalAuditor();
     }
 
+    function sincronizarTelemetriaAuditorServidor() {
+      try {
+        const payload = {
+          ts: Date.now(),
+          globales: obtenerTotalesGlobalesBolsillo(),
+          porMotor: {
+            ebasket: statsFijadas,
+            racing: statsRacing,
+            nhl: statsNhl,
+            egames: statsEgames,
+            corners: statsCorners,
+            rebotes: statsRebotes,
+            sniper: statsSniper
+          },
+          ajustesAuditor: auditorBrain.ajustes,
+          bloqueados: Object.values(auditorBrain.patrones || {}).filter(p => p.bloqueado && !auditorBrain.perdonados[p.key]),
+          ganadores: Object.values(auditorBrain.patrones || {}).filter(p => p.wins >= 1 && p.pnlUsd > 0),
+          ultimasAutopsias: (auditorBrain.autopsias || []).slice(0, 45)
+        };
+        fetch('/api/stats', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
+    function copiarReporteAuditorPortapapeles() {
+      const glob = obtenerTotalesGlobalesBolsillo();
+      const bloq = Object.values(auditorBrain.patrones || {}).filter(p => p.bloqueado && !auditorBrain.perdonados[p.key]);
+      const lineas = [
+        `=== REPORTE REAL POLYEDGE AUDITOR ===`,
+        `Global: ${glob.wins}G - ${glob.losses}P | Balance: $${glob.pnl.toFixed(2)}`,
+        `Por Motor: eBasket(${statsFijadas.wins}G-${statsFijadas.losses}P $${statsFijadas.pnlUsd}) | Sniper(${statsSniper.wins}G-${statsSniper.losses}P $${statsSniper.pnlUsd}) | Racing(${statsRacing.wins}G-${statsRacing.losses}P $${statsRacing.pnlUsd}) | Corners(${statsCorners.wins}G-${statsCorners.losses}P $${statsCorners.pnlUsd}) | NHL(${statsNhl.wins}G-${statsNhl.losses}P $${statsNhl.pnlUsd}) | eGames(${statsEgames.wins}G-${statsEgames.losses}P $${statsEgames.pnlUsd}) | Centavos(${statsRebotes.wins}G-${statsRebotes.losses}P $${statsRebotes.pnlUsd})`,
+        `Ajustes Vivos: ${JSON.stringify(auditorBrain.ajustes)}`,
+        `Bloqueos Activos (${bloq.length}): ${bloq.map(b => `${b.label} [${b.motivoBloqueo}]`).join(' | ') || 'Ninguno'}`,
+        `Últimas 20 Autopsias:`,
+        ...(auditorBrain.autopsias || []).slice(0, 20).map(a => `- [${a.res}] [${a.motor}] ${a.titulo} @ ${a.cuota}x ($${a.pnlUsd}) -> ${a.causaRaiz}`)
+      ];
+      navigator.clipboard.writeText(lineas.join('\n')).then(() => {
+        alert('✅ Informe completo copiado al portapapeles. Pégalo en el chat para que la IA revise cada partido con nombre y apellido.');
+      }).catch(() => {
+        prompt('Copia este informe y pégalo en el chat:', lineas.join('\n'));
+      });
+    }
+
     function guardarLocalAuditor() {
       try {
         localStorage.setItem(STORAGE_AUDITOR_BRAIN_KEY, JSON.stringify(auditorBrain));
       } catch (e) {}
       actualizarCintaGlobalAuditor();
+      sincronizarTelemetriaAuditorServidor();
       if (entornoActivo === 'auditor') {
         renderizarPanelAuditorCompleto();
       }
@@ -10095,14 +10200,14 @@
       const tot = p.wins + p.losses;
       const wr = tot > 0 ? (p.wins / tot) : 1;
 
-      // Regla de Cuarentena Automática: si no está perdonado manualmente y acumula >=3 jugadas con <=35% acierto (o 3 derrotas al hilo), bloquear!
-      if (!auditorBrain.perdonados[pKey]) {
-        if (p.streakLoss >= 3 || (tot >= 3 && wr <= 0.35 && p.pnlUsd < 0)) {
+      // Regla de Cuarentena Rápida Anti-BC: basta 2 derrotas seguidas (streakLoss >= 2) o <=42% acierto en 3+ jugadas para BLOQUEAR!
+      if (!auditorBrain.perdonados[pKey] && categoria !== 'Motor Global') {
+        if (p.streakLoss >= 2 || (tot >= 3 && wr <= 0.42 && p.pnlUsd < 0)) {
           p.bloqueado = true;
-          p.motivoBloqueo = p.streakLoss >= 3
+          p.motivoBloqueo = p.streakLoss >= 2
             ? `${p.streakLoss} pérdidas seguidas (${p.wins}G-${p.losses}P, $${p.pnlUsd.toFixed(2)})`
             : `Efectividad baja ${(wr * 100).toFixed(0)}% (${p.wins}G-${p.losses}P, $${p.pnlUsd.toFixed(2)})`;
-        } else if (p.bloqueado && wr >= 0.50) {
+        } else if (p.bloqueado && wr >= 0.55) {
           p.bloqueado = false;
           p.motivoBloqueo = '';
         }
@@ -10186,13 +10291,26 @@
       const bandaClean = clasificarBandaCuotaAuditor(ev.cuota);
       const aj = auditorBrain.ajustes;
 
-      // 1) Actualizar estadísticas de patrones (Liga, Mercado, Banda de Cuota y Tamaño de Combo)
+      // 1) Actualizar estadísticas de patrones (Motor Global, Liga, Mercado, Banda de Cuota y Tamaño de Combo)
+      const pMotor = actualizarPatronAuditor(`MOTOR:${motor}`, `Motor ${motor}`, 'Motor Global', esWin, ev.pnlUsd);
       const pLiga = actualizarPatronAuditor(`LIGA:${motor}:${ligaClean}`, `${motor} · ${ligaClean}`, 'Liga / Pista', esWin, ev.pnlUsd);
       const pMkt = actualizarPatronAuditor(`MKT:${motor}:${mktClean}`, `${motor} · Mercado ${mktClean}`, 'Tipo de Mercado', esWin, ev.pnlUsd);
       const pBanda = actualizarPatronAuditor(`BANDA:${motor}:${bandaClean}`, `${motor} · ${bandaClean}`, 'Rango de Cuota', esWin, ev.pnlUsd);
       let pCombo = null;
-      if ((ev.patasCount || 1) >= 5) {
-        pCombo = actualizarPatronAuditor('COMBO:LARGO_5PLUS', 'Combos Largos (5+ Equipos)', 'Tamaño de Combo', esWin, ev.pnlUsd);
+      if ((ev.patasCount || 1) >= 4) {
+        pCombo = actualizarPatronAuditor('COMBO:LARGO_5PLUS', 'Combos Largos (4+ Equipos)', 'Tamaño de Combo', esWin, ev.pnlUsd);
+      }
+
+      // Si un motor entero lleva 2+ pérdidas seguidas aunque sean de ligas distintas, endurecer su colchón global de inmediato!
+      if (!esWin && pMotor.streakLoss >= 2) {
+        if (motor === 'EBASKET') {
+          aj.ebasketExtraUnderPts = parseFloat(Math.min(8.5, aj.ebasketExtraUnderPts + 1.0).toFixed(1));
+          aj.ebasketExtraOverPts = parseFloat(Math.min(8.5, aj.ebasketExtraOverPts + 1.0).toFixed(1));
+        } else if (motor === 'SNIPER') {
+          aj.sniperExtraProb = parseFloat(Math.min(0.09, aj.sniperExtraProb + 0.015).toFixed(3));
+        } else if (motor === 'CORNERS') {
+          aj.cornersExtraProb = parseFloat(Math.min(0.09, aj.cornersExtraProb + 0.015).toFixed(3));
+        }
       }
 
       // 2) AUTOPSIA FORENSE DE LA CAUSA RAÍZ Y AUTO-CALIBRACIÓN MATEMÁTICA
@@ -10454,7 +10572,23 @@
         }
       }
 
+      // Re-evaluar las autopsias previas con la regla rápida de 2 derrotas seguidas para bloquear de inmediato reincidentes ya guardados!
+      for (const [pk, pat] of Object.entries(auditorBrain.patrones || {})) {
+        if (auditorBrain.perdonados[pk] || pat.categoria === 'Motor Global') continue;
+        const totP = (pat.wins || 0) + (pat.losses || 0);
+        const wrP = totP > 0 ? (pat.wins / totP) : 1;
+        if ((pat.streakLoss || 0) >= 2 || (totP >= 3 && wrP <= 0.42 && (pat.pnlUsd || 0) < 0)) {
+          pat.bloqueado = true;
+          if (!pat.motivoBloqueo) {
+            pat.motivoBloqueo = (pat.streakLoss || 0) >= 2
+              ? `${pat.streakLoss} pérdidas seguidas (${pat.wins}G-${pat.losses}P, $${Number(pat.pnlUsd || 0).toFixed(2)})`
+              : `Efectividad baja ${(wrP * 100).toFixed(0)}% (${pat.wins}G-${pat.losses}P, $${Number(pat.pnlUsd || 0).toFixed(2)})`;
+          }
+        }
+      }
+
       guardarLocalAuditor();
+      recalcularTodosLosTablerosConAuditor();
       if (!silencioso) {
         renderizarPanelAuditorCompleto();
       }
