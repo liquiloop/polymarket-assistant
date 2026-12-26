@@ -166,7 +166,7 @@
       document.body.appendChild(banner);
     }
     banner.style.background = colorBg;
-    banner.innerHTML = `<span>🧠 <b>PolyEdge v3.5.1:</b> ${texto}</span>`;
+    banner.innerHTML = `<span>🧠 <b>PolyEdge v3.5.2:</b> ${texto}</span>`;
   }
 
   function esElementoVisiblePoly(el) {
@@ -193,21 +193,24 @@
     if (!inputEl) return;
     const strVal = String(val);
     const prevVal = inputEl.value;
-    const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set;
+    try { inputEl.focus(); } catch (e) {}
+    const proto = window.HTMLInputElement && window.HTMLInputElement.prototype;
+    const nativeSetter = proto ? Object.getOwnPropertyDescriptor(proto, "value")?.set : null;
     if (nativeSetter) nativeSetter.call(inputEl, strVal);
     else inputEl.value = strVal;
     const tracker = inputEl._valueTracker;
     if (tracker) {
-      try { tracker.setValue(prevVal); } catch (e) {}
+      try {
+        tracker.setValue(prevVal === strVal ? (strVal ? "" : " ") : prevVal);
+      } catch (e) {}
     }
-    // Además invocar onChange directo en __reactProps$ si React 18 lo expone en world: MAIN
-    try {
-      const reactPropsKey = Object.keys(inputEl).find(k => k.startsWith("__reactProps$"));
-      if (reactPropsKey && inputEl[reactPropsKey] && typeof inputEl[reactPropsKey].onChange === "function") {
-        inputEl[reactPropsKey].onChange({ target: inputEl, currentTarget: inputEl });
-      }
-    } catch (e) {}
-    inputEl.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true, data: strVal, inputType: "insertText" }));
+    inputEl.dispatchEvent(new InputEvent("input", {
+      bubbles: true,
+      cancelable: false,
+      composed: true,
+      data: strVal,
+      inputType: strVal ? "insertText" : "deleteContentBackward"
+    }));
     inputEl.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
   }
 
@@ -226,7 +229,7 @@
     for (const h of nodos) {
       if (h.children.length > 2) continue;
       const txt = (h.textContent || "").trim().toLowerCase();
-      if (txt === "moneyline" || txt === "línea de dinero" || txt === "ganador") {
+      if (txt === "moneyline" || txt === "línea de dinero" || txt === "ganador" || txt === "match winner" || txt === "ganador del partido") {
         let curr = h.parentElement;
         for (let up = 0; up < 7 && curr; up++) {
           if (curr.querySelectorAll("button.trading-button").length >= 2) {
@@ -949,29 +952,38 @@
 
   async function escribirEnLupaCombosPoly(termino) {
     // IMPORTANTE: #sports-search-input es ÚNICO en la lista de Combos, mientras que label[data-slot="search-input"] tiene un duplicado en la barra superior!
-    // Siempre localizar el label envolvente DESDE #sports-search-input (inp.closest) para jamás clicar el buscador global del header!
     let inp = document.getElementById("sports-search-input");
+    if (!inp) {
+      for (let w = 0; w < 16; w++) {
+        await new Promise(r => setTimeout(r, 200));
+        inp = document.getElementById("sports-search-input");
+        if (inp) break;
+      }
+    }
     const labelSearch = inp
       ? inp.closest('label[data-slot="search-input"]')
       : Array.from(document.querySelectorAll('main label[data-slot="search-input"]')).find(esElementoVisiblePoly);
 
-    if (labelSearch) {
-      // Cuando la lupa está cerrada #sports-search-input mide width: 0 (16x0); un solo .click() en labelSearch lo expande!
-      if (!inp || inp.getBoundingClientRect().width < 25) {
-        labelSearch.click();
-        await new Promise(r => setTimeout(r, 260));
-        inp = document.getElementById("sports-search-input") || labelSearch.querySelector("input");
-      }
+    if (labelSearch && (!inp || inp.getBoundingClientRect().width < 25)) {
+      labelSearch.click();
+      await new Promise(r => setTimeout(r, 140));
+      inp = document.getElementById("sports-search-input") || labelSearch.querySelector("input");
     }
     if (!inp) return false;
 
     try { inp.focus(); } catch (e) {}
-    if (inp.value) {
-      await limpiarLupaCombosPoly();
-    }
+    await new Promise(r => setTimeout(r, 120));
     setReactInputValue(inp, termino);
-    await new Promise(r => setTimeout(r, 600));
     return true;
+  }
+
+  function construirHrefDirectoComboPoly(leg, prefijoIdioma) {
+    const slug = String((leg && leg.slug) || "").trim();
+    if (!slug) return "";
+    const pref = (slug.split("-")[0] || "").toLowerCase();
+    const esEsport = ["dota2", "dota", "cs2", "csgo", "lol", "val", "cod", "rl", "sc2", "mlbb", "ow", "r6"].includes(pref) || leg.sportCat === "esports";
+    const catPath = (leg.seriesSlug || pref || "sports").toLowerCase();
+    return `${prefijoIdioma}/combos/${esEsport ? "esports" : "sports"}/${catPath}/${slug}?returnTo=%2Fcombos`;
   }
 
   async function limpiarLupaCombosPoly() {
@@ -1197,24 +1209,27 @@
     }
 
     const totalMeta = comboCfg.legs.length;
-
-    // Esperar hidratación de la página de Combos
-    for (let w = 0; w < 24; w++) {
-      const hayUI = Array.from(document.querySelectorAll('[data-combo-rail-scroll-content="true"], button.trading-button')).some(esElementoVisiblePoly);
-      if (hayUI) break;
-      await new Promise(r => setTimeout(r, 250));
-    }
-
-    // Si venimos de abrir la página dedicada de detalle de un partido (ej. para elegir una línea Total alternativa), marcarla aquí y volver a /combos!
     const legActual = comboCfg.legs[comboCfg.stepIdx];
-    if (legActual && legActual.slug && path.includes(legActual.slug)) {
-      mostrarBannerPoly(`🟣 Marcando línea dedicada «${legActual.etiqueta}»...`, "#7e22ce");
+    const enPaginaDetalleActual = Boolean(legActual && legActual.slug && path.includes(legActual.slug));
+
+    if (enPaginaDetalleActual) {
+      // Esperar hidratación de los botones del partido dedicado + riel derecho de Combo
+      mostrarBannerPoly(`🟣 Cargando partido dedicado «${legActual.etiqueta}»...`, "#7e22ce");
+      for (let w = 0; w < 48; w++) {
+        const hayBtnsPartido = Array.from(document.querySelectorAll("#moneyline-button-section button.trading-button, main button.trading-button")).some(esElementoVisiblePoly);
+        const hayRail = Boolean(document.querySelector('[data-combo-rail-scroll-content="true"], [data-combo-rail-leg]'));
+        if (hayBtnsPartido && hayRail) break;
+        await new Promise(r => setTimeout(r, 250));
+      }
+      await new Promise(r => setTimeout(r, 400));
+
+      mostrarBannerPoly(`🟣 Marcando «${legActual.etiqueta}» en el Combo...`, "#7e22ce");
       const patasAntes = contarPatasVisiblesEnComboRail();
       for (let w = 0; w < 14; w++) {
         const btnDet = await seleccionarPataEnPaginaDetalleCombo(legActual);
         if (btnDet) {
           await new Promise(r => setTimeout(r, 550));
-          if (estaSlugEnComboRailVisible(legActual.slug) || contarPatasVisiblesEnComboRail() > patasAntes) break;
+          if (estaSlugEnComboRailVisible(legActual.slug) || contarPatasVisiblesEnComboRail() > patasAntes || estaBotonComboYaAgregado(btnDet)) break;
         }
         await new Promise(r => setTimeout(r, 300));
       }
@@ -1224,20 +1239,32 @@
         window.location.href = `${prefijoIdioma}/combos`;
         return;
       }
+    } else {
+      // CRÍTICO: No engañarse con [data-combo-rail-scroll-content="true"] (que aparece vacío en SSR a los 0ms antes de que carguen las tarjetas)!
+      // Esperar hasta que #sports-search-input Y las tarjetas reales de partidos en main estén 100% hidratadas!
+      mostrarBannerPoly("🟣 Esperando que carguen los partidos de Combos en Polymarket...", "#7e22ce");
+      for (let w = 0; w < 80; w++) {
+        const inpListo = Boolean(document.getElementById("sports-search-input"));
+        const cantLinksCombos = document.querySelectorAll('main a[href*="/combos/"]').length;
+        const cantBtnsMain = Array.from(document.querySelectorAll("main button.trading-button")).filter(esElementoVisiblePoly).length;
+        if (inpListo && (cantLinksCombos >= 2 || cantBtnsMain >= 4)) break;
+        await new Promise(r => setTimeout(r, 250));
+      }
+      await new Promise(r => setTimeout(r, 450));
     }
 
-    // Asegurarnos de estar en la vista general "Todos" de /combos (no encerrados dentro de /combos/sports/nfl)
-    if (/\/combos\/(sports|esports)\//i.test(window.location.pathname || "") && comboCfg.stepIdx < comboCfg.legs.length) {
+    // Asegurarnos de estar en la vista general "Todos" de /combos si aún faltan patas por buscar en lista
+    if (!enPaginaDetalleActual && /\/combos\/(sports|esports)\//i.test(window.location.pathname || "") && comboCfg.stepIdx < comboCfg.legs.length) {
       const tabTodos = Array.from(document.querySelectorAll('a[href="/es/combos"], a[href="/combos"]')).find(esElementoVisiblePoly);
       if (tabTodos) {
-        dispararClickLimpioUnico(tabTodos);
+        tabTodos.click();
         await new Promise(r => setTimeout(r, 650));
       }
     }
 
     // Limpiar selecciones viejas del cupón Combo una sola vez al iniciar
     if (!comboCfg.clearedOnce) {
-      await new Promise(r => setTimeout(r, 450));
+      await new Promise(r => setTimeout(r, 350));
       if (contarPatasVisiblesEnComboRail() > 0) {
         const btnBorrarTodo = Array.from(document.querySelectorAll("header button, button")).find(b => {
           if (!esElementoVisiblePoly(b)) return false;
@@ -1245,12 +1272,12 @@
           return t === "borrar todo" || t === "clear all" || t === "clear";
         });
         if (btnBorrarTodo) {
-          dispararClickLimpioUnico(btnBorrarTodo);
+          btnBorrarTodo.click();
           await new Promise(r => setTimeout(r, 450));
         } else {
           const btnsQuitar = Array.from(document.querySelectorAll('button[aria-label*="Quitar" i], button[aria-label*="Remove" i]')).filter(esElementoVisiblePoly);
           for (const bq of btnsQuitar) {
-            dispararClickLimpioUnico(bq);
+            bq.click();
             await new Promise(r => setTimeout(r, 180));
           }
         }
@@ -1259,7 +1286,7 @@
       guardarProgresoComboPoly(comboCfg);
     }
 
-    // Recorrer cada pata usando la LUPA BUSCADORA INLINE (#sports-search-input) en /combos!
+    // Recorrer cada pata usando la LUPA BUSCADORA INLINE (#sports-search-input) + respaldo directo a la URL dedicada del partido!
     while (comboCfg.stepIdx < comboCfg.legs.length) {
       const idx = comboCfg.stepIdx;
       const leg = comboCfg.legs[idx];
@@ -1270,7 +1297,7 @@
         continue;
       }
 
-      mostrarBannerPoly(`🟣 Combo Poly (${idx + 1}/${totalMeta}): buscando con lupa «${leg.etiqueta}» (${leg.titulo})...`, "#7e22ce");
+      mostrarBannerPoly(`🟣 Combo Poly (${idx + 1}/${totalMeta}): buscando «${leg.etiqueta}» (${leg.titulo})...`, "#7e22ce");
       const patasAntes = contarPatasVisiblesEnComboRail();
       let agregada = false;
       let hrefDetallePendiente = "";
@@ -1279,14 +1306,23 @@
         ? leg.searchTerms
         : [leg.polyTeam0, leg.polyTeam1, leg.home, leg.away].filter(Boolean);
 
-      // Primero revisar si ya está visible sin buscar; si no, buscar término por término en #sports-search-input
+      // Primero revisar si ya está visible sin buscar; si no, escribir en #sports-search-input y hacer polling hasta 2.4s esperando que filtre!
       const intentosBusqueda = ["", ...terminos];
       for (const term of intentosBusqueda) {
         if (term) {
-          await escribirEnLupaCombosPoly(term);
+          const okInp = await escribirEnLupaCombosPoly(term);
+          if (!okInp) continue;
         }
 
-        const cardInfo = encontrarTarjetaPartidoEnListaCombos(leg);
+        let cardInfo = null;
+        const maxPolls = term ? 11 : 1;
+        for (let p = 0; p < maxPolls; p++) {
+          if (term && p === 0) await new Promise(r => setTimeout(r, 320));
+          cardInfo = encontrarTarjetaPartidoEnListaCombos(leg);
+          if (cardInfo) break;
+          if (term) await new Promise(r => setTimeout(r, 200));
+        }
+
         if (cardInfo) {
           const resClick = clickearBotonEnTarjetaListaCombos(cardInfo, leg);
           if (resClick.necesitaDetalleHref) {
@@ -1294,9 +1330,13 @@
             break;
           }
           if (resClick.btn) {
-            for (let w = 0; w < 9; w++) {
+            for (let w = 0; w < 10; w++) {
               await new Promise(r => setTimeout(r, 220));
-              if (estaSlugEnComboRailVisible(leg.slug) || contarPatasVisiblesEnComboRail() > patasAntes) {
+              if (
+                estaSlugEnComboRailVisible(leg.slug) ||
+                contarPatasVisiblesEnComboRail() > patasAntes ||
+                estaBotonComboYaAgregado(resClick.btn)
+              ) {
                 agregada = true;
                 break;
               }
@@ -1311,16 +1351,18 @@
       if (agregada) {
         comboCfg.stepIdx += 1;
         guardarProgresoComboPoly(comboCfg);
-        await new Promise(r => setTimeout(r, 220));
+        await new Promise(r => setTimeout(r, 240));
         continue;
       }
 
-      // Si era una línea Total alternativa que requiere abrir el href real de la tarjeta
-      if (hrefDetallePendiente && !(comboCfg.triedDirectSlug || {})[leg.slug]) {
+      // Respaldo 100% directo: abrir la página dedicada oficial del partido en /combos/(sports|esports)/.../<slug>!
+      const hrefRespaldo = hrefDetallePendiente || (leg.comboEnabled !== false ? construirHrefDirectoComboPoly(leg, prefijoIdioma) : "");
+      if (hrefRespaldo && !(comboCfg.triedDirectSlug || {})[leg.slug]) {
         comboCfg.triedDirectSlug = comboCfg.triedDirectSlug || {};
         comboCfg.triedDirectSlug[leg.slug] = true;
         guardarProgresoComboPoly(comboCfg);
-        window.location.href = hrefDetallePendiente;
+        mostrarBannerPoly(`🟣 Abriendo ficha directa de Combo para «${leg.etiqueta}»...`, "#7e22ce");
+        window.location.href = hrefRespaldo;
         return;
       }
 

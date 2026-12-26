@@ -8946,6 +8946,36 @@
       return arrA.some(x => setB.has(x));
     }
 
+    function familiaDeportePoly(slug, rawTitle, seriesSlug) {
+      const s = String(slug || '').toLowerCase();
+      const ser = String(seriesSlug || '').toLowerCase();
+      const t = String(rawTitle || '').toLowerCase();
+      if (/^(nba|wnba|bk|cbb|ncaab)-/.test(s) || ser.includes('basketball') || ser.includes('nba')) return 'BASKETBALL';
+      if (/^(nhl|khl|shl|ahl|del|liiga|ih)-/.test(s) || ser.includes('hockey') || ser.includes('nhl')) return 'HOCKEY';
+      if (/^(nfl|cfb|ncaaf|cfl|ufl)-/.test(s) || ser.includes('nfl') || ser.includes('college-football')) return 'AMFOOTBALL';
+      if (/^(cs2|csgo|dota2|dota|lol|val|cod|rl|sc2|mlbb|ow|r6)-/.test(s) || /^(cs2|dota 2|lol|valorant):/.test(t)) return 'ESPORTS';
+      if (/^(atp|wta|itf)-/.test(s) || ser.includes('tennis') || ser.includes('atp') || ser.includes('wta')) return 'TENNIS';
+      if (/^(mlb|npb|kbo)-/.test(s) || ser.includes('baseball') || ser.includes('mlb')) return 'BASEBALL';
+      if (/^(crint|ipl|psl|cpl|t20|odi)-/.test(s) || ser.includes('cricket')) return 'CRICKET';
+      if (/^(ufc|mma|box|pfl)-/.test(s) || ser.includes('ufc') || ser.includes('mma') || ser.includes('boxing')) return 'COMBAT';
+      return 'SOCCER';
+    }
+
+    function familiaDeporteBc(spId, spSlug) {
+      const id = String(spId || '');
+      const sl = String(spSlug || '').toLowerCase();
+      if (id === '2' || sl.includes('basketball')) return 'BASKETBALL';
+      if (id === '4' || sl.includes('hockey')) return 'HOCKEY';
+      if (id === '16' || sl.includes('american-football')) return 'AMFOOTBALL';
+      if (id === '5' || sl.includes('tennis')) return 'TENNIS';
+      if (id === '3' || sl.includes('baseball')) return 'BASEBALL';
+      if (id === '21' || sl.includes('cricket')) return 'CRICKET';
+      if (id === '10' || id === '117' || sl.includes('mma') || sl.includes('boxing')) return 'COMBAT';
+      if (['109', '110', '111', '112', '118', '121', '122', '134', '137'].includes(id) || /counter|dota|league-of-legends|valorant|esport|call-of-duty|starcraft|rocket-league/.test(sl)) return 'ESPORTS';
+      if (id === '1' || sl.includes('soccer') || (sl.includes('football') && !sl.includes('american'))) return 'SOCCER';
+      return 'OTHER_' + id;
+    }
+
     function iconoDeporteSniper(slug, spId) {
       const s = String(slug || '').toLowerCase();
       if (s.startsWith('nba') || s.startsWith('bk') || s.startsWith('cbb') || spId === '2') return { icono: '🏀', nombre: 'Baloncesto' };
@@ -8953,6 +8983,7 @@
       if (s.startsWith('nfl') || s.startsWith('cfb') || spId === '16') return { icono: '🏈', nombre: 'Fútbol Americano' };
       if (s.startsWith('cs2') || s.startsWith('dota') || s.startsWith('lol') || s.startsWith('val') || spId === '109' || spId === '111') return { icono: '🎮', nombre: 'Esports Pro' };
       if (s.startsWith('atp') || s.startsWith('wta') || s.startsWith('itf') || spId === '5') return { icono: '🎾', nombre: 'Tenis' };
+      if (s.startsWith('crint') || s.startsWith('ipl') || spId === '21') return { icono: '🏏', nombre: 'Cricket' };
       return { icono: '⚽', nombre: 'Fútbol Real' };
     }
 
@@ -9024,6 +9055,7 @@
                 eid: String(eid),
                 esVivoBc,
                 spId,
+                sportFam: familiaDeporteBc(spId, spSlug),
                 liga: `${cObj.name ? cObj.name + ' · ' : ''}${tObj.name || ''}`.trim(),
                 home,
                 away,
@@ -9064,6 +9096,8 @@
           if (volUsd < 3000) continue;
 
           const slug = pg.slug || '';
+          const polySeriesSlug = (Array.isArray(pg.series) && pg.series[0] && pg.series[0].slug) ? String(pg.series[0].slug) : '';
+          const polySportFam = familiaDeportePoly(slug, rawTitle, polySeriesSlug);
           const cleanTitle = rawTitle.replace(/^[^:]+:\s*/, '').replace(/\s*\([^)]*\).*$/, '').trim();
           const partesVs = cleanTitle.split(/\s+vs\.?\s+/i);
           if (partesVs.length !== 2) continue;
@@ -9075,10 +9109,11 @@
           const polyTimeSec = (Date.parse(pg.startTime || pg.startDate || pg.endDate || '') || 0) / 1000;
           if (!pg.live && polyTimeSec > ahoraSec + 48 * 3600) continue;
 
-          // Buscar el partido idéntico en BC.GAME
+          // Buscar el partido idéntico en BC.GAME (verificando estrictamente que sea el MISMO DEPORTE para evitar cruces como Pittsburgh Steelers NFL vs Pittsburgh Penguins NHL!)
           let bcMatch = null;
           let esDirecto = true;
           for (const bm of bcPartidos) {
+            if (bm.sportFam !== polySportFam) continue;
             const dir = intersectaTokensSniper(tokP0, bm.tokHome) && intersectaTokensSniper(tokP1, bm.tokAway);
             const flip = intersectaTokensSniper(tokP0, bm.tokAway) && intersectaTokensSniper(tokP1, bm.tokHome);
             if (!dir && !flip) continue;
@@ -9174,6 +9209,8 @@
                   // Datos Polymarket
                   marketId: String(m.id),
                   urlPoly: `https://polymarket.com/event/${slug}`,
+                  polySeriesSlug,
+                  polyComboEnabled: m.comboStatus === 'enabled',
                   polyTeam0: partesVs[0].trim(),
                   polyTeam1: partesVs[1].trim(),
                   polyComboSlot: esDraw ? 'DRAW' : (intersectaTokensSniper(tokGt, tokP0) ? 'TOP' : 'BOT'),
@@ -9311,6 +9348,8 @@
                   volUsd,
                   marketId: String(m.id),
                   urlPoly: `https://polymarket.com/event/${slug}`,
+                  polySeriesSlug,
+                  polyComboEnabled: m.comboStatus === 'enabled',
                   polyTeam0: partesVs[0].trim(),
                   polyTeam1: partesVs[1].trim(),
                   polyComboSlot: idx === 0 ? 'TOP' : 'BOT',
@@ -9399,6 +9438,8 @@
                   volUsd,
                   marketId: String(m.id),
                   urlPoly: `https://polymarket.com/event/${slug}`,
+                  polySeriesSlug,
+                  polyComboEnabled: m.comboStatus === 'enabled',
                   polyTeam0: partesVs[0].trim(),
                   polyTeam1: partesVs[1].trim(),
                   polyComboSlot: esOver ? 'OVER' : 'UNDER',
@@ -9526,6 +9567,10 @@
       if (idx >= 0) {
         sniperManualDoble.splice(idx, 1);
       } else {
+        if (item.polyComboEnabled === false) {
+          alert('⚠️ Esta liga menor no está habilitada por Polymarket para Combos (solo permite apuesta Directa 1 a 1). Elige un partido con el botón morado «🟣 Pasar a Combo».');
+          return;
+        }
         if (sniperManualDoble.length >= 5) {
           alert('Para proteger nuestro dinero real, limitamos el Combo Francotirador a máximo 5 favoritos verificados.');
           return;
@@ -9551,15 +9596,16 @@
       if (btnVac) btnVac.classList.add('hidden');
       if (tit) tit.innerText = `🟣 Multiplicador Inteligente (Polymarket Combos & BC.GAME): ${sniperTamanoDoble} Mejores Favoritos Verificados`;
 
-      // En el Armador de Combo priorizamos Ganador (Moneyline / 1x2) que siempre están disponibles directo en la portada de /es/combos en 1 clic sin líneas alternativas ocultas!
+      // En el Armador de Combo filtramos ESTRICTAMENTE partidos con comboStatus === "enabled" en Polymarket, priorizando Ganador (Moneyline / 1x2) directo en /es/combos!
+      const esElegibleCombo = (x) => x.polyComboEnabled !== false;
       const esGanadorDirecto = (x) => x.polyTipo === 'ML' || x.polyTipo === 'BINARY';
       const cruzadosMl = sniperOportunidadesEvaluadas
-        .filter(x => x.tieneBc && esGanadorDirecto(x) && x.kPoly >= 1.28 && x.kPoly <= 2.15 && x.probConsenso >= 0.56)
+        .filter(x => esElegibleCombo(x) && x.tieneBc && esGanadorDirecto(x) && x.kPoly >= 1.28 && x.kPoly <= 2.15 && x.probConsenso >= 0.56)
         .sort((a, b) => (b.probConsenso * b.cuotaMejor) - (a.probConsenso * a.cuotaMejor));
       const soloPolyMl = sniperOportunidadesEvaluadas
-        .filter(x => !x.tieneBc && esGanadorDirecto(x) && x.kPoly >= 1.28 && x.kPoly <= 2.05 && x.probConsenso >= 0.58);
+        .filter(x => esElegibleCombo(x) && !x.tieneBc && esGanadorDirecto(x) && x.kPoly >= 1.28 && x.kPoly <= 2.05 && x.probConsenso >= 0.58);
       const otrosTotales = sniperOportunidadesEvaluadas
-        .filter(x => !esGanadorDirecto(x) && x.kPoly >= 1.32 && x.kPoly <= 2.10 && x.probConsenso >= 0.56);
+        .filter(x => esElegibleCombo(x) && !esGanadorDirecto(x) && x.kPoly >= 1.32 && x.kPoly <= 2.10 && x.probConsenso >= 0.56);
       const pool = [...cruzadosMl, ...soloPolyMl, ...otrosTotales];
 
       if (pool.length < 2) {
@@ -9683,6 +9729,8 @@
         const pT1 = x.polyTeam1 || (x.titulo.split(' vs ')[1] || '').trim();
         return {
           slug,
+          seriesSlug: x.polySeriesSlug || '',
+          comboEnabled: x.polyComboEnabled !== false,
           sportCat: sf.sportCat,
           sportFilter: sf.sportFilter,
           polyTeam0: pT0,
