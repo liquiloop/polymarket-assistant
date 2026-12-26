@@ -166,7 +166,7 @@
       document.body.appendChild(banner);
     }
     banner.style.background = colorBg;
-    banner.innerHTML = `<span>🧠 <b>PolyEdge v3.5:</b> ${texto}</span>`;
+    banner.innerHTML = `<span>🧠 <b>PolyEdge v3.5.1:</b> ${texto}</span>`;
   }
 
   function esElementoVisiblePoly(el) {
@@ -956,10 +956,10 @@
       : Array.from(document.querySelectorAll('main label[data-slot="search-input"]')).find(esElementoVisiblePoly);
 
     if (labelSearch) {
-      // Cuando la lupa está cerrada #sports-search-input mide width: 0 (16x0); clicar el label lo expande!
+      // Cuando la lupa está cerrada #sports-search-input mide width: 0 (16x0); un solo .click() en labelSearch lo expande!
       if (!inp || inp.getBoundingClientRect().width < 25) {
-        dispararClickLimpioUnico(labelSearch);
-        await new Promise(r => setTimeout(r, 240));
+        labelSearch.click();
+        await new Promise(r => setTimeout(r, 260));
         inp = document.getElementById("sports-search-input") || labelSearch.querySelector("input");
       }
     }
@@ -979,7 +979,7 @@
     const scopeLabel = inp ? (inp.closest('label[data-slot="search-input"]') || document) : document;
     const btnClear = Array.from(scopeLabel.querySelectorAll('button[aria-label="Clear search"]')).find(esElementoVisiblePoly);
     if (btnClear) {
-      dispararClickLimpioUnico(btnClear);
+      btnClear.click();
       await new Promise(r => setTimeout(r, 260));
       return;
     }
@@ -1034,13 +1034,34 @@
     return null;
   }
 
+  // En /es/combos TODOS los botones llevan data-selected="true" fijo por estilo 3D! El estado real de selección es data-combo-state="added" vs "addable"!
+  function estaBotonComboYaAgregado(btn) {
+    if (!btn) return false;
+    return btn.getAttribute("data-combo-state") === "added";
+  }
+
+  function clickUnicoBotonComboPoly(btn) {
+    if (!btn || estaBotonComboYaAgregado(btn)) return;
+    btn.click();
+  }
+
   async function seleccionarPataEnPaginaDetalleCombo(leg) {
     if (leg.tipo === "OU" && leg.linea) {
       const tCard = encontrarTarjetaTotalsCompleta();
       if (tCard) {
         await seleccionarLineaEnCarrusel(tCard, leg.linea);
-        const btn = clickBotonOverUnderEnTotals(tCard, leg);
-        if (btn) return btn;
+        const esOver = leg.side !== "UNDER";
+        const pref = esOver ? "o" : "u";
+        const pal = esOver ? "over" : "under";
+        const btnOuDet = Array.from(tCard.querySelectorAll("button.trading-button")).find(b => {
+          const t = (b.innerText || "").replace(/\s+/g, " ").trim().toLowerCase();
+          return t.includes(leg.linea) && (t.startsWith(`${pref} `) || t.startsWith(`${pref}${leg.linea}`) || t.startsWith(pal));
+        });
+        if (btnOuDet) {
+          btnOuDet.style.outline = "3px solid #a855f7";
+          clickUnicoBotonComboPoly(btnOuDet);
+          return btnOuDet;
+        }
       }
       return null;
     }
@@ -1073,8 +1094,7 @@
     }
     if (elegido) {
       elegido.style.outline = "3px solid #a855f7";
-      const yaSel = elegido.querySelector('.trading-button-text[data-selected="true"]');
-      if (!yaSel) dispararClickLimpioUnico(elegido.querySelector("span") || elegido);
+      clickUnicoBotonComboPoly(elegido);
       return elegido;
     }
     return null;
@@ -1104,9 +1124,7 @@
       });
       if (btnOu) {
         btnOu.style.outline = "3px solid #a855f7";
-        if (!btnOu.querySelector('.trading-button-text[data-selected="true"]')) {
-          dispararClickLimpioUnico(btnOu.querySelector("span") || btnOu);
-        }
+        clickUnicoBotonComboPoly(btnOu);
         return { btn: btnOu, necesitaDetalleHref: "" };
       }
       // Si la tarjeta muestra otra línea principal (ej. 51.5 y buscamos 49.5), abrir el enlace oficial de detalle de la tarjeta!
@@ -1153,9 +1171,7 @@
     if (!elegido) return { btn: null, necesitaDetalleHref: "" };
 
     elegido.style.outline = "3px solid #a855f7";
-    if (!elegido.querySelector('.trading-button-text[data-selected="true"]')) {
-      dispararClickLimpioUnico(elegido.querySelector("span") || elegido);
-    }
+    clickUnicoBotonComboPoly(elegido);
     return { btn: elegido, necesitaDetalleHref: "" };
   }
 

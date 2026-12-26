@@ -9659,14 +9659,14 @@
     }
 
     function extraerTerminosLupaPoly(t0, t1) {
-      const stop = new Set(['fc', 'cf', 'sc', 'ac', 'club', 'team', 'esports', 'gaming', 'the', 'city', 'united', 'real', 'sporting']);
+      const stop = new Set(['fc', 'afc', 'cf', 'sc', 'ac', 'club', 'team', 'esports', 'gaming', 'the', 'city', 'united', 'real', 'sporting', 'albion']);
       const terms = [];
       for (const raw of [t0, t1]) {
-        const clean = String(raw || '').replace(/\(.*?\)/g, '').trim();
-        if (clean.length >= 4 && clean.length <= 22) terms.push(clean);
-        const words = clean.split(/\s+/).filter(w => w.length >= 4 && !stop.has(w.toLowerCase()));
+        const sinSiglas = String(raw || '').replace(/\(.*?\)/g, '').replace(/\b(FC|AFC|CF|SC|AC|BC|HC|SAD)\b/gi, '').replace(/\s+/g, ' ').trim();
+        const words = sinSiglas.split(/\s+/).filter(w => w.length >= 4 && !stop.has(w.toLowerCase()));
         words.sort((a, b) => b.length - a.length);
         if (words[0]) terms.push(words[0]);
+        if (sinSiglas.length >= 4 && sinSiglas.length <= 22) terms.push(sinSiglas);
       }
       return Array.from(new Set(terms)).slice(0, 4);
     }
