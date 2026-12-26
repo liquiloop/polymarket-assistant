@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "PolyEdge & BC Strategy v3.5.2 — Combos Polymarket + Auditor IA + Francotirador +EV + Racing 76%",
-  "version": "3.5.2",
+  "name": "PolyEdge & BC Strategy v3.5.3 — Combos Polymarket Directos + Auditor IA + Francotirador +EV + Racing 76%",
+  "version": "3.5.3",
   "description": "Combos Nativos Polymarket en MAIN world + Auditor Auto-Aprendiz + Francotirador +EV Real + Racing 1a1 76%.",
   "permissions": ["tabs", "storage"],
   "background": {

@@ -166,7 +166,7 @@
       document.body.appendChild(banner);
     }
     banner.style.background = colorBg;
-    banner.innerHTML = `<span>🧠 <b>PolyEdge v3.5.2:</b> ${texto}</span>`;
+    banner.innerHTML = `<span>🧠 <b>PolyEdge v3.5.3:</b> ${texto}</span>`;
   }
 
   function esElementoVisiblePoly(el) {
@@ -982,8 +982,9 @@
     if (!slug) return "";
     const pref = (slug.split("-")[0] || "").toLowerCase();
     const esEsport = ["dota2", "dota", "cs2", "csgo", "lol", "val", "cod", "rl", "sc2", "mlbb", "ow", "r6"].includes(pref) || leg.sportCat === "esports";
-    const catPath = (leg.seriesSlug || pref || "sports").toLowerCase();
-    return `${prefijoIdioma}/combos/${esEsport ? "esports" : "sports"}/${catPath}/${slug}?returnTo=%2Fcombos`;
+    const folderMap = { dota2: "dota-2", val: "valorant", lol: "league-of-legends", fl1: "ligue-1", lal: "laliga" };
+    const catPath = folderMap[pref] || pref || "sports";
+    return `${prefijoIdioma}/combos/${esEsport ? "esports" : "sports"}/${catPath}/${slug}`;
   }
 
   async function limpiarLupaCombosPoly() {
@@ -1046,54 +1047,149 @@
     return null;
   }
 
-  // En /es/combos TODOS los botones llevan data-selected="true" fijo por estilo 3D! El estado real de selección es data-combo-state="added" vs "addable"!
+  // En /es/combos los botones sin marcar SIEMPRE traen data-combo-state="addable"; al seleccionarse pasan a "added" (tarjetas/totales) o null (moneyline dedicado)!
+  function esBotonComboClickeable(btn) {
+    if (!btn || btn.disabled) return false;
+    return btn.getAttribute("data-combo-state") === "addable";
+  }
+
   function estaBotonComboYaAgregado(btn) {
     if (!btn) return false;
-    return btn.getAttribute("data-combo-state") === "added";
+    const st = btn.getAttribute("data-combo-state");
+    return st === "added" || st === null;
+  }
+
+  async function clickSeguroBotonComboPoly(btn, slug) {
+    if (!btn) return false;
+    if (slug && estaSlugEnComboRailVisible(slug)) return true;
+    if (!esBotonComboClickeable(btn)) return estaBotonComboYaAgregado(btn);
+
+    const innerSpan = btn.querySelector("span.trading-button-text") || btn.querySelector("span") || btn;
+    dispararClickLimpioUnico(innerSpan);
+    await new Promise(r => setTimeout(r, 420));
+
+    if ((slug && estaSlugEnComboRailVisible(slug)) || btn.getAttribute("data-combo-state") !== "addable") {
+      return true;
+    }
+
+    // Respaldo único si el span no propagó y sigue en "addable"
+    if (btn.getAttribute("data-combo-state") === "addable") {
+      btn.click();
+      await new Promise(r => setTimeout(r, 420));
+    }
+    return (slug && estaSlugEnComboRailVisible(slug)) || btn.getAttribute("data-combo-state") !== "addable";
   }
 
   function clickUnicoBotonComboPoly(btn) {
-    if (!btn || estaBotonComboYaAgregado(btn)) return;
-    btn.click();
+    if (!btn || !esBotonComboClickeable(btn)) return;
+    const innerSpan = btn.querySelector("span.trading-button-text") || btn.querySelector("span") || btn;
+    dispararClickLimpioUnico(innerSpan);
+  }
+
+  function encontrarFilaTotalesEnDetalleCombo() {
+    const headings = Array.from(document.querySelectorAll("h2, h3, h4, span, p, div"));
+    for (const h of headings) {
+      if (h.children.length > 2) continue;
+      const txt = (h.textContent || "").trim().toLowerCase();
+      if (txt === "totales" || txt === "totals" || txt === "total" || txt === "game total") {
+        let curr = h.parentElement;
+        for (let up = 0; up < 7 && curr; up++) {
+          const tBtns = Array.from(curr.querySelectorAll("button.trading-button")).filter(esElementoVisiblePoly);
+          if (tBtns.length === 2) {
+            return curr;
+          }
+          if (tBtns.length > 2) break;
+          curr = curr.parentElement;
+        }
+      }
+    }
+    return null;
   }
 
   async function seleccionarPataEnPaginaDetalleCombo(leg) {
     if (leg.tipo === "OU" && leg.linea) {
-      const tCard = encontrarTarjetaTotalsCompleta();
-      if (tCard) {
-        await seleccionarLineaEnCarrusel(tCard, leg.linea);
+      const rowTotals = encontrarFilaTotalesEnDetalleCombo() || encontrarTarjetaTotalsCompleta();
+      if (!rowTotals) return null;
+
+      try { rowTotals.scrollIntoView({ behavior: "instant", block: "center" }); } catch (e) {}
+      await new Promise(r => setTimeout(r, 150));
+
+      const buscarBtnOuActual = () => {
         const esOver = leg.side !== "UNDER";
         const pref = esOver ? "o" : "u";
         const pal = esOver ? "over" : "under";
-        const btnOuDet = Array.from(tCard.querySelectorAll("button.trading-button")).find(b => {
+        return Array.from(rowTotals.querySelectorAll("button.trading-button")).filter(esElementoVisiblePoly).find(b => {
           const t = (b.innerText || "").replace(/\s+/g, " ").trim().toLowerCase();
           return t.includes(leg.linea) && (t.startsWith(`${pref} `) || t.startsWith(`${pref}${leg.linea}`) || t.startsWith(pal));
-        });
-        if (btnOuDet) {
-          btnOuDet.style.outline = "3px solid #a855f7";
-          clickUnicoBotonComboPoly(btnOuDet);
-          return btnOuDet;
+        }) || null;
+      };
+
+      let btnOuDet = buscarBtnOuActual();
+      if (!btnOuDet) {
+        // Buscar la tira hermana de líneas (ej. 202.5 ... 250.5 + Previous lines / Next lines) debajo de rowTotals
+        const contenedorTira =
+          (rowTotals.nextElementSibling && rowTotals.nextElementSibling.querySelectorAll("button").length >= 2 ? rowTotals.nextElementSibling : null) ||
+          rowTotals.parentElement ||
+          rowTotals;
+
+        for (let pag = 0; pag < 4 && !btnOuDet; pag++) {
+          const lineBtns = Array.from(contenedorTira.querySelectorAll("button")).filter(
+            b => !b.classList.contains("trading-button") && esElementoVisiblePoly(b)
+          );
+          const btnLin = lineBtns.find(b => (b.textContent || "").trim() === leg.linea);
+          if (btnLin) {
+            dispararClickLimpioUnico(btnLin.querySelector("p, span") || btnLin);
+            for (let w = 0; w < 7; w++) {
+              await new Promise(r => setTimeout(r, 180));
+              btnOuDet = buscarBtnOuActual();
+              if (btnOuDet) break;
+            }
+            break;
+          }
+          // Si la línea es menor o mayor que las visibles en la tira, avanzar el carrusel
+          const numsVis = lineBtns.map(b => parseFloat((b.textContent || "").trim())).filter(n => !isNaN(n));
+          const targetNum = parseFloat(leg.linea);
+          if (!numsVis.length || isNaN(targetNum)) break;
+          const irPrev = targetNum < Math.min(...numsVis);
+          const btnNav = Array.from(contenedorTira.querySelectorAll("button")).find(b => {
+            const al = (b.getAttribute("aria-label") || "").toLowerCase();
+            return irPrev ? al.includes("previous") : al.includes("next");
+          });
+          if (!btnNav || btnNav.disabled) break;
+          dispararClickLimpioUnico(btnNav);
+          await new Promise(r => setTimeout(r, 240));
         }
+      }
+
+      if (btnOuDet) {
+        btnOuDet.style.outline = "3px solid #a855f7";
+        await clickSeguroBotonComboPoly(btnOuDet, leg.slug);
+        return btnOuDet;
       }
       return null;
     }
 
-    // Moneyline en página dedicada (#moneyline-button-section o tarjeta Moneyline)
+    // Moneyline / 1x2 en página dedicada (#moneyline-button-section existe en 100% de partidos 2-way y 3-way)
     const secMl = Array.from(document.querySelectorAll("#moneyline-button-section")).find(esElementoVisiblePoly) || encontrarTarjetaMoneyline();
     if (!secMl) return null;
+
+    try { secMl.scrollIntoView({ behavior: "instant", block: "center" }); } catch (e) {}
+    await new Promise(r => setTimeout(r, 150));
+
     const mlBtns = Array.from(secMl.querySelectorAll("button.trading-button")).filter(b => !b.disabled && esElementoVisiblePoly(b));
     if (mlBtns.length < 2) return null;
 
     const es3Way = mlBtns.length === 3;
     let elegido = null;
-    if (leg.comboSlot === "DRAW" && es3Way) {
+    const targetTxt = (leg.subq || leg.outcome || "").toLowerCase();
+    if ((leg.comboSlot === "DRAW" || /\b(draw|empate)\b/i.test(targetTxt)) && es3Way) {
       elegido = mlBtns[1];
     } else if (leg.abbr) {
       const ab = leg.abbr.toLowerCase();
       elegido = mlBtns.find(b => (b.innerText || "").replace(/\s+/g, "").toLowerCase().startsWith(ab));
     }
     if (!elegido) {
-      const words = tokensLimpiosComboPoly(leg.subq || leg.outcome);
+      const words = tokensLimpiosComboPoly(targetTxt);
       if (words.length) {
         elegido = mlBtns.find(b => {
           const bt = (b.innerText || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -1106,7 +1202,7 @@
     }
     if (elegido) {
       elegido.style.outline = "3px solid #a855f7";
-      clickUnicoBotonComboPoly(elegido);
+      await clickSeguroBotonComboPoly(elegido, leg.slug);
       return elegido;
     }
     return null;
@@ -1209,179 +1305,133 @@
     }
 
     const totalMeta = comboCfg.legs.length;
+
+    // Saltar cualquier pata que ya esté visible en el cupón Combo derecho (solo después de haber limpiado el cupón inicial)
+    while (comboCfg.clearedOnce && comboCfg.stepIdx < comboCfg.legs.length && estaSlugEnComboRailVisible(comboCfg.legs[comboCfg.stepIdx].slug)) {
+      comboCfg.stepIdx += 1;
+      guardarProgresoComboPoly(comboCfg);
+    }
+
     const legActual = comboCfg.legs[comboCfg.stepIdx];
     const enPaginaDetalleActual = Boolean(legActual && legActual.slug && path.includes(legActual.slug));
 
-    if (enPaginaDetalleActual) {
-      // Esperar hidratación de los botones del partido dedicado + riel derecho de Combo
-      mostrarBannerPoly(`🟣 Cargando partido dedicado «${legActual.etiqueta}»...`, "#7e22ce");
-      for (let w = 0; w < 48; w++) {
-        const hayBtnsPartido = Array.from(document.querySelectorAll("#moneyline-button-section button.trading-button, main button.trading-button")).some(esElementoVisiblePoly);
-        const hayRail = Boolean(document.querySelector('[data-combo-rail-scroll-content="true"], [data-combo-rail-leg]'));
-        if (hayBtnsPartido && hayRail) break;
-        await new Promise(r => setTimeout(r, 250));
+    // Si NO estamos en la ficha dedicada de la pata actual, saltar DIRECTO a su URL oficial (/es/combos/sports/<pref>/<slug>) SIN perder 20s en la lupa de 573 partidos!
+    if (legActual && !enPaginaDetalleActual) {
+      const hrefDirecto = legActual.comboEnabled !== false ? construirHrefDirectoComboPoly(legActual, prefijoIdioma) : "";
+      if (hrefDirecto && !(comboCfg.triedDirectSlug || {})[legActual.slug]) {
+        comboCfg.triedDirectSlug = comboCfg.triedDirectSlug || {};
+        comboCfg.triedDirectSlug[legActual.slug] = true;
+        guardarProgresoComboPoly(comboCfg);
+        mostrarBannerPoly(`🟣 Abriendo Partido ${comboCfg.stepIdx + 1}/${totalMeta}: «${legActual.etiqueta}»...`, "#7e22ce");
+        window.location.href = hrefDirecto;
+        return;
       }
-      await new Promise(r => setTimeout(r, 400));
-
-      mostrarBannerPoly(`🟣 Marcando «${legActual.etiqueta}» en el Combo...`, "#7e22ce");
-      const patasAntes = contarPatasVisiblesEnComboRail();
-      for (let w = 0; w < 14; w++) {
-        const btnDet = await seleccionarPataEnPaginaDetalleCombo(legActual);
-        if (btnDet) {
-          await new Promise(r => setTimeout(r, 550));
-          if (estaSlugEnComboRailVisible(legActual.slug) || contarPatasVisiblesEnComboRail() > patasAntes || estaBotonComboYaAgregado(btnDet)) break;
-        }
-        await new Promise(r => setTimeout(r, 300));
-      }
+      // Si ya se intentó abrir su URL directa y Polymarket redirigió fuera (partido cerrado/no elegible), avanzar a la siguiente pata sin bucle
       comboCfg.stepIdx += 1;
       guardarProgresoComboPoly(comboCfg);
       if (comboCfg.stepIdx < comboCfg.legs.length) {
-        window.location.href = `${prefijoIdioma}/combos`;
+        const sigLeg = comboCfg.legs[comboCfg.stepIdx];
+        const sigHref = construirHrefDirectoComboPoly(sigLeg, prefijoIdioma) || `${prefijoIdioma}/combos`;
+        comboCfg.triedDirectSlug = comboCfg.triedDirectSlug || {};
+        comboCfg.triedDirectSlug[sigLeg.slug] = true;
+        guardarProgresoComboPoly(comboCfg);
+        window.location.href = sigHref;
         return;
       }
-    } else {
-      // CRÍTICO: No engañarse con [data-combo-rail-scroll-content="true"] (que aparece vacío en SSR a los 0ms antes de que carguen las tarjetas)!
-      // Esperar hasta que #sports-search-input Y las tarjetas reales de partidos en main estén 100% hidratadas!
-      mostrarBannerPoly("🟣 Esperando que carguen los partidos de Combos en Polymarket...", "#7e22ce");
-      for (let w = 0; w < 80; w++) {
-        const inpListo = Boolean(document.getElementById("sports-search-input"));
-        const cantLinksCombos = document.querySelectorAll('main a[href*="/combos/"]').length;
-        const cantBtnsMain = Array.from(document.querySelectorAll("main button.trading-button")).filter(esElementoVisiblePoly).length;
-        if (inpListo && (cantLinksCombos >= 2 || cantBtnsMain >= 4)) break;
-        await new Promise(r => setTimeout(r, 250));
-      }
-      await new Promise(r => setTimeout(r, 450));
     }
 
-    // Asegurarnos de estar en la vista general "Todos" de /combos si aún faltan patas por buscar en lista
-    if (!enPaginaDetalleActual && /\/combos\/(sports|esports)\//i.test(window.location.pathname || "") && comboCfg.stepIdx < comboCfg.legs.length) {
-      const tabTodos = Array.from(document.querySelectorAll('a[href="/es/combos"], a[href="/combos"]')).find(esElementoVisiblePoly);
-      if (tabTodos) {
-        tabTodos.click();
-        await new Promise(r => setTimeout(r, 650));
+    if (enPaginaDetalleActual && legActual) {
+      // 1) Esperar hidratación completa de botones (con data-combo-state / data-tapstate) + rehidratación del riel derecho de Combo
+      mostrarBannerPoly(`🟣 Partido ${comboCfg.stepIdx + 1}/${totalMeta}: preparando «${legActual.etiqueta}»...`, "#7e22ce");
+      for (let w = 0; w < 44; w++) {
+        const hayBtnsHidratados = Array.from(
+          document.querySelectorAll("#moneyline-button-section button.trading-button, main button.trading-button")
+        ).some(b => esElementoVisiblePoly(b) && (b.hasAttribute("data-combo-state") || b.hasAttribute("data-tapstate")));
+        const hayRail = Boolean(document.querySelector('[data-combo-rail-scroll-content="true"], [data-combo-rail-leg]'));
+        if (hayBtnsHidratados && hayRail) break;
+        await new Promise(r => setTimeout(r, 220));
       }
-    }
+      // Dar 650ms para que Polymarket rehidrate en el riel derecho las selecciones previas guardadas
+      await new Promise(r => setTimeout(r, 650));
 
-    // Limpiar selecciones viejas del cupón Combo una sola vez al iniciar
-    if (!comboCfg.clearedOnce) {
-      await new Promise(r => setTimeout(r, 350));
-      if (contarPatasVisiblesEnComboRail() > 0) {
-        const btnBorrarTodo = Array.from(document.querySelectorAll("header button, button")).find(b => {
-          if (!esElementoVisiblePoly(b)) return false;
-          const t = (b.innerText || "").trim().toLowerCase();
-          return t === "borrar todo" || t === "clear all" || t === "clear";
-        });
-        if (btnBorrarTodo) {
-          btnBorrarTodo.click();
-          await new Promise(r => setTimeout(r, 450));
-        } else {
-          const btnsQuitar = Array.from(document.querySelectorAll('button[aria-label*="Quitar" i], button[aria-label*="Remove" i]')).filter(esElementoVisiblePoly);
-          for (const bq of btnsQuitar) {
-            bq.click();
-            await new Promise(r => setTimeout(r, 180));
+      // 2) Limpiar selecciones viejas del cupón Combo UNA SOLA VEZ antes de marcar la Pata #1
+      if (!comboCfg.clearedOnce) {
+        if (contarPatasVisiblesEnComboRail() > 0) {
+          const btnBorrarTodo = Array.from(document.querySelectorAll("button")).find(b => {
+            if (!esElementoVisiblePoly(b)) return false;
+            const t = (b.innerText || "").trim().toLowerCase();
+            return t === "borrar todo" || t === "clear all" || t === "clear";
+          });
+          if (btnBorrarTodo) {
+            dispararClickLimpioUnico(btnBorrarTodo);
+            await new Promise(r => setTimeout(r, 450));
+          } else {
+            const btnsQuitar = Array.from(document.querySelectorAll('button[aria-label*="Quitar" i], button[aria-label*="Remove" i]')).filter(esElementoVisiblePoly);
+            for (const bq of btnsQuitar) {
+              dispararClickLimpioUnico(bq);
+              await new Promise(r => setTimeout(r, 180));
+            }
           }
         }
-      }
-      comboCfg.clearedOnce = true;
-      guardarProgresoComboPoly(comboCfg);
-    }
-
-    // Recorrer cada pata usando la LUPA BUSCADORA INLINE (#sports-search-input) + respaldo directo a la URL dedicada del partido!
-    while (comboCfg.stepIdx < comboCfg.legs.length) {
-      const idx = comboCfg.stepIdx;
-      const leg = comboCfg.legs[idx];
-
-      if (estaSlugEnComboRailVisible(leg.slug)) {
-        comboCfg.stepIdx += 1;
+        comboCfg.clearedOnce = true;
         guardarProgresoComboPoly(comboCfg);
-        continue;
       }
 
-      mostrarBannerPoly(`🟣 Combo Poly (${idx + 1}/${totalMeta}): buscando «${leg.etiqueta}» (${leg.titulo})...`, "#7e22ce");
+      // 3) Marcar la selección de este partido en el Combo
+      mostrarBannerPoly(`🟣 Marcando (${comboCfg.stepIdx + 1}/${totalMeta}): «${legActual.etiqueta}» (${legActual.titulo})...`, "#7e22ce");
       const patasAntes = contarPatasVisiblesEnComboRail();
-      let agregada = false;
-      let hrefDetallePendiente = "";
-
-      const terminos = Array.isArray(leg.searchTerms) && leg.searchTerms.length > 0
-        ? leg.searchTerms
-        : [leg.polyTeam0, leg.polyTeam1, leg.home, leg.away].filter(Boolean);
-
-      // Primero revisar si ya está visible sin buscar; si no, escribir en #sports-search-input y hacer polling hasta 2.4s esperando que filtre!
-      const intentosBusqueda = ["", ...terminos];
-      for (const term of intentosBusqueda) {
-        if (term) {
-          const okInp = await escribirEnLupaCombosPoly(term);
-          if (!okInp) continue;
-        }
-
-        let cardInfo = null;
-        const maxPolls = term ? 11 : 1;
-        for (let p = 0; p < maxPolls; p++) {
-          if (term && p === 0) await new Promise(r => setTimeout(r, 320));
-          cardInfo = encontrarTarjetaPartidoEnListaCombos(leg);
-          if (cardInfo) break;
-          if (term) await new Promise(r => setTimeout(r, 200));
-        }
-
-        if (cardInfo) {
-          const resClick = clickearBotonEnTarjetaListaCombos(cardInfo, leg);
-          if (resClick.necesitaDetalleHref) {
-            hrefDetallePendiente = resClick.necesitaDetalleHref;
+      for (let intento = 0; intento < 6; intento++) {
+        if (estaSlugEnComboRailVisible(legActual.slug) || contarPatasVisiblesEnComboRail() > patasAntes) break;
+        const btnDet = await seleccionarPataEnPaginaDetalleCombo(legActual);
+        if (btnDet) {
+          await new Promise(r => setTimeout(r, 450));
+          if (
+            estaSlugEnComboRailVisible(legActual.slug) ||
+            contarPatasVisiblesEnComboRail() > patasAntes ||
+            btnDet.getAttribute("data-combo-state") !== "addable"
+          ) {
             break;
           }
-          if (resClick.btn) {
-            for (let w = 0; w < 10; w++) {
-              await new Promise(r => setTimeout(r, 220));
-              if (
-                estaSlugEnComboRailVisible(leg.slug) ||
-                contarPatasVisiblesEnComboRail() > patasAntes ||
-                estaBotonComboYaAgregado(resClick.btn)
-              ) {
-                agregada = true;
-                break;
-              }
-            }
-            if (agregada) break;
-          }
         }
+        await new Promise(r => setTimeout(r, 300));
       }
 
-      await limpiarLupaCombosPoly();
-
-      if (agregada) {
-        comboCfg.stepIdx += 1;
-        guardarProgresoComboPoly(comboCfg);
-        await new Promise(r => setTimeout(r, 240));
-        continue;
-      }
-
-      // Respaldo 100% directo: abrir la página dedicada oficial del partido en /combos/(sports|esports)/.../<slug>!
-      const hrefRespaldo = hrefDetallePendiente || (leg.comboEnabled !== false ? construirHrefDirectoComboPoly(leg, prefijoIdioma) : "");
-      if (hrefRespaldo && !(comboCfg.triedDirectSlug || {})[leg.slug]) {
-        comboCfg.triedDirectSlug = comboCfg.triedDirectSlug || {};
-        comboCfg.triedDirectSlug[leg.slug] = true;
-        guardarProgresoComboPoly(comboCfg);
-        mostrarBannerPoly(`🟣 Abriendo ficha directa de Combo para «${leg.etiqueta}»...`, "#7e22ce");
-        window.location.href = hrefRespaldo;
-        return;
-      }
-
-      // Si ese partido puntual no está habilitado por Polymarket dentro de /combos, avanzar al siguiente
       comboCfg.stepIdx += 1;
       guardarProgresoComboPoly(comboCfg);
+
+      // 4) Si falta otra pata, saltar DIRECTO a la ficha dedicada del siguiente partido (sin volver a la lista pesada de /es/combos!)
+      if (comboCfg.stepIdx < comboCfg.legs.length) {
+        const sigLeg = comboCfg.legs[comboCfg.stepIdx];
+        const sigHref = construirHrefDirectoComboPoly(sigLeg, prefijoIdioma);
+        if (sigHref) {
+          comboCfg.triedDirectSlug = comboCfg.triedDirectSlug || {};
+          comboCfg.triedDirectSlug[sigLeg.slug] = true;
+          guardarProgresoComboPoly(comboCfg);
+          mostrarBannerPoly(`🟣 ¡Listo #${comboCfg.stepIdx}! Abriendo Partido ${comboCfg.stepIdx + 1}/${totalMeta}: «${sigLeg.etiqueta}»...`, "#7e22ce");
+          await new Promise(r => setTimeout(r, 320));
+          window.location.href = sigHref;
+          return;
+        }
+      }
     }
 
-    // Ya terminamos de marcar las patas -> colocar el importe $ en el bloque de orden del Combo
+    // Ya terminamos de marcar las patas -> colocar el importe $ ahí mismo en el bloque derecho de orden del Combo!
     try { sessionStorage.removeItem(POLY_COMBO_STORAGE_KEY); } catch (e) {}
 
-    const patasFinales = contarPatasVisiblesEnComboRail();
+    // Esperar hasta 2.5s por si la última pata está terminando de animarse en el riel derecho
+    let patasFinales = contarPatasVisiblesEnComboRail();
+    for (let w = 0; w < 10 && patasFinales < 2; w++) {
+      await new Promise(r => setTimeout(r, 250));
+      patasFinales = contarPatasVisiblesEnComboRail();
+    }
+
     if (patasFinales < 2) {
-      mostrarBannerPoly(`⚠️ Solo ${patasFinales} selección entró al Combo de Polymarket (se requieren mínimo 2 partidos elegibles en /combos).`, "#d97706");
+      mostrarBannerPoly(`⚠️ Solo ${patasFinales} selección entró al Combo de Polymarket (se requieren mínimo 2 partidos abiertos en /combos).`, "#d97706");
       return;
     }
 
     let orderBlock = null;
-    for (let w = 0; w < 14; w++) {
+    for (let w = 0; w < 16; w++) {
       orderBlock = Array.from(document.querySelectorAll('[data-combo-rail-order-block="true"]')).find(esElementoVisiblePoly);
       if (orderBlock) break;
       await new Promise(r => setTimeout(r, 250));
@@ -1389,17 +1439,25 @@
 
     const scopeOrden = orderBlock || document;
     const inputCombo =
-      Array.from(scopeOrden.querySelectorAll('input[aria-label*="combo" i], input[inputmode="decimal"]')).find(esElementoVisiblePoly) || null;
+      Array.from(scopeOrden.querySelectorAll('input[aria-label*="combo" i], input[placeholder*="$0"], input[inputmode="decimal"]')).find(esElementoVisiblePoly) || null;
 
     if (inputCombo && comboCfg.stake) {
       const wrap = inputCombo.parentElement || inputCombo;
       wrap.style.outline = "3px solid #c084fc";
       wrap.style.borderRadius = "10px";
-      inputCombo.focus();
-      setReactInputValue(inputCombo, "");
-      await new Promise(r => setTimeout(r, 120));
-      setReactInputValue(inputCombo, String(comboCfg.stake));
-      await new Promise(r => setTimeout(r, 500));
+      try {
+        inputCombo.focus();
+        document.execCommand("selectAll", false, null);
+        document.execCommand("insertText", false, String(comboCfg.stake));
+      } catch (e) {}
+      await new Promise(r => setTimeout(r, 180));
+      const valActual = (inputCombo.value || "").replace(/[^0-9.]/g, "");
+      if (!valActual || parseFloat(valActual) <= 0) {
+        setReactInputValue(inputCombo, "");
+        await new Promise(r => setTimeout(r, 100));
+        setReactInputValue(inputCombo, String(comboCfg.stake));
+      }
+      await new Promise(r => setTimeout(r, 450));
     }
 
     await new Promise(r => setTimeout(r, 400));

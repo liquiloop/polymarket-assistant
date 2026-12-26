@@ -9717,6 +9717,16 @@
       return Array.from(new Set(terms)).slice(0, 4);
     }
 
+    function construirUrlDirectaComboPolyWeb(leg) {
+      const slug = String((leg && leg.slug) || '').trim();
+      if (!slug) return 'https://polymarket.com/es/combos';
+      const pref = (slug.split('-')[0] || '').toLowerCase();
+      const esEsport = ['dota2', 'dota', 'cs2', 'csgo', 'lol', 'val', 'cod', 'rl', 'sc2', 'mlbb', 'ow', 'r6'].includes(pref) || leg.sportCat === 'esports';
+      const folderMap = { dota2: 'dota-2', val: 'valorant', lol: 'league-of-legends', fl1: 'ligue-1', lal: 'laliga' };
+      const catPath = folderMap[pref] || pref || 'sports';
+      return `https://polymarket.com/es/combos/${esEsport ? 'esports' : 'sports'}/${catPath}/${slug}`;
+    }
+
     function lanzarComboNativoPolymarket() {
       if (sniperDobleActual.length < 2) return;
       guardarConfig();
@@ -9759,7 +9769,8 @@
       };
 
       const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-      window.open(`https://polymarket.com/es/combos#polyedge_polycombo=1&data=${encodeURIComponent(b64)}`, '_blank');
+      const urlInicial = construirUrlDirectaComboPolyWeb(legs[0]);
+      window.open(`${urlInicial}#polyedge_polycombo=1&data=${encodeURIComponent(b64)}`, '_blank');
     }
 
     function lanzarDobleSniperEnBC() {
