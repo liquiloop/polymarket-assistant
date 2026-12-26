@@ -166,7 +166,7 @@
       document.body.appendChild(banner);
     }
     banner.style.background = colorBg;
-    banner.innerHTML = `<span>🧠 <b>PolyEdge v3.5.4:</b> ${texto}</span>`;
+    banner.innerHTML = `<span>🧠 <b>PolyEdge v3.5.5:</b> ${texto}</span>`;
   }
 
   function esElementoVisiblePoly(el) {
@@ -1067,8 +1067,96 @@
     return bg.trim().length > 0;
   }
 
-  // Un ÚNICO clic limpio y espera real de respuesta async (api.defi.polymarket.com) — JAMÁS hacer 2do clic rápido que desmarque el toggle!
+  // Clic "realista": los botones 3D de Polymarket (data-tapstate) usan un gesto tipo framer-motion que DESCARTA PointerEvents sin
+  // pointerType="mouse" / isPrimary=true / coordenadas. Por eso btn.click() y los eventos simples no hacían nada.
+  function dispararTapRealistaPoly(el) {
+    if (!el) return;
+    try { el.scrollIntoView({ behavior: "instant", block: "center" }); } catch (e) {}
+    const r = el.getBoundingClientRect();
+    const x = Math.round(r.left + r.width / 2);
+    const y = Math.round(r.top + r.height / 2);
+    const destino = document.elementFromPoint(x, y) || el;
+    const objetivo = el.contains(destino) ? destino : el;
+    const base = { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, screenX: x, screenY: y };
+    const ptr = Object.assign({}, base, { pointerId: 1, pointerType: "mouse", isPrimary: true, width: 1, height: 1, pressure: 0.5 });
+    try {
+      objetivo.dispatchEvent(new PointerEvent("pointerover", ptr));
+      objetivo.dispatchEvent(new PointerEvent("pointerenter", Object.assign({}, ptr, { bubbles: false })));
+      objetivo.dispatchEvent(new MouseEvent("mouseover", base));
+      objetivo.dispatchEvent(new PointerEvent("pointermove", ptr));
+      objetivo.dispatchEvent(new PointerEvent("pointerdown", Object.assign({}, ptr, { button: 0, buttons: 1 })));
+      objetivo.dispatchEvent(new MouseEvent("mousedown", Object.assign({}, base, { button: 0, buttons: 1, detail: 1 })));
+      try { el.focus({ preventScroll: true }); } catch (e) {}
+      objetivo.dispatchEvent(new PointerEvent("pointerup", Object.assign({}, ptr, { button: 0, buttons: 0, pressure: 0 })));
+      objetivo.dispatchEvent(new MouseEvent("mouseup", Object.assign({}, base, { button: 0, buttons: 0, detail: 1 })));
+      objetivo.dispatchEvent(new MouseEvent("click", Object.assign({}, base, { button: 0, buttons: 0, detail: 1 })));
+    } catch (e) {
+      try { el.click(); } catch (e2) {}
+    }
+  }
+
+  // Respaldo: invocar directamente los handlers de React del botón (world: MAIN permite leer __reactProps$)
+  function invocarHandlersReactPoly(el) {
+    let usados = [];
+    let nodo = el;
+    for (let up = 0; up < 4 && nodo; up++) {
+      const key = Object.keys(nodo).find(k => k.startsWith("__reactProps$"));
+      const props = key ? nodo[key] : null;
+      if (props) {
+        const r = nodo.getBoundingClientRect();
+        const fake = {
+          type: "click", button: 0, buttons: 0, pointerType: "mouse", isPrimary: true, pointerId: 1,
+          clientX: r.left + r.width / 2, clientY: r.top + r.height / 2,
+          target: el, currentTarget: nodo, nativeEvent: { isTrusted: true },
+          preventDefault() {}, stopPropagation() {}, isDefaultPrevented: () => false, isPropagationStopped: () => false, persist() {}
+        };
+        for (const h of ["onPointerDown", "onPointerUp", "onTapStart", "onTap", "onClick"]) {
+          if (typeof props[h] === "function") {
+            try { props[h](Object.assign({}, fake, { type: h.replace(/^on/, "").toLowerCase() })); usados.push(`${up}:${h}`); } catch (e) {}
+          }
+        }
+        if (usados.length) break;
+      }
+      nodo = nodo.parentElement;
+    }
+    return usados.join(",");
+  }
+
+  async function esperarCambioComboPoly(btn, slug, patasAntes, ms) {
+    const pasos = Math.ceil(ms / 200);
+    for (let w = 0; w < pasos; w++) {
+      await new Promise(r => setTimeout(r, 200));
+      const st = btn.getAttribute("data-combo-state");
+      const bg = ((btn.style && btn.style.getPropertyValue("--btn-background")) || "").trim();
+      if ((slug && estaSlugEnComboRailVisible(slug)) || (typeof patasAntes === "number" && contarPatasVisiblesEnComboRail() > patasAntes) || st === "added" || st === null || bg.length > 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   async function clickSeguroBotonComboPoly(btn, slug, patasAntes) {
+    if (!btn) return { ok: false, info: "sin_boton" };
+    if (slug && estaSlugEnComboRailVisible(slug)) return { ok: true, info: "ya_en_rail" };
+    const st0 = btn.getAttribute("data-combo-state");
+    if (st0 === "disabled") return { ok: false, info: "disabled" };
+    if (st0 === "added" || st0 === null) return { ok: true, info: `ya_${String(st0)}` };
+
+    // Método 1: tap realista con pointerType mouse + coordenadas
+    dispararTapRealistaPoly(btn);
+    if (await esperarCambioComboPoly(btn, slug, patasAntes, 2200)) return { ok: true, info: "tap_ok" };
+
+    // Método 2 (solo si sigue intacto en "addable"): handlers React directos
+    if (btn.getAttribute("data-combo-state") === "addable") {
+      const usados = invocarHandlersReactPoly(btn);
+      if (await esperarCambioComboPoly(btn, slug, patasAntes, 2200)) return { ok: true, info: `react_ok(${usados})` };
+      return { ok: false, info: `react_fail(${usados || "sin_props"})` };
+    }
+    return { ok: false, info: `tap_fail:${String(btn.getAttribute("data-combo-state"))}` };
+  }
+
+  // (versión anterior conservada abajo por compatibilidad, ya no se usa)
+  async function clickSeguroBotonComboPolyLegacy(btn, slug, patasAntes) {
     if (!btn) return { ok: false, info: "sin_boton" };
     if (slug && estaSlugEnComboRailVisible(slug)) return { ok: true, info: "ya_en_rail" };
 
