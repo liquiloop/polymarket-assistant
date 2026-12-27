@@ -16,88 +16,76 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- HEADER LIMPIO CON SELECTOR DE MODO: eBASKET O/U + BC RACING (HORSE · GREYHOUND · HARNESS) -->
+  <!-- HEADER ULTRA-DELGADO: TÍTULO A LA IZQUIERDA + ACTUALIZAR ARRIBA A LA DERECHA + BARRA COMPACTA DE 8 ESTRATEGIAS -->
   <header class="border-b border-gray-800 bg-gray-950/95 sticky top-0 z-40 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div id="header-badge-icon" class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 via-amber-500 to-emerald-500 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-orange-500/25">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 space-y-1.5">
+      <div class="flex items-center justify-between gap-3 flex-nowrap">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <div id="header-badge-icon" class="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 via-amber-500 to-emerald-500 flex items-center justify-center text-gray-950 font-black text-sm shadow-md shadow-orange-500/25 shrink-0">
             <i class="fa-solid fa-basketball" id="header-fa-icon"></i>
           </div>
-          <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <h1 class="text-lg font-black tracking-tight text-white" id="header-main-title">BC eBasket <span class="text-amber-400">OVER / UNDER</span></h1>
-              <span id="header-pill-tag" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 uppercase">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 min-w-0">
+              <h1 class="text-sm sm:text-base font-black tracking-tight text-white truncate" id="header-main-title">BC eBasket <span class="text-amber-400">OVER / UNDER</span></h1>
+              <span id="header-pill-tag" class="hidden sm:inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 uppercase shrink-0">
                 Fórmula Exacta (Q1 + Q2) × 2
               </span>
             </div>
-            <p class="text-xs text-gray-400" id="header-subtitle">
+            <p class="text-[11px] text-gray-400 truncate" id="header-subtitle">
               <b>UNDER:</b> ((Q1 + Q2) × 2) + (Q1 ÷ 3.2) &nbsp;·&nbsp; <b>OVER:</b> ((Q1 + Q2) × 2) − 12 &nbsp;·&nbsp; Si BC no se ajusta, se descarta
             </p>
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
-          <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-300">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-            <span id="status-radar">Escaneando BC.GAME en vivo...</span>
+        <div class="flex items-center gap-2 shrink-0 ml-auto">
+          <div class="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-900 border border-gray-800 text-[11px] text-gray-300 max-w-[270px]">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
+            <span id="status-radar" class="truncate">Escaneando BC.GAME en vivo...</span>
           </div>
 
-          <button onclick="actualizarModoActivo()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-gray-950 text-xs font-black flex items-center gap-2 shadow-lg shadow-orange-500/20 transition cursor-pointer">
+          <button onclick="actualizarModoActivo()" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-gray-950 text-xs font-black flex items-center gap-1.5 shadow-md shadow-orange-500/20 transition cursor-pointer shrink-0">
             <i class="fa-solid fa-arrows-rotate" id="scan-icon"></i>
             <span>Actualizar Ahora</span>
           </button>
         </div>
       </div>
 
-      <!-- BARRA SELECTORA DE ENTORNO: FRANCOTIRADOR +EV + SALOON DICE R4 + POLY CENTAVOS + CORNERS BC + eGAMES COMBO + POLYMARKET NHL + eBASKET + BC RACING -->
-      <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-800/80 text-xs">
-        <span class="text-[11px] font-bold text-gray-400 mr-1">Estrategia:</span>
-        <button onclick="cambiarEntornoPrincipal('sniper')" id="nav-env-sniper" class="px-3.5 py-1.5 rounded-xl font-black border-2 transition cursor-pointer bg-emerald-500/25 border-emerald-400 text-emerald-200 hover:bg-emerald-500/35 shadow-md shadow-emerald-500/25">
+      <!-- BARRA COMPACTA DE 1 LÍNEA (SIN LOS 4 BOTONES DESCARTADOS) -->
+      <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-gray-800/80 text-[11px]">
+        <span class="text-[10px] font-bold text-gray-400 mr-0.5">Estrategia:</span>
+        <button onclick="cambiarEntornoPrincipal('sniper')" id="nav-env-sniper" class="px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-emerald-500/25 border-emerald-400 text-emerald-200 hover:bg-emerald-500/35">
           💎 Francotirador +EV Real (<span id="nav-cnt-sniper">0</span>)
         </button>
-        <button onclick="cambiarEntornoPrincipal('saloondice')" id="nav-env-saloondice" class="px-3.5 py-1.5 rounded-xl font-black border-2 transition cursor-pointer bg-rose-500/25 border-rose-400 text-rose-200 hover:bg-rose-500/35 shadow-md shadow-rose-500/25">
-          🎲 Saloon Dice R4 (<span id="nav-cnt-saloondice">0</span>)
-        </button>
-        <button onclick="cambiarEntornoPrincipal('auditor')" id="nav-env-auditor" class="px-3.5 py-1.5 rounded-xl font-black border-2 transition cursor-pointer bg-cyan-500/25 border-cyan-400 text-cyan-200 hover:bg-cyan-500/35 shadow-md shadow-cyan-500/25">
+        <button onclick="cambiarEntornoPrincipal('auditor')" id="nav-env-auditor" class="px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-cyan-500/25 border-cyan-400 text-cyan-200 hover:bg-cyan-500/35">
           🧠 Auditor Auto-Aprendiz (<span id="nav-cnt-auditor">0</span>)
         </button>
-        <button onclick="cambiarEntornoPrincipal('rebotes')" id="nav-env-rebotes" class="px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-amber-500/20 border-amber-400/70 text-amber-200 hover:bg-amber-500/30 shadow-sm shadow-amber-500/20">
+        <button onclick="cambiarEntornoPrincipal('rebotes')" id="nav-env-rebotes" class="px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-amber-500/20 border-amber-400/70 text-amber-200 hover:bg-amber-500/30">
           ⚡ Poly Centavos x10-x500 (<span id="nav-cnt-rebotes">0</span>)
         </button>
-        <button onclick="cambiarEntornoPrincipal('corners')" id="nav-env-corners" class="px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-lime-500/20 border-lime-400/70 text-lime-200 hover:bg-lime-500/30 shadow-sm shadow-lime-500/20">
+        <button onclick="cambiarEntornoPrincipal('corners')" id="nav-env-corners" class="px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-lime-500/20 border-lime-400/70 text-lime-200 hover:bg-lime-500/30">
           🚩 Corners BC (<span id="nav-cnt-corners">0</span>)
         </button>
-        <button onclick="cambiarEntornoPrincipal('egames')" id="nav-env-egames" class="px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-fuchsia-500/20 border-fuchsia-400/70 text-fuchsia-200 hover:bg-fuchsia-500/30 shadow-sm shadow-fuchsia-500/20">
+        <button onclick="cambiarEntornoPrincipal('egames')" id="nav-env-egames" class="px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-fuchsia-500/20 border-fuchsia-400/70 text-fuchsia-200 hover:bg-fuchsia-500/30">
           🎮 eGames Combo x40-x100 (<span id="nav-cnt-egames">0</span>)
         </button>
-        <button onclick="cambiarEntornoPrincipal('nhl')" id="nav-env-nhl" class="px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-sky-500/20 border-sky-400/70 text-sky-200 hover:bg-sky-500/30">
+        <button onclick="cambiarEntornoPrincipal('nhl')" id="nav-env-nhl" class="px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-sky-500/20 border-sky-400/70 text-sky-200 hover:bg-sky-500/30">
           🏒 Hockey Polymarket (<span id="nav-cnt-nhl">0</span>)
         </button>
-        <button onclick="cambiarEntornoPrincipal('ebasket')" id="nav-env-ebasket" class="px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-amber-500/20 border-amber-400 text-amber-200 ring-2 ring-white">
+        <button onclick="cambiarEntornoPrincipal('ebasket')" id="nav-env-ebasket" class="px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-amber-500/20 border-amber-400 text-amber-200 ring-2 ring-white">
           🏀 eBasket Over/Under
         </button>
-        <button onclick="cambiarEntornoPrincipal('racing', 'ALL')" id="nav-env-racing-ALL" class="px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60">
-          🏇 Racing: El Mejor Dato (<span id="nav-cnt-racing-all">0</span>)
-        </button>
-        <button onclick="cambiarEntornoPrincipal('racing', '55')" id="nav-env-racing-55" class="px-3 py-1.5 rounded-xl font-bold border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60">
+        <button onclick="cambiarEntornoPrincipal('racing', '55')" id="nav-env-racing-55" class="px-2.5 py-1 rounded-lg font-bold border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60">
           🐎 Horse ≤1200m (<span id="nav-cnt-racing-55">0</span>)
-        </button>
-        <button onclick="cambiarEntornoPrincipal('racing', '58')" id="nav-env-racing-58" class="px-3 py-1.5 rounded-xl font-bold border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60">
-          🐕 Greyhound (<span id="nav-cnt-racing-58">0</span>)
-        </button>
-        <button onclick="cambiarEntornoPrincipal('racing', '202')" id="nav-env-racing-202" class="px-3 py-1.5 rounded-xl font-bold border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60">
-          🛞 Harness (<span id="nav-cnt-racing-202">0</span>)
         </button>
       </div>
 
-      <!-- CINTA VIVA DEL ESCUDO AUDITOR EN TODAS LAS PESTAÑAS -->
-      <div id="barra-escudo-auditor-global" class="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-cyan-950/55 border border-cyan-400/35 text-[11px]">
-        <div class="flex flex-wrap items-center gap-2 text-cyan-100">
-          <span class="font-black text-cyan-300"><i class="fa-solid fa-brain mr-1"></i>Escudo Auditor:</span>
-          <span id="auditor-cinta-resumen">Vigilando y aprendiendo de todas tus jugadas...</span>
+      <!-- CINTA VIVA DEL ESCUDO AUDITOR ULTRA-COMPACTA -->
+      <div id="barra-escudo-auditor-global" class="flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-cyan-950/55 border border-cyan-400/35 text-[11px]">
+        <div class="flex items-center gap-1.5 text-cyan-100 min-w-0 truncate">
+          <span class="font-black text-cyan-300 shrink-0"><i class="fa-solid fa-brain mr-1"></i>Escudo Auditor:</span>
+          <span id="auditor-cinta-resumen" class="truncate">Vigilando y aprendiendo de todas tus jugadas...</span>
         </div>
-        <button onclick="cambiarEntornoPrincipal('auditor')" class="text-cyan-300 hover:text-white font-black underline cursor-pointer">
+        <button onclick="cambiarEntornoPrincipal('auditor')" class="text-cyan-300 hover:text-white font-black underline cursor-pointer shrink-0">
           Ver Autopsias y Reglas Aprendidas →
         </button>
       </div>
@@ -2708,8 +2696,9 @@
     }
 
     function cambiarEntornoPrincipal(modo, sportFiltro = null) {
+      if (modo === 'saloondice') modo = 'sniper';
       entornoActivo = modo;
-      if (modo === 'racing' && sportFiltro) subfiltroRacing = sportFiltro;
+      if (modo === 'racing') subfiltroRacing = sportFiltro || '55';
       try {
         localStorage.setItem(STORAGE_ENV_MODE_KEY, JSON.stringify({ modo: entornoActivo, sub: subfiltroRacing }));
       } catch (e) {}
@@ -2729,36 +2718,18 @@
       const hPill = document.getElementById('header-pill-tag');
       const hSub = document.getElementById('header-subtitle');
 
-      // Resaltar botón superior activo
-      const navIds = ['nav-env-sniper', 'nav-env-saloondice', 'nav-env-auditor', 'nav-env-rebotes', 'nav-env-corners', 'nav-env-egames', 'nav-env-nhl', 'nav-env-ebasket', 'nav-env-racing-ALL', 'nav-env-racing-55', 'nav-env-racing-58', 'nav-env-racing-202'];
+      // Resaltar botón superior activo (compacto en 1 sola fila)
+      const navIds = ['nav-env-sniper', 'nav-env-auditor', 'nav-env-rebotes', 'nav-env-corners', 'nav-env-egames', 'nav-env-nhl', 'nav-env-ebasket', 'nav-env-racing-55'];
       navIds.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
-        el.className = 'px-3.5 py-1.5 rounded-xl font-bold border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60';
+        el.className = 'px-2.5 py-1 rounded-lg font-bold border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60';
       });
       if (vSniper) vSniper.classList.add('hidden');
       if (vAuditor) vAuditor.classList.add('hidden');
       if (vSaloonDice) vSaloonDice.classList.add('hidden');
 
-      if (modo === 'saloondice') {
-        vEbasket.classList.add('hidden');
-        vRacing.classList.add('hidden');
-        if (vNhl) vNhl.classList.add('hidden');
-        if (vEgames) vEgames.classList.add('hidden');
-        if (vCorners) vCorners.classList.add('hidden');
-        if (vRebotes) vRebotes.classList.add('hidden');
-        if (vSaloonDice) vSaloonDice.classList.remove('hidden');
-        const activeBtn = document.getElementById('nav-env-saloondice');
-        if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border-2 transition cursor-pointer bg-rose-500/30 border-rose-400 text-rose-200 ring-2 ring-white';
-        hIconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 via-amber-500 to-emerald-400 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-rose-500/30';
-        hFa.className = 'fa-solid fa-dice';
-        hTitle.innerHTML = 'Saloon Dice (10 Rondas) <span class="text-rose-400">ESTRATEGIA OVER POST-R4</span>';
-        hPill.innerText = '2 Dados (2–12 pts) · Probabilidad Exacta nd6';
-        hSub.innerHTML = '<b>Red Dice Coco vs Green Dice Coco</b> &nbsp;·&nbsp; Espera el cierre de la 4.ª ronda y calcula en tiempo real la mejor línea de <b>OVER</b> (Individual y Total)';
-        sincronizarPillsSubfiltroSaloonDice();
-        calcularSimuladorManualSaloon();
-        escanearSaloonDiceEnVivo(false);
-      } else if (modo === 'auditor') {
+      if (modo === 'auditor') {
         vEbasket.classList.add('hidden');
         vRacing.classList.add('hidden');
         if (vNhl) vNhl.classList.add('hidden');
@@ -2767,8 +2738,8 @@
         if (vRebotes) vRebotes.classList.add('hidden');
         if (vAuditor) vAuditor.classList.remove('hidden');
         const activeBtn = document.getElementById('nav-env-auditor');
-        if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border-2 transition cursor-pointer bg-cyan-500/30 border-cyan-400 text-cyan-200 ring-2 ring-white';
-        hIconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-sky-500 to-emerald-400 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-cyan-500/30';
+        if (activeBtn) activeBtn.className = 'px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-cyan-500/30 border-cyan-400 text-cyan-200 ring-2 ring-white';
+        hIconBox.className = 'w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 via-sky-500 to-emerald-400 flex items-center justify-center text-gray-950 font-black text-sm shadow-md shadow-cyan-500/30 shrink-0';
         hFa.className = 'fa-solid fa-brain';
         hTitle.innerHTML = 'Sistema Auditor <span class="text-cyan-400">AUTO-APRENDIZ & ESCUDO</span>';
         hPill.innerText = 'Autopsia de Errores · Auto-Calibración Viva';
@@ -2783,8 +2754,8 @@
         if (vRebotes) vRebotes.classList.add('hidden');
         if (vSniper) vSniper.classList.remove('hidden');
         const activeBtn = document.getElementById('nav-env-sniper');
-        if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border-2 transition cursor-pointer bg-emerald-500/30 border-emerald-400 text-emerald-200 ring-2 ring-white';
-        hIconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 via-teal-400 to-amber-400 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-emerald-500/30';
+        if (activeBtn) activeBtn.className = 'px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-emerald-500/30 border-emerald-400 text-emerald-200 ring-2 ring-white';
+        hIconBox.className = 'w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 via-teal-400 to-amber-400 flex items-center justify-center text-gray-950 font-black text-sm shadow-md shadow-emerald-500/30 shrink-0';
         hFa.className = 'fa-solid fa-crosshairs';
         hTitle.innerHTML = 'Francotirador <span class="text-emerald-400">+EV REAL (POLY vs BC.GAME)</span>';
         hPill.innerText = '55%–84% Prob. Real · Mejor Cuota Verificada';
@@ -2803,8 +2774,8 @@
         if (vCorners) vCorners.classList.add('hidden');
         if (vRebotes) vRebotes.classList.remove('hidden');
         const activeBtn = document.getElementById('nav-env-rebotes');
-        if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-amber-500/25 border-amber-400 text-amber-200 ring-2 ring-white';
-        hIconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-emerald-400 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-amber-500/25';
+        if (activeBtn) activeBtn.className = 'px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-amber-500/25 border-amber-400 text-amber-200 ring-2 ring-white';
+        hIconBox.className = 'w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 via-orange-500 to-emerald-400 flex items-center justify-center text-gray-950 font-black text-sm shadow-md shadow-amber-500/25 shrink-0';
         hFa.className = 'fa-solid fa-bolt';
         hTitle.innerHTML = 'Polymarket <span class="text-amber-400">CAZADOR DE CENTAVOS & REBOTES</span>';
         hPill.innerText = 'x5 a x500+ · Cash-Out Libre 24/7';
@@ -2823,8 +2794,8 @@
         if (vEgames) vEgames.classList.add('hidden');
         if (vCorners) vCorners.classList.remove('hidden');
         const activeBtn = document.getElementById('nav-env-corners');
-        if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-lime-500/25 border-lime-400 text-lime-200 ring-2 ring-white';
-        hIconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-lime-400 via-emerald-500 to-teal-500 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-lime-500/25';
+        if (activeBtn) activeBtn.className = 'px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-lime-500/25 border-lime-400 text-lime-200 ring-2 ring-white';
+        hIconBox.className = 'w-8 h-8 rounded-lg bg-gradient-to-br from-lime-400 via-emerald-500 to-teal-500 flex items-center justify-center text-gray-950 font-black text-sm shadow-md shadow-lime-500/25 shrink-0';
         hFa.className = 'fa-solid fa-flag';
         hTitle.innerHTML = 'BC Fútbol Real <span class="text-lime-400">CORNERS PRO</span>';
         hPill.innerText = 'Total Córners · Córner 1x2 · Elegible Cash-Out';
@@ -2843,8 +2814,8 @@
         if (vNhl) vNhl.classList.add('hidden');
         if (vEgames) vEgames.classList.remove('hidden');
         const activeBtn = document.getElementById('nav-env-egames');
-        if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-fuchsia-500/25 border-fuchsia-400 text-fuchsia-200 ring-2 ring-white';
-        hIconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-fuchsia-500 via-purple-500 to-emerald-400 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-fuchsia-500/25';
+        if (activeBtn) activeBtn.className = 'px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-fuchsia-500/25 border-fuchsia-400 text-fuchsia-200 ring-2 ring-white';
+        hIconBox.className = 'w-8 h-8 rounded-lg bg-gradient-to-br from-fuchsia-500 via-purple-500 to-emerald-400 flex items-center justify-center text-gray-950 font-black text-sm shadow-md shadow-fuchsia-500/25 shrink-0';
         hFa.className = 'fa-solid fa-gamepad';
         hTitle.innerHTML = 'BC eGames <span class="text-fuchsia-400">TURBO COMBO x40–x100+</span>';
         hPill.innerText = '10 a 15 Equipos · Marcado Rápido por Lobby';
@@ -2863,12 +2834,12 @@
         vRacing.classList.add('hidden');
         if (vNhl) vNhl.classList.remove('hidden');
         const activeBtn = document.getElementById('nav-env-nhl');
-        if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-sky-500/25 border-sky-400 text-sky-200 ring-2 ring-white';
-        hIconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 via-cyan-500 to-blue-600 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-sky-500/25';
+        if (activeBtn) activeBtn.className = 'px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-sky-500/25 border-sky-400 text-sky-200 ring-2 ring-white';
+        hIconBox.className = 'w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 via-cyan-500 to-blue-600 flex items-center justify-center text-gray-950 font-black text-sm shadow-md shadow-sky-500/25 shrink-0';
         hFa.className = 'fa-solid fa-hockey-puck';
         hTitle.innerHTML = 'Hockey NHL <span class="text-sky-400">POLYMARKET PRO</span>';
         hPill.innerText = 'Vegas vs Polymarket · Spread ~1¢';
-        hSub.innerHTML = '<b>Precio Regalo +EV</b> · <b>Spread +1.5 / −1.5</b> · <b>Over / Under Goles</b> &nbsp;·&nbsp; Sin el 30% de comisión de casino y con Cash-Out en vivo';
+        hSub.innerHTML = '<b>Precio Regalo +EV</b> · <b>Over / Under Goles</b> &nbsp;·&nbsp; Sin el 30% de comisión de casino y con Cash-Out en vivo';
         sincronizarPillsSubfiltroNhl();
         if (juegosNhlCrudos.length === 0) {
           escanearHockeyPolymarket(false);
@@ -2883,8 +2854,8 @@
         vRacing.classList.add('hidden');
         if (vNhl) vNhl.classList.add('hidden');
         const activeBtn = document.getElementById('nav-env-ebasket');
-        if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-amber-500/20 border-amber-400 text-amber-200 ring-2 ring-white';
-        hIconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 via-amber-500 to-emerald-500 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-orange-500/25';
+        if (activeBtn) activeBtn.className = 'px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-amber-500/20 border-amber-400 text-amber-200 ring-2 ring-white';
+        hIconBox.className = 'w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 via-amber-500 to-emerald-500 flex items-center justify-center text-gray-950 font-black text-sm shadow-md shadow-orange-500/25 shrink-0';
         hFa.className = 'fa-solid fa-basketball';
         hTitle.innerHTML = 'BC eBasket <span class="text-amber-400">OVER / UNDER</span>';
         hPill.innerText = 'Fórmula Exacta (Q1 + Q2) × 2';
@@ -2896,14 +2867,13 @@
         vEbasket.classList.add('hidden');
         vRacing.classList.remove('hidden');
         if (vNhl) vNhl.classList.add('hidden');
-        const navKey = ['55', '58', '202'].includes(subfiltroRacing) ? `nav-env-racing-${subfiltroRacing}` : 'nav-env-racing-ALL';
-        const activeBtn = document.getElementById(navKey);
-        if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-emerald-500/25 border-emerald-400 text-emerald-200 ring-2 ring-white';
-        hIconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-500 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-emerald-500/25';
+        const activeBtn = document.getElementById('nav-env-racing-55');
+        if (activeBtn) activeBtn.className = 'px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-emerald-500/25 border-emerald-400 text-emerald-200 ring-2 ring-white';
+        hIconBox.className = 'w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-500 flex items-center justify-center text-gray-950 font-black text-sm shadow-md shadow-emerald-500/25 shrink-0';
         hFa.className = 'fa-solid fa-horse-head';
-        hTitle.innerHTML = 'BC Racing <span class="text-emerald-400">EL MEJOR DATO</span>';
-        hPill.innerText = 'Motor Harville · Horse · Greyhound · Harness';
-        hSub.innerHTML = '<b>Posición (Top 3)</b> · <b>Top 2</b> · <b>Súper Favorito</b> &nbsp;·&nbsp; Desvigado exponencial en vivo contra las cuotas fijas de BC.GAME';
+        hTitle.innerHTML = 'BC Racing <span class="text-emerald-400">HORSE ≤1200m</span>';
+        hPill.innerText = 'Motor Harville + Fórmula Excel · Solo Caballos ≤1200m';
+        hSub.innerHTML = '<b>Posición (Top 3)</b> · <b>Top 2</b> · <b>Súper Favorito</b> &nbsp;·&nbsp; Desvigado exponencial en vivo (76% efectividad directa)';
         sincronizarPillsSubfiltroRacing();
         if (carrerasCrudasList.length === 0) {
           escanearBcRacing(false);
@@ -2926,14 +2896,8 @@
       subfiltroRacing = nuevo;
       sincronizarPillsSubfiltroRacing();
       if (entornoActivo === 'racing') {
-        const navIds = ['nav-env-racing-ALL', 'nav-env-racing-55', 'nav-env-racing-58', 'nav-env-racing-202'];
-        navIds.forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.className = 'px-3.5 py-1.5 rounded-xl font-bold border transition cursor-pointer bg-gray-900 border-gray-700 text-gray-300 hover:border-emerald-400/60';
-        });
-        const navKey = ['55', '58', '202'].includes(nuevo) ? `nav-env-racing-${nuevo}` : 'nav-env-racing-ALL';
-        const activeBtn = document.getElementById(navKey);
-        if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border transition cursor-pointer bg-emerald-500/25 border-emerald-400 text-emerald-200 ring-2 ring-white';
+        const activeBtn = document.getElementById('nav-env-racing-55');
+        if (activeBtn) activeBtn.className = 'px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-emerald-500/25 border-emerald-400 text-emerald-200 ring-2 ring-white';
       }
       renderizarTableroRacing();
     }
@@ -12433,14 +12397,12 @@
       cargarLocalAuditor();
       auditorEscanearHistorialExistente(true);
 
-      // Restaurar último entorno elegido (por defecto abrir el nuevo Francotirador +EV si no hay uno previo)
+      // Restaurar último entorno elegido (redirigiendo modos quitados a Francotirador o Horse ≤1200m)
       try {
         const savedEnv = JSON.parse(localStorage.getItem(STORAGE_ENV_MODE_KEY) || '{}');
         if (savedEnv && savedEnv.modo === 'auditor') {
           cambiarEntornoPrincipal('auditor');
-        } else if (savedEnv && savedEnv.modo === 'saloondice') {
-          cambiarEntornoPrincipal('saloondice');
-        } else if (savedEnv && savedEnv.modo === 'sniper') {
+        } else if (savedEnv && (savedEnv.modo === 'sniper' || savedEnv.modo === 'saloondice')) {
           cambiarEntornoPrincipal('sniper');
         } else if (savedEnv && savedEnv.modo === 'rebotes') {
           cambiarEntornoPrincipal('rebotes');
@@ -12451,20 +12413,18 @@
         } else if (savedEnv && savedEnv.modo === 'nhl') {
           cambiarEntornoPrincipal('nhl');
         } else if (savedEnv && savedEnv.modo === 'racing') {
-          cambiarEntornoPrincipal('racing', savedEnv.sub || 'ALL');
+          cambiarEntornoPrincipal('racing', '55');
         }
       } catch (e) {}
 
       escanearFrancotiradorReal(true);
-      escanearSaloonDiceEnVivo(true);
       escanearPolyRebotes(true);
       escanearBcEgamesCombo(true);
       escanearHockeyPolymarket(true);
       escanearBcEbasket(false);
       escanearBcRacing(true);
 
-      // Escaneo continuo en vivo (Saloon Dice cada 3.5s para capturar el cierre exacto de la 4.ª ronda!)
-      setInterval(() => escanearSaloonDiceEnVivo(true), 3500);
+      // Escaneo continuo en vivo
       setInterval(() => escanearFrancotiradorReal(true), 15000);
       setInterval(() => escanearPolyRebotes(true), 12000);
       setInterval(() => escanearBcEgamesCombo(true), 12000);
