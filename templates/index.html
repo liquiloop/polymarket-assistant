@@ -50,14 +50,14 @@
         </div>
       </div>
 
-      <!-- BARRA COMPACTA DE 1 LÍNEA (SIN LOS 4 BOTONES DESCARTADOS) -->
+      <!-- BARRA COMPACTA DE 1 LÍNEA -->
       <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-gray-800/80 text-[11px]">
         <span class="text-[10px] font-bold text-gray-400 mr-0.5">Estrategia:</span>
         <button onclick="cambiarEntornoPrincipal('sniper')" id="nav-env-sniper" class="px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-emerald-500/25 border-emerald-400 text-emerald-200 hover:bg-emerald-500/35">
           💎 Francotirador +EV Real (<span id="nav-cnt-sniper">0</span>)
         </button>
-        <button onclick="cambiarEntornoPrincipal('auditor')" id="nav-env-auditor" class="px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-cyan-500/25 border-cyan-400 text-cyan-200 hover:bg-cyan-500/35">
-          🧠 Auditor Auto-Aprendiz (<span id="nav-cnt-auditor">0</span>)
+        <button onclick="cambiarEntornoPrincipal('saloondice')" id="nav-env-saloondice" class="px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-rose-500/25 border-rose-400 text-rose-200 hover:bg-rose-500/35">
+          🎲 Saloon Dice R4 (<span id="nav-cnt-saloondice">0</span>)
         </button>
         <button onclick="cambiarEntornoPrincipal('rebotes')" id="nav-env-rebotes" class="px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-amber-500/20 border-amber-400/70 text-amber-200 hover:bg-amber-500/30">
           ⚡ Poly Centavos x10-x500 (<span id="nav-cnt-rebotes">0</span>)
@@ -2696,7 +2696,6 @@
     }
 
     function cambiarEntornoPrincipal(modo, sportFiltro = null) {
-      if (modo === 'saloondice') modo = 'sniper';
       entornoActivo = modo;
       if (modo === 'racing') subfiltroRacing = sportFiltro || '55';
       try {
@@ -2719,7 +2718,7 @@
       const hSub = document.getElementById('header-subtitle');
 
       // Resaltar botón superior activo (compacto en 1 sola fila)
-      const navIds = ['nav-env-sniper', 'nav-env-auditor', 'nav-env-rebotes', 'nav-env-corners', 'nav-env-egames', 'nav-env-nhl', 'nav-env-ebasket', 'nav-env-racing-55'];
+      const navIds = ['nav-env-sniper', 'nav-env-saloondice', 'nav-env-rebotes', 'nav-env-corners', 'nav-env-egames', 'nav-env-nhl', 'nav-env-ebasket', 'nav-env-racing-55'];
       navIds.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
@@ -2729,7 +2728,25 @@
       if (vAuditor) vAuditor.classList.add('hidden');
       if (vSaloonDice) vSaloonDice.classList.add('hidden');
 
-      if (modo === 'auditor') {
+      if (modo === 'saloondice') {
+        vEbasket.classList.add('hidden');
+        vRacing.classList.add('hidden');
+        if (vNhl) vNhl.classList.add('hidden');
+        if (vEgames) vEgames.classList.add('hidden');
+        if (vCorners) vCorners.classList.add('hidden');
+        if (vRebotes) vRebotes.classList.add('hidden');
+        if (vSaloonDice) vSaloonDice.classList.remove('hidden');
+        const activeBtn = document.getElementById('nav-env-saloondice');
+        if (activeBtn) activeBtn.className = 'px-2.5 py-1 rounded-lg font-black border transition cursor-pointer bg-rose-500/30 border-rose-400 text-rose-200 ring-2 ring-white';
+        hIconBox.className = 'w-8 h-8 rounded-lg bg-gradient-to-br from-rose-500 via-amber-500 to-emerald-400 flex items-center justify-center text-gray-950 font-black text-sm shadow-md shadow-rose-500/30 shrink-0';
+        hFa.className = 'fa-solid fa-dice';
+        hTitle.innerHTML = 'Saloon Dice (10 Rondas) <span class="text-rose-400">ESTRATEGIA OVER POST-R4</span>';
+        hPill.innerText = '2 Dados (2–12 pts) · Probabilidad Exacta nd6';
+        hSub.innerHTML = '<b>Red Dice Coco vs Green Dice Coco</b> &nbsp;·&nbsp; Espera el cierre de la 4.ª ronda y calcula en tiempo real la mejor línea de <b>OVER</b> (Individual y Total)';
+        sincronizarPillsSubfiltroSaloonDice();
+        calcularSimuladorManualSaloon();
+        escanearSaloonDiceEnVivo(false);
+      } else if (modo === 'auditor') {
         vEbasket.classList.add('hidden');
         vRacing.classList.add('hidden');
         if (vNhl) vNhl.classList.add('hidden');
@@ -12397,12 +12414,14 @@
       cargarLocalAuditor();
       auditorEscanearHistorialExistente(true);
 
-      // Restaurar último entorno elegido (redirigiendo modos quitados a Francotirador o Horse ≤1200m)
+      // Restaurar último entorno elegido (con Saloon Dice R4 activo)
       try {
         const savedEnv = JSON.parse(localStorage.getItem(STORAGE_ENV_MODE_KEY) || '{}');
         if (savedEnv && savedEnv.modo === 'auditor') {
           cambiarEntornoPrincipal('auditor');
-        } else if (savedEnv && (savedEnv.modo === 'sniper' || savedEnv.modo === 'saloondice')) {
+        } else if (savedEnv && savedEnv.modo === 'saloondice') {
+          cambiarEntornoPrincipal('saloondice');
+        } else if (savedEnv && savedEnv.modo === 'sniper') {
           cambiarEntornoPrincipal('sniper');
         } else if (savedEnv && savedEnv.modo === 'rebotes') {
           cambiarEntornoPrincipal('rebotes');
@@ -12418,13 +12437,15 @@
       } catch (e) {}
 
       escanearFrancotiradorReal(true);
+      escanearSaloonDiceEnVivo(true);
       escanearPolyRebotes(true);
       escanearBcEgamesCombo(true);
       escanearHockeyPolymarket(true);
       escanearBcEbasket(false);
       escanearBcRacing(true);
 
-      // Escaneo continuo en vivo
+      // Escaneo continuo en vivo (Saloon Dice cada 3.5s para capturar el cierre exacto de la 4.ª ronda!)
+      setInterval(() => escanearSaloonDiceEnVivo(true), 3500);
       setInterval(() => escanearFrancotiradorReal(true), 15000);
       setInterval(() => escanearPolyRebotes(true), 12000);
       setInterval(() => escanearBcEgamesCombo(true), 12000);
