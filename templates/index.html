@@ -50,11 +50,14 @@
         </div>
       </div>
 
-      <!-- BARRA SELECTORA DE ENTORNO: FRANCOTIRADOR +EV + POLY CENTAVOS + CORNERS BC + eGAMES COMBO + POLYMARKET NHL + eBASKET + BC RACING -->
+      <!-- BARRA SELECTORA DE ENTORNO: FRANCOTIRADOR +EV + SALOON DICE R4 + POLY CENTAVOS + CORNERS BC + eGAMES COMBO + POLYMARKET NHL + eBASKET + BC RACING -->
       <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-800/80 text-xs">
         <span class="text-[11px] font-bold text-gray-400 mr-1">Estrategia:</span>
         <button onclick="cambiarEntornoPrincipal('sniper')" id="nav-env-sniper" class="px-3.5 py-1.5 rounded-xl font-black border-2 transition cursor-pointer bg-emerald-500/25 border-emerald-400 text-emerald-200 hover:bg-emerald-500/35 shadow-md shadow-emerald-500/25">
           💎 Francotirador +EV Real (<span id="nav-cnt-sniper">0</span>)
+        </button>
+        <button onclick="cambiarEntornoPrincipal('saloondice')" id="nav-env-saloondice" class="px-3.5 py-1.5 rounded-xl font-black border-2 transition cursor-pointer bg-rose-500/25 border-rose-400 text-rose-200 hover:bg-rose-500/35 shadow-md shadow-rose-500/25">
+          🎲 Saloon Dice R4 (<span id="nav-cnt-saloondice">0</span>)
         </button>
         <button onclick="cambiarEntornoPrincipal('auditor')" id="nav-env-auditor" class="px-3.5 py-1.5 rounded-xl font-black border-2 transition cursor-pointer bg-cyan-500/25 border-cyan-400 text-cyan-200 hover:bg-cyan-500/35 shadow-md shadow-cyan-500/25">
           🧠 Auditor Auto-Aprendiz (<span id="nav-cnt-auditor">0</span>)
@@ -1425,6 +1428,174 @@
 
     </div><!-- FIN #vista-auditor -->
 
+    <!-- ==================== VISTA 9: SALOON DICE (10 ROUNDS) — MONITOR EN VIVO POST-RONDA 4 (RED vs GREEN DICE COCO) ==================== -->
+    <div id="vista-saloondice" class="hidden space-y-6">
+
+      <!-- MARCADOR OFICIAL DE SALOON DICE FIJADAS -->
+      <section class="glass-card rounded-2xl p-5 border-2 border-rose-500/45 shadow-[0_0_28px_rgba(244,63,94,0.14)] space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-800 pb-3.5">
+          <div>
+            <h2 class="text-sm font-black text-white flex flex-wrap items-center gap-2">
+              🎲 Saloon Dice (10 Rounds) — Monitor en Vivo Post-4.ª Ronda
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/40 font-bold">2 Dados (2–12 pts/ronda) · Cálculo Exacto Over</span>
+              <span id="sd-live-pulse" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 font-bold">📡 Radar 3.5s Activo</span>
+            </h2>
+            <p class="text-xs text-gray-400 mt-0.5">
+              Espera automáticamente a que cierren las <b>primeras 4 rondas</b> de <b>Red Dice Coco vs Green Dice Coco</b> y calcula con probabilidad exacta de dados restantes (<b>12d6 individual / 24d6 total</b>) cuál línea de <b>OVER</b> tiene la mejor posición y mayor retorno.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 text-xs">
+            <div class="flex items-center gap-1.5 bg-gray-900 border border-rose-500/45 px-3 py-1.5 rounded-lg">
+              <span class="text-gray-300 font-semibold">Apuesta Base: $</span>
+              <input type="number" id="input-stake-saloondice" value="1" min="0.5" step="0.5" onchange="sincronizarStakeDesdeSaloonDice()" class="w-16 bg-gray-800 border border-gray-700 rounded px-1.5 py-0.5 text-rose-300 font-black text-right focus:outline-none" />
+            </div>
+
+            <button onclick="toggleOneClickBC()" id="btn-oneclick-saloondice" class="px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 font-bold transition cursor-pointer">
+              ⚡ 1-Clic Place Bet: OFF
+            </button>
+
+            <button onclick="toggleSonidoSaloonDice()" id="btn-sound-saloondice" class="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/60 text-amber-200 font-black transition cursor-pointer">
+              🔔 Alerta R4: ON
+            </button>
+
+            <button onclick="limpiarResueltasSaloonDice()" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition cursor-pointer">
+              <i class="fa-solid fa-broom"></i> Limpiar Cerradas
+            </button>
+
+            <button onclick="reiniciarContadorSaloonDice()" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-red-900/40 text-gray-400 hover:text-red-300 border border-gray-700 transition cursor-pointer">
+              <i class="fa-solid fa-trash-can"></i> Reiniciar 0-0
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div onclick="cambiarSubfiltroSaloonDice('PIN')" class="bg-gray-900/90 hover:bg-gray-800/80 cursor-pointer transition rounded-xl p-3.5 border border-cyan-500/40">
+            <div class="text-[11px] text-cyan-300 font-bold">📌 Fijadas En Curso</div>
+            <div class="text-2xl font-black text-cyan-300 mt-0.5" id="sdkpi-vivas">0</div>
+            <div class="text-[10px] text-gray-400">Liquidación automática</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-emerald-500/40">
+            <div class="text-[11px] text-emerald-300 font-bold">🏆 Ganadas Dice</div>
+            <div class="text-2xl font-black text-emerald-400 mt-0.5" id="sdkpi-ganadas">0</div>
+            <div class="text-[10px] text-gray-400">Superaron línea Over</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-red-500/40">
+            <div class="text-[11px] text-red-300 font-bold">❌ Perdidas Dice</div>
+            <div class="text-2xl font-black text-red-400 mt-0.5" id="sdkpi-perdidas">0</div>
+            <div class="text-[10px] text-gray-400">Resueltas R10</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-amber-500/40">
+            <div class="text-[11px] text-amber-300 font-bold">🎯 Efectividad</div>
+            <div class="text-2xl font-black text-amber-300 mt-0.5" id="sdkpi-winrate">0%</div>
+            <div class="text-[10px] text-gray-400" id="sdkpi-total">0 resueltas</div>
+          </div>
+
+          <div class="bg-gray-900/90 rounded-xl p-3.5 border border-gray-800 col-span-2 sm:col-span-1">
+            <div class="text-[11px] text-gray-400 font-bold">💰 Balance Dice ($)</div>
+            <div class="text-2xl font-black font-mono text-gray-200 mt-0.5" id="sdkpi-pnl">$0.00</div>
+            <div class="text-[10px] text-gray-400">BC Originals 325</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONTROLES DE FILTRO Y CRITERIO DE MEJOR POSICIÓN EN OVER -->
+      <section class="glass-card rounded-xl p-3.5 border border-gray-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button onclick="cambiarSubfiltroSaloonDice('ALL')" id="sdtab-ALL" class="px-3.5 py-2 rounded-xl border border-rose-400/70 bg-rose-500/20 text-rose-200 font-black transition cursor-pointer ring-2 ring-white">
+            📡 Monitor En Vivo (<span id="sdcount-ALL">0</span>)
+          </button>
+          <button onclick="cambiarSubfiltroSaloonDice('READY')" id="sdtab-READY" class="px-3.5 py-2 rounded-xl border border-emerald-400/60 bg-emerald-500/15 text-emerald-200 font-bold transition cursor-pointer">
+            🎯 Listas ≥ Ronda 4 (<span id="sdcount-READY">0</span>)
+          </button>
+          <button onclick="cambiarSubfiltroSaloonDice('WAIT')" id="sdtab-WAIT" class="px-3.5 py-2 rounded-xl border border-amber-400/60 bg-amber-500/15 text-amber-200 font-bold transition cursor-pointer">
+            ⏳ Esperando R4 (<span id="sdcount-WAIT">0</span>)
+          </button>
+          <button onclick="cambiarSubfiltroSaloonDice('PIN')" id="sdtab-PIN" class="px-3.5 py-2 rounded-xl border border-cyan-400/60 bg-cyan-500/15 text-cyan-200 font-black transition cursor-pointer">
+            📌 Mis Fijadas (<span id="sdcount-PIN">0</span>)
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <select id="select-sd-mercado" onchange="recalcularTableroSaloonDice()" class="bg-gray-900 border border-rose-400/50 rounded-xl px-3 py-2 text-rose-200 font-black focus:outline-none">
+            <option value="ALL" selected>🎲 Todos los Over (Red + Green + Total)</option>
+            <option value="INDIVIDUAL">👤 Solo Over Individual (Red o Green)</option>
+            <option value="TOTAL">🧮 Solo Over Total Partido (Red + Green)</option>
+          </select>
+
+          <select id="select-sd-criterio" onchange="recalcularTableroSaloonDice()" class="bg-gray-900 border border-emerald-400/50 rounded-xl px-3 py-2 text-emerald-200 font-black focus:outline-none">
+            <option value="BEST_RTP" selected>🏆 Mejor Posición Over (Máximo RTP / Valor)</option>
+            <option value="MAX_PROB">🛡️ Mayor % Probabilidad Real de Ganar</option>
+            <option value="BEST_GAIN">💰 Mayor Ganancia Neta (Cuota ≥ 1.75x + Valor)</option>
+            <option value="ONLY_EV">🔥 Solo Desfase +EV Real (Cuota BC &gt; Justa)</option>
+          </select>
+
+          <a href="https://playbc.fun/sports/bcgame-originals-325" target="_blank" class="px-3 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 font-bold transition">
+            Abrir Lobby BC ↗
+          </a>
+        </div>
+      </section>
+
+      <!-- SPINNER SALOON DICE -->
+      <div id="spinner-saloondice" class="hidden py-12 text-center text-gray-400">
+        <i class="fa-solid fa-dice fa-bounce text-4xl text-rose-400 mb-3"></i>
+        <p class="text-sm font-bold text-gray-200">Conectando con las mesas en vivo de Saloon Dice (10 rounds) en BC.GAME...</p>
+      </div>
+
+      <!-- FIJADAS SALOON DICE -->
+      <div id="lista-fijados-saloondice" class="space-y-4"></div>
+
+      <!-- GRILLA DE PARTIDAS SALOON DICE EN VIVO -->
+      <div id="grilla-saloondice" class="grid grid-cols-1 xl:grid-cols-2 gap-5"></div>
+
+      <!-- VACÍO SALOON DICE -->
+      <div id="vacio-saloondice" class="hidden glass-card rounded-2xl border border-gray-800 p-8 text-center space-y-2">
+        <i class="fa-solid fa-dice text-4xl text-gray-600 mb-1"></i>
+        <h3 class="text-base font-black text-white" id="vacio-saloondice-titulo">Esperando partida activa en ese filtro</h3>
+        <p class="text-xs text-gray-400 max-w-xl mx-auto" id="vacio-saloondice-sub">
+          Cambia a <b>«📡 Monitor En Vivo»</b> para seguir la partida actual ronda por ronda hasta que cierre la 4.ª ronda.
+        </p>
+      </div>
+
+      <!-- SIMULADOR MANUAL RÁPIDO POST-RONDA 4 (OPCIONAL) -->
+      <details class="glass-card rounded-2xl border border-gray-800 p-4 text-xs">
+        <summary class="font-black text-gray-200 cursor-pointer flex items-center justify-between">
+          <span>🧮 Calculadora Manual Rápida Post-Ronda 4 (para verificar cualquier línea o captura)</span>
+          <span class="text-[11px] text-rose-300 font-bold">Clic para abrir / cerrar</span>
+        </summary>
+        <div class="pt-3.5 mt-3 border-t border-gray-800 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
+          <div>
+            <label class="block text-[11px] text-gray-400 font-bold mb-1">Tipo de Mercado</label>
+            <select id="sd-calc-tipo" onchange="calcularSimuladorManualSaloon()" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-1.5 text-white font-bold">
+              <option value="INDIVIDUAL">Over Individual (1 jugador · 6 rondas rest.)</option>
+              <option value="TOTAL">Over Total Partido (Ambos · 6 rondas rest.)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-400 font-bold mb-1">Puntos al cerrar Ronda 4</label>
+            <input type="number" id="sd-calc-pts" value="22" min="4" max="96" oninput="calcularSimuladorManualSaloon()" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-1.5 text-white font-black font-mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-400 font-bold mb-1">Rondas Restantes</label>
+            <input type="number" id="sd-calc-rondas" value="6" min="1" max="9" oninput="calcularSimuladorManualSaloon()" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-1.5 text-white font-black font-mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-400 font-bold mb-1">Línea Over (ej. 62.5)</label>
+            <input type="number" id="sd-calc-linea" value="62.5" step="0.5" oninput="calcularSimuladorManualSaloon()" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-1.5 text-emerald-300 font-black font-mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-400 font-bold mb-1">Cuota BC.Game (ej. 1.60)</label>
+            <input type="number" id="sd-calc-cuota" value="1.60" step="0.01" oninput="calcularSimuladorManualSaloon()" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-1.5 text-amber-300 font-black font-mono" />
+          </div>
+        </div>
+        <div id="sd-calc-resultado" class="mt-3 p-3 rounded-xl bg-gray-900/90 border border-gray-800 text-gray-200"></div>
+      </details>
+
+    </div><!-- FIN #vista-saloondice -->
+
   </main>
 
   <script>
@@ -1483,6 +1654,8 @@
       if (inpReb) inpReb.value = Math.max(configApp.stake, 1);
       const inpSnp = document.getElementById('input-stake-sniper');
       if (inpSnp) inpSnp.value = configApp.stake;
+      const inpSd = document.getElementById('input-stake-saloondice');
+      if (inpSd) inpSd.value = configApp.stake;
       const inpN = document.getElementById('input-stake-nhl');
       if (inpN) inpN.value = Math.max(configApp.stake, 1);
       document.getElementById('select-min-k').value = String(configApp.minK.toFixed(2));
@@ -1503,6 +1676,8 @@
       if (inpReb) inpReb.value = Math.max(configApp.stake, 1);
       const inpSnp = document.getElementById('input-stake-sniper');
       if (inpSnp) inpSnp.value = configApp.stake;
+      const inpSd = document.getElementById('input-stake-saloondice');
+      if (inpSd) inpSd.value = configApp.stake;
       configApp.minK = parseFloat(document.getElementById('select-min-k').value) || 1.30;
       try {
         localStorage.setItem(STORAGE_CFG_KEY, JSON.stringify(configApp));
@@ -1551,7 +1726,7 @@
     }
 
     function actualizarBotonOneClickUI() {
-      ['btn-oneclick', 'btn-oneclick-racing', 'btn-oneclick-egames', 'btn-oneclick-corners', 'btn-oneclick-sniper'].forEach(id => {
+      ['btn-oneclick', 'btn-oneclick-racing', 'btn-oneclick-egames', 'btn-oneclick-corners', 'btn-oneclick-sniper', 'btn-oneclick-saloondice'].forEach(id => {
         const btn = document.getElementById(id);
         if (!btn) return;
         btn.className = configApp.oneClickBC
@@ -2513,6 +2688,8 @@
     function actualizarModoActivo() {
       if (entornoActivo === 'auditor') {
         auditorEscanearHistorialExistente(false);
+      } else if (entornoActivo === 'saloondice') {
+        escanearSaloonDiceEnVivo(false);
       } else if (entornoActivo === 'sniper') {
         escanearFrancotiradorReal(false);
       } else if (entornoActivo === 'rebotes') {
@@ -2545,6 +2722,7 @@
       const vRebotes = document.getElementById('vista-rebotes');
       const vSniper = document.getElementById('vista-sniper');
       const vAuditor = document.getElementById('vista-auditor');
+      const vSaloonDice = document.getElementById('vista-saloondice');
       const hIconBox = document.getElementById('header-badge-icon');
       const hFa = document.getElementById('header-fa-icon');
       const hTitle = document.getElementById('header-main-title');
@@ -2552,7 +2730,7 @@
       const hSub = document.getElementById('header-subtitle');
 
       // Resaltar botón superior activo
-      const navIds = ['nav-env-sniper', 'nav-env-auditor', 'nav-env-rebotes', 'nav-env-corners', 'nav-env-egames', 'nav-env-nhl', 'nav-env-ebasket', 'nav-env-racing-ALL', 'nav-env-racing-55', 'nav-env-racing-58', 'nav-env-racing-202'];
+      const navIds = ['nav-env-sniper', 'nav-env-saloondice', 'nav-env-auditor', 'nav-env-rebotes', 'nav-env-corners', 'nav-env-egames', 'nav-env-nhl', 'nav-env-ebasket', 'nav-env-racing-ALL', 'nav-env-racing-55', 'nav-env-racing-58', 'nav-env-racing-202'];
       navIds.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
@@ -2560,8 +2738,27 @@
       });
       if (vSniper) vSniper.classList.add('hidden');
       if (vAuditor) vAuditor.classList.add('hidden');
+      if (vSaloonDice) vSaloonDice.classList.add('hidden');
 
-      if (modo === 'auditor') {
+      if (modo === 'saloondice') {
+        vEbasket.classList.add('hidden');
+        vRacing.classList.add('hidden');
+        if (vNhl) vNhl.classList.add('hidden');
+        if (vEgames) vEgames.classList.add('hidden');
+        if (vCorners) vCorners.classList.add('hidden');
+        if (vRebotes) vRebotes.classList.add('hidden');
+        if (vSaloonDice) vSaloonDice.classList.remove('hidden');
+        const activeBtn = document.getElementById('nav-env-saloondice');
+        if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-xl font-black border-2 transition cursor-pointer bg-rose-500/30 border-rose-400 text-rose-200 ring-2 ring-white';
+        hIconBox.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 via-amber-500 to-emerald-400 flex items-center justify-center text-gray-950 font-black text-lg shadow-lg shadow-rose-500/30';
+        hFa.className = 'fa-solid fa-dice';
+        hTitle.innerHTML = 'Saloon Dice (10 Rondas) <span class="text-rose-400">ESTRATEGIA OVER POST-R4</span>';
+        hPill.innerText = '2 Dados (2–12 pts) · Probabilidad Exacta nd6';
+        hSub.innerHTML = '<b>Red Dice Coco vs Green Dice Coco</b> &nbsp;·&nbsp; Espera el cierre de la 4.ª ronda y calcula en tiempo real la mejor línea de <b>OVER</b> (Individual y Total)';
+        sincronizarPillsSubfiltroSaloonDice();
+        calcularSimuladorManualSaloon();
+        escanearSaloonDiceEnVivo(false);
+      } else if (modo === 'auditor') {
         vEbasket.classList.add('hidden');
         vRacing.classList.add('hidden');
         if (vNhl) vNhl.classList.add('hidden');
@@ -10222,7 +10419,8 @@
             egames: statsEgames,
             corners: statsCorners,
             rebotes: statsRebotes,
-            sniper: statsSniper
+            sniper: statsSniper,
+            saloondice: typeof statsSaloonDice !== 'undefined' ? statsSaloonDice : { wins: 0, losses: 0, pnlUsd: 0 }
           },
           ajustesAuditor: auditorBrain.ajustes,
           bloqueados: Object.values(auditorBrain.patrones || {}).filter(p => p.bloqueado && !auditorBrain.perdonados[p.key]),
@@ -10243,7 +10441,7 @@
       const lineas = [
         `=== REPORTE REAL POLYEDGE AUDITOR ===`,
         `Global: ${glob.wins}G - ${glob.losses}P | Balance: $${glob.pnl.toFixed(2)}`,
-        `Por Motor: eBasket(${statsFijadas.wins}G-${statsFijadas.losses}P $${statsFijadas.pnlUsd}) | Sniper(${statsSniper.wins}G-${statsSniper.losses}P $${statsSniper.pnlUsd}) | Racing(${statsRacing.wins}G-${statsRacing.losses}P $${statsRacing.pnlUsd}) | Corners(${statsCorners.wins}G-${statsCorners.losses}P $${statsCorners.pnlUsd}) | NHL(${statsNhl.wins}G-${statsNhl.losses}P $${statsNhl.pnlUsd}) | eGames(${statsEgames.wins}G-${statsEgames.losses}P $${statsEgames.pnlUsd}) | Centavos(${statsRebotes.wins}G-${statsRebotes.losses}P $${statsRebotes.pnlUsd})`,
+        `Por Motor: eBasket(${statsFijadas.wins}G-${statsFijadas.losses}P $${statsFijadas.pnlUsd}) | SaloonDice(${statsSaloonDice.wins}G-${statsSaloonDice.losses}P $${statsSaloonDice.pnlUsd}) | Sniper(${statsSniper.wins}G-${statsSniper.losses}P $${statsSniper.pnlUsd}) | Racing(${statsRacing.wins}G-${statsRacing.losses}P $${statsRacing.pnlUsd}) | Corners(${statsCorners.wins}G-${statsCorners.losses}P $${statsCorners.pnlUsd}) | NHL(${statsNhl.wins}G-${statsNhl.losses}P $${statsNhl.pnlUsd}) | eGames(${statsEgames.wins}G-${statsEgames.losses}P $${statsEgames.pnlUsd}) | Centavos(${statsRebotes.wins}G-${statsRebotes.losses}P $${statsRebotes.pnlUsd})`,
         `Ajustes Vivos: ${JSON.stringify(auditorBrain.ajustes)}`,
         `Bloqueos Activos (${bloq.length}): ${bloq.map(b => `${b.label} [${b.motivoBloqueo}]`).join(' | ') || 'Ninguno'}`,
         `Últimas 20 Autopsias:`,
@@ -10323,7 +10521,7 @@
 
       // Regla de Cuarentena Rápida Anti-BC: basta 2 derrotas seguidas (streakLoss >= 2) o <=42% acierto en 3+ jugadas para BLOQUEAR!
       // Excepción importante: no bloquear todo el deporte NHL ('LIGA:NHL:NHL Hockey') cuando el fallo fue específicamente el mercado SPREAD!
-      const esLigaUnicaNhl = pKey === 'LIGA:NHL:NHL Hockey' || pKey === 'BANDA:NHL:Zona Dulce (1.38x-1.75x)';
+      const esLigaUnicaNhl = pKey === 'LIGA:NHL:NHL Hockey' || pKey === 'BANDA:NHL:Zona Dulce (1.38x-1.75x)' || pKey === 'LIGA:SALOONDICE:Saloon Dice (10 rounds)';
       if (!auditorBrain.perdonados[pKey] && categoria !== 'Motor Global' && !esLigaUnicaNhl) {
         if (p.streakLoss >= 2 || (tot >= 3 && wr <= 0.42 && p.pnlUsd < 0)) {
           p.bloqueado = true;
@@ -10516,6 +10714,11 @@
           causaRaiz = `Varianza en hielo NHL (${ev.mercado} @ ${Number(ev.cuota).toFixed(2)}x).`;
           aj.nhlExtraEdgeCents = parseFloat(Math.min(2.5, aj.nhlExtraEdgeCents + 0.5).toFixed(1));
           accionAprendida = `Ventaja mínima sobre Vegas en NHL subida +${aj.nhlExtraEdgeCents}¢.`;
+        } else if (motor === 'SALOONDICE') {
+          causaRaiz = `Racha fría de dados en Rondas 5-10 (${ev.titulo} @ ${Number(ev.cuota).toFixed(2)}x${ev.detalleExtra ? ` · ${ev.detalleExtra}` : ''}).`;
+          accionAprendida = Number(ev.cuota) > 1.95
+            ? `Priorizar posiciones Over con promedio pedido ≤ 7.0 pts/tirada (probabilidad ≥ 50%).`
+            : `Registrada varianza de 2d6 en ${mktClean} (${pMkt.wins}G-${pMkt.losses}P).`;
         } else if (motor === 'RACING') {
           causaRaiz = `Corredor fuera de cobro en ${ligaClean} (${ev.mercado} @ ${Number(ev.cuota).toFixed(2)}x${ev.detalleExtra ? ` · ${ev.detalleExtra}` : ''}).`;
           accionAprendida = ev.mercado === 'WIN'
@@ -10695,6 +10898,28 @@
         }
       }
 
+      if (typeof fijadasSaloonDice !== 'undefined') {
+        for (const [pinId, f] of Object.entries(fijadasSaloonDice || {})) {
+          if (f.estado === 'WIN' || f.estado === 'LOSS') {
+            const ptsF = f.sdmkt === 'RED_TOTAL' ? f.hPts : (f.sdmkt === 'GREEN_TOTAL' ? f.aPts : f.totalActual);
+            const ok = auditarJugadaResuelta({
+              motor: 'SALOONDICE',
+              pinId,
+              res: f.estado,
+              stake: f.stake || 1,
+              cuota: Number(f.k || 1.65),
+              pnlUsd: Number(f.pnlUsd || 0),
+              liga: 'Saloon Dice (10 rounds)',
+              titulo: `${f.cortoLabel || 'Over'} (${f.home || 'Red'} vs ${f.away || 'Green'})`,
+              mercado: f.sdmkt || 'TOTAL',
+              prob: Number(f.probPct || 55) / 100,
+              detalleExtra: `Cerró en ${ptsF} pts vs Over ${f.linea}`
+            }, true);
+            if (ok) nuevas++;
+          }
+        }
+      }
+
       // Re-evaluar las autopsias previas con la regla rápida de 2 derrotas seguidas para bloquear de inmediato reincidentes ya guardados!
       for (const [pk, pat] of Object.entries(auditorBrain.patrones || {})) {
         if (auditorBrain.perdonados[pk] || pat.categoria === 'Motor Global') continue;
@@ -10733,7 +10958,7 @@
     }
 
     function obtenerTotalesGlobalesBolsillo() {
-      const fuentes = [statsFijadas, statsRacing, statsNhl, statsEgames, statsCorners, statsRebotes, statsSniper];
+      const fuentes = [statsFijadas, statsRacing, statsNhl, statsEgames, statsCorners, statsRebotes, statsSniper, typeof statsSaloonDice !== 'undefined' ? statsSaloonDice : null];
       let wins = 0, losses = 0, pnl = 0;
       for (const s of fuentes) {
         if (!s) continue;
@@ -11039,6 +11264,1163 @@
       }
     }
 
+    // ==================== MOTOR 9: SALOON DICE (10 ROUNDS) — MONITOR EN VIVO POST-4.ª RONDA ====================
+    const SALOON_DICE_TOURN_ID = '2613813094878679083';
+    const STORAGE_SD_STATS_KEY = 'bc_saloon_dice_r4_stats_v1';
+    const STORAGE_SD_PINNED_KEY = 'bc_saloon_dice_r4_pinned_v1';
+    const STORAGE_SD_SOUND_KEY = 'bc_saloon_dice_r4_sound_v1';
+
+    let statsSaloonDice = { wins: 0, losses: 0, pnlUsd: 0, historialIds: {} };
+    let fijadasSaloonDice = {};
+    let subfiltroSaloonDice = 'ALL'; // 'ALL' | 'READY' | 'WAIT' | 'PIN'
+    let saloonDiceCrudos = [];
+    let saloonDiceEvaluados = [];
+    let sdSoundEnabled = true;
+    let _sdEscaneandoAhora = false;
+    let _sdUltimoPrematchTs = 0;
+    let _sdPrematchCache = [];
+    let _sdUltimoBgScanTs = 0;
+    const _sdNotifiedR4Eids = new Set();
+    const _sdNotifiedEvKeys = new Set();
+    const _sdDiceDistCache = {};
+
+    // Convolución discreta 100% exacta para N dados de 6 caras (1..6 por dado; 2 dados por ronda = 2..12 pts)
+    function _sdObtenerDistDados(nDice) {
+      const n = Math.max(0, Math.min(40, parseInt(nDice, 10) || 0));
+      if (_sdDiceDistCache[n]) return _sdDiceDistCache[n];
+      let dist = { 0: 1.0 };
+      for (let d = 0; d < n; d++) {
+        const next = {};
+        for (const [sStr, pVal] of Object.entries(dist)) {
+          const s = parseInt(sStr, 10);
+          const stepP = pVal / 6.0;
+          for (let face = 1; face <= 6; face++) {
+            const ns = s + face;
+            next[ns] = (next[ns] || 0) + stepP;
+          }
+        }
+        dist = next;
+      }
+      _sdDiceDistCache[n] = dist;
+      return dist;
+    }
+
+    function sdCalcularProbOverExacta(nDice, ptsActuales, linea) {
+      const n = Math.max(0, parseInt(nDice, 10) || 0);
+      const cur = Number(ptsActuales || 0);
+      const metaEntera = Math.floor(Number(linea)) + 1; // Ej: Over 62.5 requiere >= 63
+      const faltan = metaEntera - cur;
+      const minPosible = cur + n * 1;
+      const maxPosible = cur + n * 6;
+      const mediaFinal = cur + n * 3.5;
+
+      if (faltan <= 0) {
+        return { prob: 1.0, faltan: 0, minPosible, maxPosible, mediaFinal };
+      }
+      if (n <= 0 || faltan > n * 6) {
+        return { prob: 0.0, faltan, minPosible, maxPosible, mediaFinal };
+      }
+      if (faltan <= n) {
+        return { prob: 1.0, faltan, minPosible, maxPosible, mediaFinal };
+      }
+
+      const dist = _sdObtenerDistDados(n);
+      let prob = 0.0;
+      const maxSum = n * 6;
+      for (let s = faltan; s <= maxSum; s++) {
+        if (dist[s]) prob += dist[s];
+      }
+      prob = Math.min(1.0, Math.max(0.0, prob));
+      return { prob, faltan, minPosible, maxPosible, mediaFinal };
+    }
+
+    function sdEmitirAlertaSonora(esMasEv = false) {
+      if (!sdSoundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notas = esMasEv ? [587.33, 783.99, 1046.5] : [523.25, 659.25];
+        notas.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.13);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime + idx * 0.13);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.13 + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.13);
+          osc.stop(ctx.currentTime + idx * 0.13 + 0.24);
+        });
+      } catch (e) {}
+    }
+
+    function cargarLocalSaloonDice() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STORAGE_SD_STATS_KEY) || '{}');
+        statsSaloonDice = Object.assign({ wins: 0, losses: 0, pnlUsd: 0, historialIds: {} }, s);
+        if (!statsSaloonDice.historialIds) statsSaloonDice.historialIds = {};
+      } catch (e) {
+        statsSaloonDice = { wins: 0, losses: 0, pnlUsd: 0, historialIds: {} };
+      }
+
+      try {
+        fijadasSaloonDice = JSON.parse(localStorage.getItem(STORAGE_SD_PINNED_KEY) || '{}') || {};
+      } catch (e) {
+        fijadasSaloonDice = {};
+      }
+
+      try {
+        const snd = localStorage.getItem(STORAGE_SD_SOUND_KEY);
+        if (snd !== null) sdSoundEnabled = snd === '1';
+      } catch (e) {}
+
+      const inpSd = document.getElementById('input-stake-saloondice');
+      if (inpSd) inpSd.value = configApp.stake || 1;
+      actualizarBotonSonidoSaloonUI();
+      renderizarKpisSaloonDice();
+    }
+
+    function guardarStatsSaloonDice() {
+      try {
+        localStorage.setItem(STORAGE_SD_STATS_KEY, JSON.stringify(statsSaloonDice));
+      } catch (e) {}
+      renderizarKpisSaloonDice();
+    }
+
+    function guardarFijadasSaloonDice() {
+      try {
+        localStorage.setItem(STORAGE_SD_PINNED_KEY, JSON.stringify(fijadasSaloonDice));
+      } catch (e) {}
+      renderizarKpisSaloonDice();
+    }
+
+    function sincronizarStakeDesdeSaloonDice() {
+      const inp = document.getElementById('input-stake-saloondice');
+      if (!inp) return;
+      const val = Math.max(parseFloat(inp.value) || 1, 0.5);
+      document.getElementById('input-stake').value = val;
+      guardarConfig();
+      recalcularTableroSaloonDice();
+    }
+
+    function toggleSonidoSaloonDice() {
+      sdSoundEnabled = !sdSoundEnabled;
+      try {
+        localStorage.setItem(STORAGE_SD_SOUND_KEY, sdSoundEnabled ? '1' : '0');
+      } catch (e) {}
+      actualizarBotonSonidoSaloonUI();
+      if (sdSoundEnabled) sdEmitirAlertaSonora(false);
+    }
+
+    function actualizarBotonSonidoSaloonUI() {
+      const btn = document.getElementById('btn-sound-saloondice');
+      if (!btn) return;
+      btn.className = sdSoundEnabled
+        ? 'px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/60 text-amber-200 font-black transition cursor-pointer'
+        : 'px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-400 font-bold transition cursor-pointer';
+      btn.innerText = `🔔 Alerta R4: ${sdSoundEnabled ? 'ON' : 'OFF'}`;
+    }
+
+    function renderizarKpisSaloonDice() {
+      const vivas = Object.values(fijadasSaloonDice).filter(x => x.estado === 'EN_JUEGO').length;
+      const w = statsSaloonDice.wins || 0;
+      const l = statsSaloonDice.losses || 0;
+      const tot = w + l;
+      const wr = tot > 0 ? Math.round((w / tot) * 100) : 0;
+      const pnl = statsSaloonDice.pnlUsd || 0;
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      setTxt('sdkpi-vivas', vivas);
+      setTxt('sdkpi-ganadas', w);
+      setTxt('sdkpi-perdidas', l);
+      setTxt('sdkpi-winrate', `${wr}%`);
+      setTxt('sdkpi-total', `${tot} resueltas`);
+      setTxt('sdcount-PIN', Object.keys(fijadasSaloonDice).length);
+
+      const elPnl = document.getElementById('sdkpi-pnl');
+      if (elPnl) {
+        elPnl.innerText = `${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)}`;
+        elPnl.className = `text-2xl font-black font-mono mt-0.5 ${pnl > 0 ? 'text-emerald-400' : (pnl < 0 ? 'text-red-400' : 'text-gray-200')}`;
+      }
+    }
+
+    function sincronizarPillsSubfiltroSaloonDice() {
+      ['ALL', 'READY', 'WAIT', 'PIN'].forEach(k => {
+        const btn = document.getElementById(`sdtab-${k}`);
+        if (!btn) return;
+        if (k === subfiltroSaloonDice) btn.classList.add('ring-2', 'ring-white', 'scale-105');
+        else btn.classList.remove('ring-2', 'ring-white', 'scale-105');
+      });
+    }
+
+    function cambiarSubfiltroSaloonDice(nuevo) {
+      subfiltroSaloonDice = nuevo;
+      sincronizarPillsSubfiltroSaloonDice();
+      renderizarVistaSaloonDice();
+    }
+
+    function calcularSimuladorManualSaloon() {
+      const box = document.getElementById('sd-calc-resultado');
+      if (!box) return;
+      const tipo = (document.getElementById('sd-calc-tipo') || {}).value || 'INDIVIDUAL';
+      const pts = parseFloat((document.getElementById('sd-calc-pts') || {}).value || '22') || 0;
+      const rondasRest = Math.max(1, Math.min(10, parseInt((document.getElementById('sd-calc-rondas') || {}).value || '6', 10) || 6));
+      const linea = parseFloat((document.getElementById('sd-calc-linea') || {}).value || '62.5') || 62.5;
+      const cuota = parseFloat((document.getElementById('sd-calc-cuota') || {}).value || '1.60') || 1.60;
+      const stake = configApp.stake || 1.0;
+
+      const nDice = tipo === 'TOTAL' ? (rondasRest * 4) : (rondasRest * 2);
+      const calc = sdCalcularProbOverExacta(nDice, pts, linea);
+      const probPct = calc.prob * 100;
+      const justa = calc.prob > 0.0001 ? (1.0 / calc.prob) : 999;
+      const rtp = calc.prob * cuota * 100;
+      const evPct = rtp - 100;
+      const ganNeta = stake * (cuota - 1.0);
+
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="font-black text-white">Dados restantes:</span> <b class="text-rose-300">${nDice} dados (${rondasRest} rondas · mín ${calc.minPosible}, media ${calc.mediaFinal.toFixed(1)}, máx ${calc.maxPosible})</b>
+            &nbsp;·&nbsp; <span class="text-gray-300">Faltan:</span> <b class="text-amber-300">${calc.faltan} pts</b> para superar <b>Over ${linea}</b>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <span>Prob. Real: <b class="text-cyan-300">${probPct.toFixed(2)}%</b></span>
+            <span>Cuota Justa: <b class="text-white">${justa.toFixed(2)}x</b></span>
+            <span>Retorno RTP: <b class="${rtp >= 100 ? 'text-emerald-300' : (rtp >= 95 ? 'text-amber-300' : 'text-red-300')}">${rtp.toFixed(2)}% (${evPct >= 0 ? '+' : ''}${evPct.toFixed(2)}%)</b></span>
+            <span>Ganancia con $${stake.toFixed(2)}: <b class="text-emerald-300">+$${ganNeta.toFixed(2)}</b></span>
+          </div>
+        </div>
+      `;
+    }
+
+    function sdConstruirObjetoPartida(eid, ev, esVivo) {
+      const desc = ev.desc || {};
+      const st = ev.state || {};
+      const sc = ev.score || {};
+      const comps = desc.competitors || [];
+      const home = (comps[0] && comps[0].name) ? comps[0].name : 'Red Dice Coco';
+      const away = (comps[1] && comps[1].name) ? comps[1].name : 'Green Dice Coco';
+      const statusCode = Number(st.status !== undefined ? st.status : (esVivo ? 1 : 0));
+      const matchStatus = Number(st.match_status || 0);
+      const hPts = parseInt(sc.home_score || 0, 10) || 0;
+      const aPts = parseInt(sc.away_score || 0, 10) || 0;
+      const ps = Array.isArray(sc.period_scores) ? sc.period_scores : [];
+
+      const rondas = [];
+      for (let r = 1; r <= 10; r++) {
+        const pObj = ps.find(x => Number(x.number) === r);
+        const rPts = pObj ? (parseInt(pObj.home_score || 0, 10) || 0) : 0;
+        const gPts = pObj ? (parseInt(pObj.away_score || 0, 10) || 0) : 0;
+        // Son 2 dados (mínimo 2, máximo 12): un valor >= 2 significa tirada completada!
+        rondas.push({
+          num: r,
+          red: rPts,
+          green: gPts,
+          redDone: rPts >= 2,
+          greenDone: gPts >= 2
+        });
+      }
+
+      const rRedDone = rondas.filter(x => x.redDone).length;
+      const rGreenDone = rondas.filter(x => x.greenDone).length;
+      const rondaActual = matchStatus >= 601 && matchStatus <= 610
+        ? (matchStatus - 600)
+        : Math.min(10, Math.max(1, Math.max(rRedDone, rGreenDone) + (rRedDone === rGreenDone ? 1 : 0)));
+
+      const finalizado = (statusCode === 3 || matchStatus === 100 || (rRedDone >= 10 && rGreenDone >= 10));
+      const r4Completada = !finalizado && esVivo && ((rondas[3].redDone && rondas[3].greenDone) || (rRedDone >= 4 && rGreenDone >= 4));
+      const enVentanaExactaR4 = r4Completada && rRedDone === 4 && rGreenDone === 4;
+      const mitadDeRonda = r4Completada && (rRedDone !== rGreenDone);
+
+      const ptsR4Red = rondas.slice(0, 4).reduce((s, x) => s + (x.redDone ? x.red : 0), 0);
+      const ptsR4Green = rondas.slice(0, 4).reduce((s, x) => s + (x.greenDone ? x.green : 0), 0);
+      const ptsR4Total = ptsR4Red + ptsR4Green;
+
+      const nRedDice = Math.max(0, (10 - rRedDone) * 2);
+      const nGreenDice = Math.max(0, (10 - rGreenDone) * 2);
+      const nTotalDice = nRedDice + nGreenDice;
+
+      const urlBc = `https://playbc.fun/sports/bcgame-originals/bcgame-dice/saloon-dice-10-rounds/${desc.slug || 'red-dice-coco-green-dice-coco'}-${eid}`;
+      const mkts = ev.markets || {};
+
+      // Extraer TODAS las posiciones OVER abiertas (Individual Red mid=19, Individual Green mid=20, Total Partido mid=18)
+      const definicionesMercados = [
+        { mid: '19', sdmkt: 'RED_TOTAL', ambito: 'INDIVIDUAL', titulo: `🔴 ${home} Total`, corto: 'Red Over', ptsActuales: hPts, nDice: nRedDice, rondasFaltan: 10 - rRedDone },
+        { mid: '20', sdmkt: 'GREEN_TOTAL', ambito: 'INDIVIDUAL', titulo: `🟢 ${away} Total`, corto: 'Green Over', ptsActuales: aPts, nDice: nGreenDice, rondasFaltan: 10 - rGreenDone },
+        { mid: '18', sdmkt: 'TOTAL', ambito: 'TOTAL', titulo: '🎲 Total Partido (Red + Green)', corto: 'Total Over', ptsActuales: hPts + aPts, nDice: nTotalDice, rondasFaltan: Math.max(10 - rRedDone, 10 - rGreenDone) }
+      ];
+
+      const opcionesOver = [];
+      if (esVivo && !finalizado) {
+        for (const def of definicionesMercados) {
+          const mObj = mkts[def.mid] || {};
+          for (const [spec, outs] of Object.entries(mObj)) {
+            if (!spec.startsWith('total=')) continue;
+            const linea = parseFloat(spec.replace('total=', ''));
+            if (isNaN(linea)) continue;
+            const oOver = outs['12'];
+            const oUnder = outs['13'];
+            const kOver = (oOver && !oOver.b) ? parseFloat(oOver.k || 0) : 0;
+            const kUnder = (oUnder && !oUnder.b) ? parseFloat(oUnder.k || 0) : 0;
+            if (kOver <= 1.02) continue;
+
+            const calc = sdCalcularProbOverExacta(def.nDice, def.ptsActuales, linea);
+            if (calc.prob <= 0.005) continue;
+
+            const cuotaJusta = 1.0 / calc.prob;
+            const rtpPct = calc.prob * kOver * 100.0;
+            const evPct = rtpPct - 100.0;
+            const colchonMedia = calc.mediaFinal - linea;
+            const tiradas2d6Rest = Math.max(1, Math.round(def.nDice / 2));
+            const promReqPorTirada = calc.faltan / tiradas2d6Rest; // Cada tirada son 2 dados: mín 2, media 7.0, máx 12
+
+            opcionesOver.push({
+              mid: def.mid,
+              sdmkt: def.sdmkt,
+              ambito: def.ambito,
+              mercadoTitulo: def.titulo,
+              cortoLabel: `${def.corto} ${linea}`,
+              spec,
+              linea,
+              kOver,
+              kUnder,
+              ptsActuales: def.ptsActuales,
+              nDice: def.nDice,
+              tiradas2d6Rest,
+              promReqPorTirada,
+              rondasFaltan: def.rondasFaltan,
+              faltan: calc.faltan,
+              mediaFinal: calc.mediaFinal,
+              minPosible: calc.minPosible,
+              maxPosible: calc.maxPosible,
+              colchonMedia,
+              prob: calc.prob,
+              probPct: calc.prob * 100.0,
+              cuotaJusta,
+              rtpPct,
+              evPct,
+              esMasEv: rtpPct >= 100.0
+            });
+          }
+        }
+      }
+
+      return {
+        eid: String(eid),
+        home,
+        away,
+        esVivo,
+        finalizado,
+        statusCode,
+        matchStatus,
+        scheduled: Number(desc.scheduled || 0),
+        hPts,
+        aPts,
+        totalActual: hPts + aPts,
+        rondas,
+        rRedDone,
+        rGreenDone,
+        rondaActual,
+        r4Completada,
+        enVentanaExactaR4,
+        mitadDeRonda,
+        ptsR4Red,
+        ptsR4Green,
+        ptsR4Total,
+        nRedDice,
+        nGreenDice,
+        nTotalDice,
+        opcionesOver,
+        urlBc
+      };
+    }
+
+    function sdEvaluarMejorJugadaPartida(p) {
+      const ambitoSel = (document.getElementById('select-sd-mercado') || {}).value || 'ALL';
+      const criterioSel = (document.getElementById('select-sd-criterio') || {}).value || 'BEST_RTP';
+
+      // Regla estricta del usuario: comenzar a calcular cuando se complete la 4.ª ronda!
+      if (!p.esVivo || p.finalizado || !p.r4Completada) {
+        return {
+          ...p,
+          candidatasFiltradas: [],
+          mejorOver: null
+        };
+      }
+
+      let pool = (p.opcionesOver || []).filter(op => {
+        if (ambitoSel === 'INDIVIDUAL' && op.ambito !== 'INDIVIDUAL') return false;
+        if (ambitoSel === 'TOTAL' && op.ambito !== 'TOTAL') return false;
+        if (typeof auditorEvaluarCandidato === 'function') {
+          const chk = auditorEvaluarCandidato('SALOONDICE', 'Saloon Dice (10 rounds)', op.sdmkt, op.kOver, 1, `sd_${p.eid}_${op.sdmkt}_${op.linea}`);
+          if (chk.bloqueado) return false;
+        }
+        return true;
+      });
+
+      let ordenadas = [...pool];
+      if (criterioSel === 'ONLY_EV') {
+        ordenadas = ordenadas.filter(op => op.rtpPct >= 99.8).sort((a, b) => b.rtpPct - a.rtpPct);
+      } else if (criterioSel === 'MAX_PROB') {
+        const conPagoUtil = ordenadas.filter(op => op.kOver >= 1.25);
+        ordenadas = (conPagoUtil.length > 0 ? conPagoUtil : ordenadas).sort((a, b) => (b.probPct - a.probPct) || (b.rtpPct - a.rtpPct));
+      } else if (criterioSel === 'BEST_GAIN') {
+        const altas = ordenadas.filter(op => op.kOver >= 1.72 && op.probPct >= 38);
+        const base = altas.length > 0 ? altas : ordenadas;
+        ordenadas = [...base].sort((a, b) => ((b.rtpPct * 1.6 + b.kOver * 4) - (a.rtpPct * 1.6 + a.kOver * 4)));
+      } else {
+        // BEST_RTP (Por defecto): Mejor Posición (Ganancia + Probabilidad Real en 2 dados 2..12 con media 7.0/tirada)
+        // Prioriza posiciones donde el promedio pedido por tirada sea alcanzable (Prob >= 48% y Cuota >= 1.35x) y maximiza ganancia esperada (RTP)!
+        const zonaOptima = ordenadas.filter(op => op.probPct >= 48.0 && op.kOver >= 1.35 && op.kOver <= 2.40);
+        const zonaMedia = ordenadas.filter(op => op.probPct >= 40.0 && op.kOver >= 1.28);
+        const base = zonaOptima.length > 0 ? zonaOptima : (zonaMedia.length > 0 ? zonaMedia : ordenadas);
+        const scorePos = (op) =>
+          op.rtpPct +
+          (op.esMasEv ? 8.0 : 0) +
+          (op.promReqPorTirada <= 7.0 ? 2.2 : 0) +
+          Math.min(2.4, Math.max(0, (op.kOver - 1.35) * 2.2));
+        ordenadas = [...base].sort((a, b) => scorePos(b) - scorePos(a));
+      }
+
+      // La tabla comparativa siempre muestra todas las del ámbito ordenadas por RTP para ver todas las escaleras
+      const tablaComparativa = [...pool].sort((a, b) => (b.rtpPct - a.rtpPct) || (b.probPct - a.probPct));
+
+      return {
+        ...p,
+        candidatasFiltradas: tablaComparativa,
+        mejorOver: ordenadas[0] || null
+      };
+    }
+
+    async function escanearSaloonDiceEnVivo(silencioso = false) {
+      if (_sdEscaneandoAhora) return;
+      const ahoraMs = Date.now();
+      const hayFijadasVivas = Object.values(fijadasSaloonDice).some(x => x.estado === 'EN_JUEGO');
+      if (silencioso && entornoActivo !== 'saloondice' && !hayFijadasVivas && (ahoraMs - _sdUltimoBgScanTs < 10500)) {
+        return;
+      }
+      _sdUltimoBgScanTs = ahoraMs;
+      _sdEscaneandoAhora = true;
+
+      const icon = document.getElementById('scan-icon');
+      const spn = document.getElementById('spinner-saloondice');
+      if (!silencioso && icon) icon.classList.add('fa-spin');
+      if (!silencioso && saloonDiceCrudos.length === 0 && spn) spn.classList.remove('hidden');
+
+      try {
+        const r0 = await fetch(`${API_BC}/live/brand/${BRAND_BC}/en/0`);
+        const init = await r0.json();
+        const versions = [...(init.top_events_versions || []), ...(init.rest_events_versions || [])].slice(0, 6);
+        const chunks = await Promise.all(
+          versions.map(v => fetch(`${API_BC}/live/brand/${BRAND_BC}/en/${v}`).then(r => r.json()).catch(() => ({})))
+        );
+
+        const candidatosSnap = [];
+        for (const ch of chunks) {
+          for (const [eid, ev] of Object.entries(ch.events || {})) {
+            const desc = ev.desc || {};
+            const esSaloon = String(desc.tournament || '') === SALOON_DICE_TOURN_ID ||
+              String(desc.slug || '').includes('dice-coco');
+            if (esSaloon) {
+              candidatosSnap.push({ eid: String(eid), evSnap: ev });
+            }
+          }
+        }
+
+        // Para cada partida EN VIVO (status === 1), consultar /event/en/{eid} fresco para traer markets 18, 19 y 20 completos!
+        const procesados = await Promise.all(candidatosSnap.map(async (item) => {
+          const st = item.evSnap.state || {};
+          const estaVivo = Number(st.status) === 1 && Number(st.match_status) !== 100;
+          if (!estaVivo) {
+            return sdConstruirObjetoPartida(item.eid, item.evSnap, false);
+          }
+          try {
+            const rFull = await fetch(`${API_BC}/live/brand/${BRAND_BC}/event/en/${item.eid}`);
+            if (rFull.ok) {
+              const dFull = await rFull.json();
+              const evFull = (dFull.events || {})[item.eid] || item.evSnap;
+              return sdConstruirObjetoPartida(item.eid, evFull, true);
+            }
+          } catch (e) {}
+          return sdConstruirObjetoPartida(item.eid, item.evSnap, true);
+        }));
+
+        // Consultar próxima partida programada (prematch) cada 18s para mostrar cuenta regresiva si la actual está por cerrar
+        if (ahoraMs - _sdUltimoPrematchTs > 18000) {
+          _sdUltimoPrematchTs = ahoraMs;
+          try {
+            const rp0 = await fetch(`${API_BC}/prematch/brand/${BRAND_BC}/en/0`);
+            const initP = await rp0.json();
+            const versP = [...(initP.top_events_versions || []), ...(initP.rest_events_versions || [])].slice(0, 5);
+            const chunksP = await Promise.all(
+              versP.map(v => fetch(`${API_BC}/prematch/brand/${BRAND_BC}/en/${v}`).then(r => r.json()).catch(() => ({})))
+            );
+            const prox = [];
+            const vivosSet = new Set(procesados.map(x => x.eid));
+            for (const ch of chunksP) {
+              for (const [eid, ev] of Object.entries(ch.events || {})) {
+                if (vivosSet.has(String(eid))) continue;
+                const desc = ev.desc || {};
+                if (String(desc.tournament || '') === SALOON_DICE_TOURN_ID) {
+                  prox.push(sdConstruirObjetoPartida(String(eid), ev, false));
+                }
+              }
+            }
+            prox.sort((a, b) => a.scheduled - b.scheduled);
+            _sdPrematchCache = prox.slice(0, 2);
+          } catch (e) {}
+        }
+
+        const mapaPorEid = {};
+        for (const p of procesados) mapaPorEid[p.eid] = p;
+
+        // Actualizar y liquidar automáticamente jugadas FIJADAS de Saloon Dice
+        await actualizarFijadasSaloonDiceEnVivo(mapaPorEid);
+
+        // Quedarnos con las partidas en vivo (no finalizadas) + próximas prematch
+        const activos = procesados.filter(p => p.esVivo && !p.finalizado);
+        const vivosIds = new Set(activos.map(x => x.eid));
+        const proximosLimpios = _sdPrematchCache.filter(p => !vivosIds.has(p.eid) && !p.finalizado);
+
+        saloonDiceCrudos = [...activos, ...proximosLimpios];
+        recalcularTableroSaloonDice();
+
+        const pulse = document.getElementById('sd-live-pulse');
+        if (pulse) {
+          const hStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          pulse.innerText = `📡 En Vivo · ${hStr}`;
+        }
+      } catch (err) {
+        console.error('Error escaneando Saloon Dice:', err);
+      } finally {
+        _sdEscaneandoAhora = false;
+        if (icon) icon.classList.remove('fa-spin');
+        if (spn) spn.classList.add('hidden');
+      }
+    }
+
+    function liquidarFijadaSaloonDice(pinId, resManual = null) {
+      const f = fijadasSaloonDice[pinId];
+      if (!f) return;
+
+      const ptsActualesMkt = f.sdmkt === 'RED_TOTAL'
+        ? f.hPts
+        : (f.sdmkt === 'GREEN_TOTAL' ? f.aPts : f.totalActual);
+
+      const res = resManual || (ptsActualesMkt > f.linea ? 'WIN' : 'LOSS');
+      f.estado = res;
+      f.cerradoTs = Date.now();
+
+      if (!statsSaloonDice.historialIds[pinId]) {
+        statsSaloonDice.historialIds[pinId] = res;
+        const stakeUsado = Number(f.stake || configApp.stake || 1.0);
+        if (res === 'WIN') {
+          statsSaloonDice.wins += 1;
+          const gan = stakeUsado * (Number(f.k) - 1.0);
+          statsSaloonDice.pnlUsd = parseFloat((statsSaloonDice.pnlUsd + gan).toFixed(2));
+          f.pnlUsd = parseFloat(gan.toFixed(2));
+        } else {
+          statsSaloonDice.losses += 1;
+          statsSaloonDice.pnlUsd = parseFloat((statsSaloonDice.pnlUsd - stakeUsado).toFixed(2));
+          f.pnlUsd = parseFloat((-stakeUsado).toFixed(2));
+        }
+        guardarStatsSaloonDice();
+        if (typeof auditarJugadaResuelta === 'function') {
+          auditarJugadaResuelta({
+            motor: 'SALOONDICE',
+            pinId,
+            res,
+            stake: stakeUsado,
+            cuota: Number(f.k || 1.65),
+            pnlUsd: f.pnlUsd,
+            liga: 'Saloon Dice (10 rounds)',
+            titulo: `${f.cortoLabel || 'Over'} (${f.home || 'Red'} vs ${f.away || 'Green'})`,
+            mercado: f.sdmkt || 'TOTAL',
+            prob: Number(f.probPct || 55) / 100,
+            detalleExtra: `Cerró en ${ptsActualesMkt} pts vs Over ${f.linea}`
+          });
+        } else {
+          sincronizarTelemetriaAuditorServidor();
+        }
+      }
+      guardarFijadasSaloonDice();
+    }
+
+    async function actualizarFijadasSaloonDiceEnVivo(mapaPorEid) {
+      let huboCambio = false;
+      for (const [pinId, f] of Object.entries(fijadasSaloonDice)) {
+        if (f.estado === 'WIN' || f.estado === 'LOSS') continue;
+
+        let vivo = mapaPorEid[f.eid] || null;
+        if (!vivo) {
+          try {
+            const rEv = await fetch(`${API_BC}/live/brand/${BRAND_BC}/event/en/${f.eid}`);
+            if (rEv.ok) {
+              const dEv = await rEv.json();
+              const evObj = (dEv.events || {})[f.eid];
+              if (evObj) {
+                const stCode = Number((evObj.state || {}).status || 0);
+                vivo = sdConstruirObjetoPartida(f.eid, evObj, stCode === 1);
+              }
+            }
+          } catch (e) {}
+        }
+
+        if (vivo) {
+          f.ausenteCiclos = 0;
+          f.hPts = vivo.hPts;
+          f.aPts = vivo.aPts;
+          f.totalActual = vivo.totalActual;
+          f.rondas = vivo.rondas;
+          f.rondaActual = vivo.rondaActual;
+          huboCambio = true;
+
+          const ptsMkt = f.sdmkt === 'RED_TOTAL'
+            ? vivo.hPts
+            : (f.sdmkt === 'GREEN_TOTAL' ? vivo.aPts : vivo.totalActual);
+          const nDiceRest = f.sdmkt === 'RED_TOTAL'
+            ? vivo.nRedDice
+            : (f.sdmkt === 'GREEN_TOTAL' ? vivo.nGreenDice : vivo.nTotalDice);
+
+          // 1) Si ya superó la línea Over en cualquier ronda -> ¡GANADA matemática instantánea!
+          if (ptsMkt > f.linea) {
+            liquidarFijadaSaloonDice(pinId, 'WIN');
+          }
+          // 2) Si terminó la partida (Ronda 10 cerrada) o ni sacando 12 en todos los dados restantes alcanza -> PERDIDA matemática
+          else if (vivo.finalizado || (ptsMkt + nDiceRest * 6) < (Math.floor(f.linea) + 1)) {
+            liquidarFijadaSaloonDice(pinId, ptsMkt > f.linea ? 'WIN' : 'LOSS');
+          }
+        } else {
+          f.ausenteCiclos = (f.ausenteCiclos || 0) + 1;
+          huboCambio = true;
+          if (f.ausenteCiclos >= 4 && f.rondaActual >= 9) {
+            liquidarFijadaSaloonDice(pinId);
+          }
+        }
+      }
+      if (huboCambio) guardarFijadasSaloonDice();
+    }
+
+    function recalcularTableroSaloonDice() {
+      const evaluados = saloonDiceCrudos.map(p => sdEvaluarMejorJugadaPartida(p));
+
+      // Ordenar: 1) Listas >= Ronda 4 con mercados abiertos, 2) En Vivo R1-R3 esperando R4, 3) Próximas
+      evaluados.sort((a, b) => {
+        const scoreP = (x) => (x.r4Completada && x.mejorOver ? 100 : (x.esVivo ? 50 : 10));
+        return scoreP(b) - scoreP(a) || (a.scheduled - b.scheduled);
+      });
+
+      saloonDiceEvaluados = evaluados;
+
+      // Disparar alerta sonora una sola vez cuando una partida completa la Ronda 4 o si aparece un desfase +EV >= 100%
+      for (const p of evaluados) {
+        if (p.r4Completada && p.mejorOver) {
+          if (p.mejorOver.esMasEv) {
+            const evKey = `${p.eid}_${p.mejorOver.sdmkt}_${p.mejorOver.linea}`;
+            if (!_sdNotifiedEvKeys.has(evKey)) {
+              _sdNotifiedEvKeys.add(evKey);
+              sdEmitirAlertaSonora(true);
+            }
+          } else if (!_sdNotifiedR4Eids.has(p.eid)) {
+            _sdNotifiedR4Eids.add(p.eid);
+            if (entornoActivo === 'saloondice') sdEmitirAlertaSonora(false);
+          }
+        }
+      }
+
+      const listas = evaluados.filter(x => x.r4Completada && x.candidatasFiltradas.length > 0);
+      const esperando = evaluados.filter(x => !x.r4Completada);
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      setTxt('nav-cnt-saloondice', listas.length > 0 ? listas.length : evaluados.filter(x => x.esVivo).length);
+      setTxt('sdcount-ALL', evaluados.length);
+      setTxt('sdcount-READY', listas.length);
+      setTxt('sdcount-WAIT', esperando.length);
+      setTxt('sdcount-PIN', Object.keys(fijadasSaloonDice).length);
+
+      renderizarVistaSaloonDice();
+    }
+
+    function fijarJugadaSaloonDice(eid, sdmkt, linea, silenciarToggle = false) {
+      const p = saloonDiceEvaluados.find(x => x.eid === String(eid));
+      const pinId = `sd_${eid}_${sdmkt}_${linea}`;
+
+      if (fijadasSaloonDice[pinId]) {
+        if (!silenciarToggle) {
+          delete fijadasSaloonDice[pinId];
+          guardarFijadasSaloonDice();
+          renderizarVistaSaloonDice();
+        }
+        return pinId;
+      }
+
+      if (!p) return null;
+      const op = (p.opcionesOver || []).find(o => o.sdmkt === sdmkt && Math.abs(o.linea - Number(linea)) < 0.05);
+      if (!op) return null;
+
+      fijadasSaloonDice[pinId] = {
+        pinId,
+        eid: p.eid,
+        home: p.home,
+        away: p.away,
+        sdmkt: op.sdmkt,
+        mercadoTitulo: op.mercadoTitulo,
+        cortoLabel: op.cortoLabel,
+        linea: Number(op.linea),
+        k: Number(op.kOver),
+        probPct: Number(op.probPct.toFixed(2)),
+        rtpPct: Number(op.rtpPct.toFixed(2)),
+        cuotaJusta: Number(op.cuotaJusta.toFixed(2)),
+        hPts: p.hPts,
+        aPts: p.aPts,
+        totalActual: p.totalActual,
+        ptsR4Red: p.ptsR4Red,
+        ptsR4Green: p.ptsR4Green,
+        ptsR4Total: p.ptsR4Total,
+        rondas: p.rondas,
+        rondaActual: p.rondaActual,
+        stake: configApp.stake || 1.0,
+        urlBc: p.urlBc,
+        estado: 'EN_JUEGO',
+        pnlUsd: 0,
+        horaFijada: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      };
+
+      guardarFijadasSaloonDice();
+      renderizarVistaSaloonDice();
+      return pinId;
+    }
+
+    function quitarFijadaSaloonDice(pinId) {
+      delete fijadasSaloonDice[pinId];
+      guardarFijadasSaloonDice();
+      renderizarVistaSaloonDice();
+    }
+
+    function limpiarResueltasSaloonDice() {
+      for (const [k, v] of Object.entries(fijadasSaloonDice)) {
+        if (v.estado === 'WIN' || v.estado === 'LOSS') delete fijadasSaloonDice[k];
+      }
+      guardarFijadasSaloonDice();
+      renderizarVistaSaloonDice();
+    }
+
+    function reiniciarContadorSaloonDice() {
+      if (!confirm('¿Reiniciar a 0 las Ganadas, Perdidas y el Balance de Saloon Dice?')) return;
+      statsSaloonDice = { wins: 0, losses: 0, pnlUsd: 0, historialIds: {} };
+      guardarStatsSaloonDice();
+    }
+
+    function jugarSaloonDiceEnBC(eid, sdmkt, linea) {
+      const p = saloonDiceEvaluados.find(x => x.eid === String(eid));
+      if (!p) return;
+      const op = (p.opcionesOver || []).find(o => o.sdmkt === sdmkt && Math.abs(o.linea - Number(linea)) < 0.05);
+      if (!op) return;
+
+      guardarConfig();
+      fijarJugadaSaloonDice(eid, sdmkt, linea, true);
+
+      const hashParams = new URLSearchParams({
+        polyedge_auto: '1',
+        oid: `sd1_${p.eid}_${op.sdmkt}_${op.linea}_${Date.now()}`,
+        tipo: 'SALOON_DICE',
+        egmkt: op.sdmkt,
+        mid: op.mid,
+        outid: '12',
+        linea: String(op.linea),
+        meta: String(op.linea),
+        spec: op.spec || `total=${op.linea}`,
+        cuota: op.kOver.toFixed(2),
+        min_k: Math.max(1.10, op.kOver - 0.06).toFixed(2),
+        home: p.home,
+        away: p.away,
+        equipo: `${op.cortoLabel} (${p.home} vs ${p.away})`,
+        stake: String(configApp.stake || 1),
+        autoconfirm: configApp.oneClickBC ? '1' : '0'
+      });
+
+      window.open(`${p.urlBc}#${hashParams.toString()}`, '_blank');
+    }
+
+    function sdRenderizarTabla10Rondas(rondas, hPts, aPts) {
+      const colsHead = (rondas || []).map(r => {
+        const esR4 = r.num === 4;
+        return `<th class="px-1.5 py-1 text-center font-black ${esR4 ? 'bg-rose-500/25 text-rose-200 border-x border-rose-400/60' : 'text-gray-400'}">${esR4 ? 'R4🎯' : r.num}</th>`;
+      }).join('');
+
+      const colsRed = (rondas || []).map(r => {
+        const esR4 = r.num === 4;
+        const val = r.redDone ? r.red : '·';
+        const cls = r.redDone ? (r.red >= 9 ? 'text-emerald-300 font-black' : 'text-white font-bold') : 'text-gray-600';
+        return `<td class="px-1.5 py-1 text-center font-mono ${cls} ${esR4 ? 'bg-rose-500/15 border-x border-rose-400/50' : ''}">${val}</td>`;
+      }).join('');
+
+      const colsGreen = (rondas || []).map(r => {
+        const esR4 = r.num === 4;
+        const val = r.greenDone ? r.green : '·';
+        const cls = r.greenDone ? (r.green >= 9 ? 'text-emerald-300 font-black' : 'text-white font-bold') : 'text-gray-600';
+        return `<td class="px-1.5 py-1 text-center font-mono ${cls} ${esR4 ? 'bg-rose-500/15 border-x border-rose-400/50' : ''}">${val}</td>`;
+      }).join('');
+
+      return `
+        <div class="overflow-x-auto rounded-xl border border-gray-800 bg-gray-950/90">
+          <table class="w-full text-[11px]">
+            <thead class="bg-gray-900/90 border-b border-gray-800">
+              <tr>
+                <th class="px-2.5 py-1 text-left text-gray-300 font-bold">Jugador</th>
+                ${colsHead}
+                <th class="px-2.5 py-1 text-center text-amber-300 font-black border-l border-gray-800">TOT</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="border-b border-gray-800/70">
+                <td class="px-2.5 py-1.5 font-black text-rose-300 whitespace-nowrap">🔴 Red Coco</td>
+                ${colsRed}
+                <td class="px-2.5 py-1.5 text-center font-mono font-black text-sm text-white bg-gray-900/80 border-l border-gray-800">${hPts}</td>
+              </tr>
+              <tr>
+                <td class="px-2.5 py-1.5 font-black text-emerald-300 whitespace-nowrap">🟢 Green Coco</td>
+                ${colsGreen}
+                <td class="px-2.5 py-1.5 text-center font-mono font-black text-sm text-white bg-gray-900/80 border-l border-gray-800">${aPts}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function sdRenderizarTarjetaFijada(f) {
+      const ptsMkt = f.sdmkt === 'RED_TOTAL' ? f.hPts : (f.sdmkt === 'GREEN_TOTAL' ? f.aPts : f.totalActual);
+      const ganPot = (f.stake * (f.k - 1.0)).toFixed(2);
+      const cobro = (f.stake * f.k).toFixed(2);
+
+      let borde = 'border-2 border-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.18)]';
+      let banner = '';
+
+      if (f.estado === 'WIN') {
+        borde = 'border-2 border-emerald-400 shadow-[0_0_24px_rgba(16,185,129,0.28)]';
+        banner = `
+          <div class="p-3 rounded-xl bg-emerald-500/25 border-2 border-emerald-400 text-center">
+            <div class="text-sm font-black text-emerald-200">🏆 ¡OVER GANADO! (+$${Number(f.pnlUsd || ganPot).toFixed(2)})</div>
+            <div class="text-xs text-white">Acumulado: <b>${ptsMkt} pts</b> vs tu línea <b>${escHtml(f.cortoLabel)}</b> (@ ${f.k.toFixed(2)}x)</div>
+          </div>
+        `;
+      } else if (f.estado === 'LOSS') {
+        borde = 'border-2 border-red-500/80 shadow-[0_0_18px_rgba(239,68,68,0.2)]';
+        banner = `
+          <div class="p-3 rounded-xl bg-red-950/70 border-2 border-red-500 text-center">
+            <div class="text-sm font-black text-red-200">❌ PERDIDA (-$${Math.abs(Number(f.pnlUsd || f.stake)).toFixed(2)})</div>
+            <div class="text-xs text-gray-200">Finalizó con <b>${ptsMkt} pts</b> vs tu línea <b>${escHtml(f.cortoLabel)}</b></div>
+          </div>
+        `;
+      } else {
+        const faltanVivo = Math.max(0, Math.floor(f.linea) + 1 - ptsMkt);
+        banner = `
+          <div class="p-3 rounded-xl bg-cyan-950/60 border border-cyan-400/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div>
+              <span class="font-black text-cyan-200">📡 EN JUEGO (Ronda ${f.rondaActual}/10)</span>
+              &nbsp;·&nbsp; Lleva <b>${ptsMkt} pts</b> &nbsp;·&nbsp; Faltan <b class="text-amber-300">${faltanVivo} pts</b> para ganar <b>${escHtml(f.cortoLabel)}</b>
+            </div>
+            <div class="flex items-center gap-1.5 text-[10px]">
+              <button onclick="liquidarFijadaSaloonDice('${f.pinId}', 'WIN'); renderizarVistaSaloonDice();" class="px-2 py-0.5 rounded bg-emerald-900/60 hover:bg-emerald-600 text-emerald-200 border border-emerald-500/40 font-bold cursor-pointer">✅ Ganó</button>
+              <button onclick="liquidarFijadaSaloonDice('${f.pinId}', 'LOSS'); renderizarVistaSaloonDice();" class="px-2 py-0.5 rounded bg-red-900/60 hover:bg-red-600 text-red-200 border border-red-500/40 font-bold cursor-pointer">❌ Perdió</button>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="glass-card rounded-2xl p-4 ${borde} space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-cyan-400 text-gray-950">📌 FIJADA (${escHtml(f.horaFijada)})</span>
+              <span class="text-sm font-black text-white">${escHtml(f.mercadoTitulo)} · <span class="text-emerald-300">Over ${f.linea} @ ${f.k.toFixed(2)}x</span></span>
+              <span class="text-[11px] text-gray-300">(Prob. al entrar: <b>${f.probPct}%</b> · RTP <b>${f.rtpPct}%</b>)</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <span class="text-gray-300">Stake: <b>$${f.stake.toFixed(2)}</b> → Retorno: <b>$${cobro}</b></span>
+              <a href="${f.urlBc}" target="_blank" class="text-amber-300 hover:underline font-bold">BC ↗</a>
+              <button onclick="quitarFijadaSaloonDice('${f.pinId}')" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-red-900/50 text-gray-300 text-[11px] border border-gray-700 cursor-pointer">✕</button>
+            </div>
+          </div>
+          ${banner}
+          ${sdRenderizarTabla10Rondas(f.rondas || [], f.hPts, f.aPts)}
+        </div>
+      `;
+    }
+
+    function sdRenderizarTarjetaPartida(p) {
+      const stake = configApp.stake || 1.0;
+
+      // Caso 1: Partida próxima (pre-match)
+      if (!p.esVivo) {
+        const segFaltan = Math.max(0, p.scheduled - Math.floor(Date.now() / 1000));
+        const minF = Math.floor(segFaltan / 60);
+        const secF = segFaltan % 60;
+        return `
+          <div class="glass-card rounded-2xl p-5 border border-gray-800 space-y-3 opacity-90">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-gray-800 text-amber-300 border border-amber-500/40">
+                ⏭️ PRÓXIMA MESA · Inicia en ${minF}m ${secF}s
+              </span>
+              <a href="${p.urlBc}" target="_blank" class="text-xs text-gray-400 hover:text-white font-bold">Ver en BC ↗</a>
+            </div>
+            <h3 class="text-base font-black text-white">🔴 ${escHtml(p.home)} vs 🟢 ${escHtml(p.away)}</h3>
+            <p class="text-xs text-gray-400">
+              El radar entrará automáticamente apenas inicie la Ronda 1 y activará el cálculo de mejor <b>Over</b> en cuanto se complete la <b>4.ª ronda</b>.
+            </p>
+          </div>
+        `;
+      }
+
+      // Caso 2: En Vivo en Rondas 1 a 3 (o R4 aún lanzando dados) -> Esperando cierre de 4ta ronda
+      if (!p.r4Completada) {
+        const dadosLanzadosR1a4 = Math.min(4, p.rRedDone) + Math.min(4, p.rGreenDone);
+        const pctR4 = Math.round((dadosLanzadosR1a4 / 8) * 100);
+        return `
+          <div class="glass-card rounded-2xl p-5 border-2 border-amber-500/45 shadow-[0_0_20px_rgba(245,158,11,0.12)] space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/50">
+                  ⏳ RONDA ${p.rondaActual}/10 EN CURSO · ESPERANDO CIERRE DE 4.ª RONDA
+                </span>
+              </div>
+              <a href="${p.urlBc}" target="_blank" class="text-xs text-amber-300 hover:underline font-bold">Abrir mesa en BC ↗</a>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-black text-white">🔴 ${escHtml(p.home)} vs 🟢 ${escHtml(p.away)}</h3>
+                <p class="text-xs text-gray-400">Acumulado parcial: <b class="text-rose-300">Red ${p.hPts}</b> + <b class="text-emerald-300">Green ${p.aPts}</b> = <b class="text-white">${p.totalActual} pts</b></p>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] font-bold text-amber-300 uppercase">Progreso a R4</div>
+                <div class="text-lg font-black font-mono text-white">${dadosLanzadosR1a4}/8 tiradas (${pctR4}%)</div>
+              </div>
+            </div>
+
+            ${sdRenderizarTabla10Rondas(p.rondas, p.hPts, p.aPts)}
+
+            <div class="p-3 rounded-xl bg-amber-950/35 border border-amber-500/35 text-xs text-amber-100">
+              🛡️ <b>Disciplina R4 activa:</b> Esperando a que ambos terminen su tirada de la <b>Ronda 4</b> para fijar la base real de 4 rondas y calcular la mejor posición en <b>Over</b>.
+            </div>
+          </div>
+        `;
+      }
+
+      // Caso 3: ¡4.ª RONDA COMPLETADA! Mostrar mejor posición en Over + Tabla completa de líneas Over
+      const m = p.mejorOver;
+      const badgeVentana = p.enVentanaExactaR4
+        ? `<span class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-400 text-gray-950 animate-pulse">🎯 4.ª RONDA RECIÉN COMPLETADA · PUNTO EXACTO</span>`
+        : `<span class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-rose-500/25 text-rose-200 border border-rose-400/60">🔥 POST-R4 EN VIVO (Ronda ${p.rondaActual}/10${p.mitadDeRonda ? ' · Mitad de Ronda' : ''})</span>`;
+
+      let bloqueMejor = '';
+      if (!m) {
+        bloqueMejor = `
+          <div class="p-4 rounded-xl bg-gray-900/90 border border-gray-800 text-xs text-gray-300 text-center">
+            No hay líneas de <b>Over</b> abiertas que cumplan el filtro actual (BC puede estar rotando cuotas entre rondas). En 3 segundos se actualiza automáticamente.
+          </div>
+        `;
+      } else {
+        const ganNeta = (stake * (m.kOver - 1.0)).toFixed(2);
+        const cobroTot = (stake * m.kOver).toFixed(2);
+        const pinIdMejor = `sd_${p.eid}_${m.sdmkt}_${m.linea}`;
+        const yaFijada = Boolean(fijadasSaloonDice[pinIdMejor]);
+        const clsCaja = m.esMasEv
+          ? 'bg-emerald-950/65 border-2 border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.25)]'
+          : 'bg-gray-900/95 border-2 border-rose-400/75';
+
+        bloqueMejor = `
+          <div class="p-4 rounded-2xl ${clsCaja} space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black ${m.esMasEv ? 'bg-emerald-400 text-gray-950' : 'bg-rose-500 text-white'}">
+                  ${m.esMasEv ? '🚨 DESFASE +EV REAL DETECTADO' : '🏆 MEJOR POSICIÓN EN OVER'}
+                </span>
+                <span class="text-xs font-bold text-gray-300">${escHtml(m.mercadoTitulo)}</span>
+              </div>
+              <span class="text-xs font-mono font-black ${m.rtpPct >= 100 ? 'text-emerald-300' : 'text-amber-300'}">
+                Retorno RTP: ${m.rtpPct.toFixed(2)}% (${m.evPct >= 0 ? '+' : ''}${m.evPct.toFixed(2)}%)
+              </span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="text-xl font-black text-white">
+                  ${escHtml(m.cortoLabel)} <span class="text-emerald-400 font-mono">@ ${m.kOver.toFixed(2)}x</span>
+                </div>
+                <div class="text-xs text-gray-300 mt-0.5">
+                  Actual: <b>${m.ptsActuales} pts</b> &nbsp;·&nbsp; Faltan <b class="text-amber-300">${m.faltan} pts</b> en <b>${m.tiradas2d6Rest || Math.round(m.nDice / 2)} tiradas de 2 dados</b> (mín 2 · media 7 · máx 12)
+                </div>
+                <div class="text-[11px] text-gray-400 mt-0.5">
+                  Necesita promedio: <b class="${(m.promReqPorTirada || 7) <= 7.0 ? 'text-emerald-300' : 'text-amber-300'}">${(m.promReqPorTirada || (m.faltan / Math.max(1, m.nDice / 2))).toFixed(2)} pts/tirada</b> (vs <b>7.00</b> natural)
+                  &nbsp;·&nbsp; Rango final posible: <b>Mín ${m.minPosible} · Media <span class="text-cyan-300">${m.mediaFinal.toFixed(1)}</span> · Máx ${m.maxPosible} pts</b>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 text-center shrink-0">
+                <div class="px-2.5 py-1.5 rounded-xl bg-gray-950 border border-cyan-500/40">
+                  <div class="text-[9px] text-gray-400 font-bold uppercase">Prob. Real</div>
+                  <div class="text-sm font-black font-mono text-cyan-300">${m.probPct.toFixed(1)}%</div>
+                </div>
+                <div class="px-2.5 py-1.5 rounded-xl bg-gray-950 border border-gray-700">
+                  <div class="text-[9px] text-gray-400 font-bold uppercase">Cuota Justa</div>
+                  <div class="text-sm font-black font-mono text-white">${m.cuotaJusta.toFixed(2)}x</div>
+                </div>
+                <div class="px-2.5 py-1.5 rounded-xl bg-gray-950 border border-emerald-500/40">
+                  <div class="text-[9px] text-gray-400 font-bold uppercase">Ganancia</div>
+                  <div class="text-sm font-black font-mono text-emerald-300">+$${ganNeta}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button onclick="jugarSaloonDiceEnBC('${p.eid}', '${m.sdmkt}', ${m.linea})" class="flex-1 min-w-[210px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-gray-950 font-black text-xs shadow-lg shadow-emerald-500/20 cursor-pointer transition">
+                ⚡ Jugar y Fijar «${escHtml(m.cortoLabel)}» en BC ($${stake.toFixed(2)} → $${cobroTot})
+              </button>
+              <button onclick="fijarJugadaSaloonDice('${p.eid}', '${m.sdmkt}', ${m.linea})" class="px-3.5 py-2.5 rounded-xl ${yaFijada ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400' : 'bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700'} font-bold text-xs cursor-pointer transition">
+                ${yaFijada ? '📌 Fijada' : '📌 Solo Fijar'}
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      const filasTabla = (p.candidatasFiltradas || []).map((op, idx) => {
+        const esTop = m && op.sdmkt === m.sdmkt && Math.abs(op.linea - m.linea) < 0.05;
+        const ganOp = (stake * (op.kOver - 1.0)).toFixed(2);
+        return `
+          <tr class="border-b border-gray-800/70 ${esTop ? 'bg-emerald-500/10' : 'hover:bg-gray-900/60'}">
+            <td class="px-2.5 py-1.5 font-bold text-white whitespace-nowrap">
+              ${esTop ? '🏆 ' : `<span class="text-gray-500">#${idx + 1}</span> `}${escHtml(op.cortoLabel)}
+            </td>
+            <td class="px-2 py-1.5 text-center font-mono text-amber-300 font-bold">${op.faltan} pts <span class="text-[10px] text-gray-500">(${op.nDice}d6)</span></td>
+            <td class="px-2 py-1.5 text-center font-mono font-black text-cyan-300">${op.probPct.toFixed(1)}%</td>
+            <td class="px-2 py-1.5 text-center font-mono">
+              <b class="text-emerald-300">${op.kOver.toFixed(2)}x</b>
+              <span class="text-[10px] text-gray-400">(${op.cuotaJusta.toFixed(2)})</span>
+            </td>
+            <td class="px-2 py-1.5 text-center font-mono font-black ${op.rtpPct >= 100 ? 'text-emerald-300' : (op.rtpPct >= 95 ? 'text-amber-200' : 'text-gray-400')}">
+              ${op.rtpPct.toFixed(1)}%
+            </td>
+            <td class="px-2 py-1.5 text-center font-mono font-bold text-emerald-300">+$${ganOp}</td>
+            <td class="px-2 py-1.5 text-right">
+              <button onclick="jugarSaloonDiceEnBC('${p.eid}', '${op.sdmkt}', ${op.linea})" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/50 font-black text-[11px] cursor-pointer transition">
+                ⚡ Jugar
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const tablaCompleta = filasTabla ? `
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-black text-gray-300 flex items-center justify-between">
+            <span>📊 Comparativa en Vivo de Todas las Posiciones OVER Abiertas (${p.candidatasFiltradas.length})</span>
+            <span class="text-[10px] text-gray-400">Base al cerrar R4: Red ${p.ptsR4Red} · Green ${p.ptsR4Green} · Total ${p.ptsR4Total}</span>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-gray-800 bg-gray-950/90 max-h-64 overflow-y-auto">
+            <table class="w-full text-xs">
+              <thead class="bg-gray-900 text-[10px] text-gray-400 uppercase sticky top-0">
+                <tr>
+                  <th class="px-2.5 py-1.5 text-left">Posición Over</th>
+                  <th class="px-2 py-1.5 text-center">Faltan</th>
+                  <th class="px-2 py-1.5 text-center">Prob. Real</th>
+                  <th class="px-2 py-1.5 text-center">BC (Justa)</th>
+                  <th class="px-2 py-1.5 text-center">RTP</th>
+                  <th class="px-2 py-1.5 text-center">Ganancia</th>
+                  <th class="px-2 py-1.5 text-right">Acción</th>
+                </tr>
+              </thead>
+              <tbody>${filasTabla}</tbody>
+            </table>
+          </div>
+        </div>
+      ` : '';
+
+      return `
+        <div class="glass-card rounded-2xl p-5 border-2 ${p.enVentanaExactaR4 ? 'border-emerald-400 shadow-[0_0_28px_rgba(16,185,129,0.22)]' : 'border-rose-500/60 shadow-[0_0_24px_rgba(244,63,94,0.15)]'} space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            ${badgeVentana}
+            <a href="${p.urlBc}" target="_blank" class="text-xs text-rose-300 hover:underline font-bold">Ver mesa en BC ↗</a>
+          </div>
+
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-black text-white">🔴 ${escHtml(p.home)} vs 🟢 ${escHtml(p.away)}</h3>
+              <p class="text-xs text-gray-400">
+                Cierre R4: <b>Red ${p.ptsR4Red} – Green ${p.ptsR4Green} (${p.ptsR4Total} pts)</b>
+                &nbsp;·&nbsp; Actual: <b class="text-white">${p.hPts} – ${p.aPts} (${p.totalActual} pts)</b>
+              </p>
+            </div>
+            <div class="px-3 py-1.5 rounded-xl bg-gray-900 border border-gray-700 text-center">
+              <div class="text-[9px] text-gray-400 font-bold uppercase">Dados Rest.</div>
+              <div class="text-sm font-black font-mono text-rose-300">${p.nRedDice}d6 / ${p.nGreenDice}d6</div>
+            </div>
+          </div>
+
+          ${sdRenderizarTabla10Rondas(p.rondas, p.hPts, p.aPts)}
+          ${bloqueMejor}
+          ${tablaCompleta}
+        </div>
+      `;
+    }
+
+    function renderizarVistaSaloonDice() {
+      const boxPin = document.getElementById('lista-fijados-saloondice');
+      const grilla = document.getElementById('grilla-saloondice');
+      const vacio = document.getElementById('vacio-saloondice');
+      if (!grilla || !boxPin || !vacio) return;
+
+      const pinsList = Object.values(fijadasSaloonDice).sort((a, b) => {
+        const va = a.estado === 'EN_JUEGO' ? 1 : 0;
+        const vb = b.estado === 'EN_JUEGO' ? 1 : 0;
+        return vb - va || ((b.cerradoTs || 0) - (a.cerradoTs || 0));
+      });
+
+      if (subfiltroSaloonDice === 'PIN') {
+        grilla.innerHTML = '';
+        if (pinsList.length === 0) {
+          boxPin.innerHTML = '';
+          vacio.classList.remove('hidden');
+          document.getElementById('vacio-saloondice-titulo').innerText = 'Aún no tienes jugadas fijadas en Saloon Dice';
+          document.getElementById('vacio-saloondice-sub').innerHTML = 'Cuando una partida complete la <b>4.ª ronda</b>, pulsa <b>«⚡ Jugar y Fijar en BC»</b> o <b>«📌 Solo Fijar»</b> para seguirla aquí.';
+        } else {
+          vacio.classList.add('hidden');
+          boxPin.innerHTML = pinsList.map(sdRenderizarTarjetaFijada).join('');
+        }
+        return;
+      }
+
+      // Mostrar fijadas EN_JUEGO arriba también en vista general para no perderlas de vista
+      const pinsVivas = pinsList.filter(x => x.estado === 'EN_JUEGO');
+      boxPin.innerHTML = pinsVivas.map(sdRenderizarTarjetaFijada).join('');
+
+      let mostrar = saloonDiceEvaluados;
+      if (subfiltroSaloonDice === 'READY') {
+        mostrar = saloonDiceEvaluados.filter(x => x.r4Completada && x.candidatasFiltradas.length > 0);
+      } else if (subfiltroSaloonDice === 'WAIT') {
+        mostrar = saloonDiceEvaluados.filter(x => !x.r4Completada);
+      }
+
+      if (mostrar.length === 0) {
+        grilla.innerHTML = '';
+        vacio.classList.remove('hidden');
+        if (subfiltroSaloonDice === 'READY') {
+          document.getElementById('vacio-saloondice-titulo').innerText = 'La partida actual aún no ha completado la 4.ª ronda';
+          document.getElementById('vacio-saloondice-sub').innerHTML = 'Pasa a <b>«📡 Monitor En Vivo»</b> para ver las tiradas de las Rondas 1 a 4 en directo; apenas cierre la Ronda 4 aparecerá aquí automáticamente.';
+        } else {
+          document.getElementById('vacio-saloondice-titulo').innerText = 'Esperando la siguiente mesa de Saloon Dice en BC.GAME';
+          document.getElementById('vacio-saloondice-sub').innerHTML = 'El radar consulta BC.GAME cada 3.5 segundos y mostrará la nueva partida apenas abra.';
+        }
+      } else {
+        vacio.classList.add('hidden');
+        grilla.innerHTML = mostrar.map(sdRenderizarTarjetaPartida).join('');
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       cargarTodoLocal();
       cargarLocalRacing();
@@ -11047,6 +12429,7 @@
       cargarLocalCorners();
       cargarLocalRebotes();
       cargarLocalSniper();
+      cargarLocalSaloonDice();
       cargarLocalAuditor();
       auditorEscanearHistorialExistente(true);
 
@@ -11055,6 +12438,8 @@
         const savedEnv = JSON.parse(localStorage.getItem(STORAGE_ENV_MODE_KEY) || '{}');
         if (savedEnv && savedEnv.modo === 'auditor') {
           cambiarEntornoPrincipal('auditor');
+        } else if (savedEnv && savedEnv.modo === 'saloondice') {
+          cambiarEntornoPrincipal('saloondice');
         } else if (savedEnv && savedEnv.modo === 'sniper') {
           cambiarEntornoPrincipal('sniper');
         } else if (savedEnv && savedEnv.modo === 'rebotes') {
@@ -11071,13 +12456,15 @@
       } catch (e) {}
 
       escanearFrancotiradorReal(true);
+      escanearSaloonDiceEnVivo(true);
       escanearPolyRebotes(true);
       escanearBcEgamesCombo(true);
       escanearHockeyPolymarket(true);
       escanearBcEbasket(false);
       escanearBcRacing(true);
 
-      // Escaneo continuo en vivo
+      // Escaneo continuo en vivo (Saloon Dice cada 3.5s para capturar el cierre exacto de la 4.ª ronda!)
+      setInterval(() => escanearSaloonDiceEnVivo(true), 3500);
       setInterval(() => escanearFrancotiradorReal(true), 15000);
       setInterval(() => escanearPolyRebotes(true), 12000);
       setInterval(() => escanearBcEgamesCombo(true), 12000);

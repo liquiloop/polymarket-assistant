@@ -168,7 +168,7 @@
       document.body.appendChild(banner);
     }
     banner.style.background = colorBg;
-    banner.innerHTML = `<span>⚡ <b>BC Strategy v3.0:</b> ${texto}</span>`;
+    banner.innerHTML = `<span>⚡ <b>BC Strategy v3.6.0:</b> ${texto}</span>`;
   }
 
   // En world: "MAIN", _valueTracker de React 18 existe directamente en el input!
@@ -237,6 +237,17 @@
         try { btn.click(); } catch (e) {}
         await new Promise(r => setTimeout(r, 120));
       }
+    }
+  }
+
+  function abrirTabTodosSiExiste() {
+    const pills = querySelectorAllDeep('[data-editor-id="eventMarketTab"], [data-editor-id="tableMarketPill"], button, div');
+    const tabAll = pills.find(el => {
+      const t = (el.textContent || "").trim().toLowerCase();
+      return (t === "all" || t.startsWith("all ") || t === "todos" || t.startsWith("todos ")) && t.length <= 14 && el.children.length <= 3;
+    });
+    if (tabAll) {
+      try { tabAll.click(); } catch (e) {}
     }
   }
 
@@ -730,7 +741,119 @@
     return { btn: null, motivo: ultimoMotivo, lineasVistas: [] };
   }
 
+  // Busca y despliega automáticamente ("Show all") el botón Over exacto en Saloon Dice (Total, Red Dice Coco total o Green Dice Coco total)
+  function buscarBotonSaloonDiceBC(cfg) {
+    const marketCards = querySelectorAllDeep('div[data-editor-id="marketCard"]').filter(c => c.isConnected);
+    if (marketCards.length === 0) return { btn: null, motivo: "", lineasVistas: [] };
+
+    const sdmkt = (cfg.egmkt || "TOTAL").toUpperCase();
+    const targetL = parseFloat(cfg.linea || "0");
+    const minKReq = cfg.min_k > 1.02 ? Math.max(1.05, cfg.min_k - 0.04) : 1.15;
+    const etiquetaMkt = sdmkt === "RED_TOTAL" ? "Red Over" : (sdmkt === "GREEN_TOTAL" ? "Green Over" : "Total Over");
+    let ultimoMotivo = "";
+    const lineasVistas = [];
+
+    for (const card of marketCards) {
+      const header = card.querySelector('div[data-editor-id="marketCardHeader"]');
+      if (!header) continue;
+      const hRaw = (header.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+      const hText = hRaw.split(/puntos actuales|current points/)[0].trim();
+
+      // Excluir mercados de una sola ronda ("Fifth round - total", "9 round - Red Dice Coco total", etc.)
+      if (
+        hText.includes("round") ||
+        hText.includes("ronda") ||
+        hText.includes("1st") ||
+        hText.includes("2nd") ||
+        hText.includes("3rd") ||
+        hText.includes("4th")
+      ) {
+        continue;
+      }
+
+      let coincideCard = false;
+      if (sdmkt === "RED_TOTAL") {
+        coincideCard = hText.includes("red dice coco") && hText.includes("total");
+      } else if (sdmkt === "GREEN_TOTAL") {
+        coincideCard = hText.includes("green dice coco") && hText.includes("total");
+      } else {
+        coincideCard = !hText.includes("coco") && (
+          hText === "total" ||
+          hText.startsWith("total (") ||
+          hText === "over/under" ||
+          hText === "más/menos"
+        );
+      }
+      if (!coincideCard) continue;
+
+      const cardPlates = Array.from(card.querySelectorAll('div[data-editor-id="outcomePlate"]')).filter(p => p.isConnected);
+      const filas = [];
+      for (let idx = 0; idx + 1 < cardPlates.length; idx += 2) {
+        const pOver = cardPlates[idx];
+        const pUnder = cardPlates[idx + 1];
+        const numL = extraerNumeroLinea(leerNombreLineaDeBoton(pOver) || leerNombreLineaDeBoton(pUnder));
+        const kO = parseFloat(leerCuotaDeBoton(pOver)) || 0;
+        if (!isNaN(numL)) {
+          lineasVistas.push(numL);
+          filas.push({ lineaNum: numL, pOver, kOver: kO });
+        }
+      }
+
+      const exacta = filas.find(f => Math.abs(f.lineaNum - targetL) < 0.05);
+      if (exacta) {
+        if (exacta.kOver >= minKReq) {
+          return {
+            btn: exacta.pOver,
+            lineaElegida: `${etiquetaMkt} ${exacta.lineaNum}`,
+            kElegida: exacta.kOver,
+            motivo: "",
+            lineasVistas
+          };
+        }
+        ultimoMotivo = `la cuota de ${etiquetaMkt} ${exacta.lineaNum} bajó a ${exacta.kOver} (mínimo ${cfg.min_k})`;
+      }
+
+      // Si la línea mejor posicionada (ej. 1.60x) está oculta detrás de "Show all", expandirla automáticamente!
+      const btnShowMore = card.querySelector('#marketCardShowMoreBtn') ||
+        Array.from(card.querySelectorAll("button, div, span")).find(el => {
+          if (el.children.length > 2) return false;
+          const t = (el.textContent || "").trim().toLowerCase();
+          return t === "show all" || t === "mostrar todo" || t === "mostrar más" || t === "mostrar mas" || t === "ver todo";
+        });
+      if (!exacta && btnShowMore) {
+        const txtBtn = (btnShowMore.textContent || "").trim().toLowerCase();
+        if (!txtBtn.includes("less") && !txtBtn.includes("menos")) {
+          try { btnShowMore.click(); } catch (e) {}
+          return { btn: null, motivo: `desplegando todas las líneas de ${etiquetaMkt}...`, lineasVistas };
+        }
+      }
+
+      // Fallback estrictamente más seguro (Over en línea menor o igual a la solicitada con cuota válida)
+      const seguras = filas.filter(f => f.lineaNum <= targetL && f.kOver >= minKReq);
+      if (seguras.length > 0) {
+        seguras.sort((a, b) => b.lineaNum - a.lineaNum);
+        const m = seguras[0];
+        return {
+          btn: m.pOver,
+          lineaElegida: `${etiquetaMkt} ${m.lineaNum}`,
+          kElegida: m.kOver,
+          motivo: "",
+          lineasVistas
+        };
+      }
+
+      if (filas.length > 0 && !ultimoMotivo) {
+        ultimoMotivo = `BC movió las líneas de ${etiquetaMkt} en vivo a ${filas.map(f => f.lineaNum).join(" / ")} (pedida ≤ ${targetL})`;
+      }
+    }
+
+    return { btn: null, motivo: ultimoMotivo || "mercado Saloon Dice cerrado o cambiando de ronda", lineasVistas };
+  }
+
   function buscarBotonExactoBC(cfg) {
+    if (cfg.tipo === "SALOON_DICE") {
+      return buscarBotonSaloonDiceBC(cfg);
+    }
     if (cfg.tipo === "RACING") {
       return buscarBotonRacingBC(cfg);
     }
@@ -2023,7 +2146,7 @@
         return;
       }
 
-      const descIni = cfg.tipo === "RACING" ? cfg.linea : `${cfg.tipo} ${cfg.linea}`;
+      const descIni = (cfg.tipo === "RACING" || cfg.tipo === "SALOON_DICE") ? (cfg.equipo || cfg.linea) : `${cfg.tipo} ${cfg.linea}`;
       mostrarBannerEstado(`Buscando y seleccionando «${descIni}» ($${cfg.stake}) en tu cupón verde...`, "#047857");
 
       // 1. Esperar a que cargue el partido o carrera en Betby
@@ -2038,7 +2161,9 @@
         if (res.motivo) motivoFallo = res.motivo;
         if (cfg.tipo === "CORNER" && (i === 3 || i === 8 || i === 15)) {
           await abrirTabCornersSiExiste();
-        } else if (cfg.tipo !== "RACING" && (i === 7 || i === 15)) {
+        } else if (cfg.tipo === "SALOON_DICE" && (i === 5 || i === 12)) {
+          abrirTabTodosSiExiste();
+        } else if (cfg.tipo !== "RACING" && cfg.tipo !== "SALOON_DICE" && (i === 7 || i === 15)) {
           abrirTabTotalsSiExiste();
         }
         await new Promise(r => setTimeout(r, 380));
@@ -2127,7 +2252,7 @@
         return idEd === "betslipPlaceBetButton" || txt.includes("place bet") || txt.includes("realizar apuesta") || txt.includes("apostar");
       });
 
-      const etiquetaExito = (cfg.tipo === "RACING" || cfg.tipo === "EGAME_LOCK" || cfg.tipo === "CORNER")
+      const etiquetaExito = (cfg.tipo === "RACING" || cfg.tipo === "EGAME_LOCK" || cfg.tipo === "CORNER" || cfg.tipo === "SALOON_DICE")
         ? (lineaFinalMarcada || cfg.equipo || cfg.linea)
         : `${cfg.tipo} ${lineaFinalMarcada || cfg.linea}`;
 
