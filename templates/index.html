@@ -11523,8 +11523,92 @@
       const nGreenDice = Math.max(0, (10 - rGreenDone) * 2);
       const nTotalDice = nRedDice + nGreenDice;
 
+      // Probabilidad exacta de Hándicap (Red + hcpHome > Green) con dados restantes
+      const sdCalcHcp = (nR, nG, curR, curG, hcpHome) => {
+        const dR = _sdObtenerDistDados(nR);
+        const dG = _sdObtenerDistDados(nG);
+        let pRed = 0, pGreen = 0;
+        for (const [sRStr, prR] of Object.entries(dR)) {
+          const finR = curR + parseInt(sRStr, 10) + hcpHome;
+          for (const [sGStr, prG] of Object.entries(dG)) {
+            const finG = curG + parseInt(sGStr, 10);
+            if (finR > finG) pRed += prR * prG;
+            else if (finR < finG) pGreen += prR * prG;
+          }
+        }
+        return { pRed, pGreen };
+      };
+
       const urlBc = `https://playbc.fun/sports/bcgame-originals/bcgame-dice/saloon-dice-10-rounds/${desc.slug || 'red-dice-coco-green-dice-coco'}-${eid}`;
       const mkts = ev.markets || {};
+
+      // Extraer Hándicap de PARTIDO COMPLETO (mid=16) y Hándicap de RONDA ACTUAL/PRÓXIMA (mid=1000414)
+      const opcionesHandicap = [];
+      let mejorHcpEv = null;
+      if (esVivo && !finalizado) {
+        const mHcp = mkts['16'] || {};
+        for (const [spec, outs] of Object.entries(mHcp)) {
+          if (!spec.startsWith('hcp=')) continue;
+          const hcpVal = parseFloat(spec.replace('hcp=', ''));
+          if (isNaN(hcpVal)) continue;
+          const kR = (outs['1714'] && !outs['1714'].b) ? parseFloat(outs['1714'].k || 0) : 0;
+          const kG = (outs['1715'] && !outs['1715'].b) ? parseFloat(outs['1715'].k || 0) : 0;
+          if (kR <= 1.02 && kG <= 1.02) continue;
+          const { pRed, pGreen } = sdCalcHcp(nRedDice, nGreenDice, hPts, aPts, hcpVal);
+          if (kR > 1.02 && pRed > 0.01) {
+            const rtpR = pRed * kR * 100;
+            const oR = { tipo: 'PARTIDO', label: `🔴 Red ${hcpVal >= 0 ? '+' : ''}${hcpVal}`, k: kR, probPct: pRed * 100, justa: 1 / pRed, rtpPct: rtpR, evPct: rtpR - 100, esMasEv: rtpR >= 100.0 };
+            opcionesHandicap.push(oR);
+            if (!mejorHcpEv || oR.rtpPct > mejorHcpEv.rtpPct) mejorHcpEv = oR;
+          }
+          if (kG > 1.02 && pGreen > 0.01) {
+            const hG = -hcpVal;
+            const rtpG = pGreen * kG * 100;
+            const oG = { tipo: 'PARTIDO', label: `🟢 Green ${hG >= 0 ? '+' : ''}${hG}`, k: kG, probPct: pGreen * 100, justa: 1 / pGreen, rtpPct: rtpG, evPct: rtpG - 100, esMasEv: rtpG >= 100.0 };
+            opcionesHandicap.push(oG);
+            if (!mejorHcpEv || oG.rtpPct > mejorHcpEv.rtpPct) mejorHcpEv = oG;
+          }
+        }
+        // Hándicap de una sola ronda (2d6 vs 2d6 independiente: +0.5 = 55.63% justa 1.80x | -0.5 = 44.37% justa 2.25x)
+        const mHcpR = mkts['1000414'] || {};
+        for (const [spec, outs] of Object.entries(mHcpR)) {
+          const mRn = spec.match(/roundnr=(\d+)\|hcp=([+-]?\d+(?:\.\d+)?)/);
+          if (!mRn) continue;
+          const rNum = parseInt(mRn[1], 10);
+          const hcpVal = parseFloat(mRn[2]);
+          const esRedPlus = hcpVal > 0;
+          const kR = (outs['1714'] && !outs['1714'].b) ? parseFloat(outs['1714'].k || 0) : 0;
+          const kG = (outs['1715'] && !outs['1715'].b) ? parseFloat(outs['1715'].k || 0) : 0;
+          const pPlus = 0.556327; // (575+146)/1296
+          const pMinus = 0.443673; // 575/1296
+          if (kR > 1.02) {
+            const p = esRedPlus ? pPlus : pMinus;
+            const rtp = p * kR * 100;
+            const o = { tipo: 'RONDA', rNum, label: `R${rNum} 🔴 Red ${hcpVal >= 0 ? '+' : ''}${hcpVal}`, k: kR, probPct: p * 100, justa: 1 / p, rtpPct: rtp, evPct: rtp - 100, esMasEv: rtp >= 100.0 };
+            opcionesHandicap.push(o);
+            if (o.esMasEv && (!mejorHcpEv || o.rtpPct > mejorHcpEv.rtpPct)) mejorHcpEv = o;
+          }
+          if (kG > 1.02) {
+            const hG = -hcpVal;
+            const p = hG > 0 ? pPlus : pMinus;
+            const rtp = p * kG * 100;
+            const o = { tipo: 'RONDA', rNum, label: `R${rNum} 🟢 Green ${hG >= 0 ? '+' : ''}${hG}`, k: kG, probPct: p * 100, justa: 1 / p, rtpPct: rtp, evPct: rtp - 100, esMasEv: rtp >= 100.0 };
+            opcionesHandicap.push(o);
+            if (o.esMasEv && (!mejorHcpEv || o.rtpPct > mejorHcpEv.rtpPct)) mejorHcpEv = o;
+          }
+        }
+      }
+      opcionesHandicap.sort((a, b) => b.rtpPct - a.rtpPct);
+
+      // Auditoría de equidad de las rondas cerradas en esta mesa (solo estadística, no predictivo)
+      let rw = 0, gw = 0, tw = 0;
+      for (const rr of rondas) {
+        if (!rr.redDone || !rr.greenDone) continue;
+        if (rr.red > rr.green) rw++;
+        else if (rr.green > rr.red) gw++;
+        else tw++;
+      }
+      const auditHandicap = { redWins: rw, greenWins: gw, ties: tw, total: rw + gw + tw };
 
       // Extraer TODAS las posiciones OVER abiertas (Individual Red mid=19, Individual Green mid=20, Total Partido mid=18)
       const definicionesMercados = [
@@ -11614,6 +11698,9 @@
         nGreenDice,
         nTotalDice,
         opcionesOver,
+        opcionesHandicap,
+        mejorHcpEv,
+        auditHandicap,
         urlBc
       };
     }
@@ -12342,6 +12429,29 @@
         </div>
       ` : '';
 
+      // Bloque honesto de Hándicap (Partido completo post-R4 + Ronda 1x1 + Auditoría)
+      const hcpTop = p.mejorHcpEv || (p.opcionesHandicap || [])[0] || null;
+      const aud = p.auditHandicap || { redWins: 0, greenWins: 0, ties: 0, total: 0 };
+      const audTxt = aud.total > 0
+        ? `Rondas cerradas (${aud.total}): Red ${Math.round(aud.redWins / aud.total * 100)}% · Emp ${Math.round(aud.ties / aud.total * 100)}% · Green ${Math.round(aud.greenWins / aud.total * 100)}% (Teórico: 44% / 11% / 44%)`
+        : 'Sin rondas cerradas aún.';
+      const bloqueHandicap = `
+        <div class="p-3.5 rounded-xl border ${hcpTop && hcpTop.esMasEv ? 'bg-emerald-950/60 border-emerald-400' : 'bg-gray-950/80 border-gray-800'} space-y-1.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-black ${hcpTop && hcpTop.esMasEv ? 'text-emerald-300' : 'text-gray-200'}">
+              ${hcpTop && hcpTop.esMasEv ? '🚨 Hándicap +EV REAL detectado' : '⚖️ Escáner Hándicap (Regla Matemática)'}
+            </span>
+            ${hcpTop ? `<span class="font-mono font-black ${hcpTop.rtpPct >= 100 ? 'text-emerald-300' : 'text-amber-300'}">${escHtml(hcpTop.label)} @ ${hcpTop.k.toFixed(2)}x · RTP ${hcpTop.rtpPct.toFixed(1)}%</span>` : `<span class="text-gray-400">Sin líneas abiertas</span>`}
+          </div>
+          <div class="text-[11px] text-gray-300">
+            ${hcpTop && hcpTop.esMasEv
+              ? `BC paga por encima de la cuota justa (<b>${hcpTop.justa.toFixed(2)}x</b> · Prob. Real <b>${hcpTop.probPct.toFixed(1)}%</b>). Ventaja real: <b>+${hcpTop.evPct.toFixed(1)}%</b>. <a href="${p.urlBc}" target="_blank" class="text-emerald-300 font-black underline ml-1">Abrir en BC ↗</a>`
+              : `⛔ <b>Sin ventaja matemática — No jugar Hándicap ahora.</b> En ronda fija solo vale si BC paga <b>+0.5 &gt; 1.80x</b> (55.6%) o <b>−0.5 &gt; 2.25x</b> (44.4%).`}
+          </div>
+          <div class="text-[10px] text-gray-400 border-t border-gray-800/80 pt-1">📊 Auditoría de mesa (solo control, no predice la siguiente): ${audTxt}</div>
+        </div>
+      `;
+
       return `
         <div class="glass-card rounded-2xl p-5 border-2 ${p.enVentanaExactaR4 ? 'border-emerald-400 shadow-[0_0_28px_rgba(16,185,129,0.22)]' : 'border-rose-500/60 shadow-[0_0_24px_rgba(244,63,94,0.15)]'} space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -12365,6 +12475,7 @@
 
           ${sdRenderizarTabla10Rondas(p.rondas, p.hPts, p.aPts)}
           ${bloqueMejor}
+          ${bloqueHandicap}
           ${tablaCompleta}
         </div>
       `;
