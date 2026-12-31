@@ -11641,37 +11641,50 @@
         return true;
       });
 
+      // Regla estricta: si ninguna línea abierta en BC cae dentro del rango favorable calculado, marcar FUERA DE RANGO y NO JUGAR
+      const rangoMinIdeal = Math.max(24, p.totalActual + Math.round(p.nTotalDice * 2.5));
+      const poolRango = pool.filter(op => op.promReqPorTirada <= 7.05 && op.probPct >= 48.0 && op.kOver >= 1.25);
+
       let ordenadas = [...pool];
       if (criterioSel === 'ONLY_EV') {
         ordenadas = ordenadas.filter(op => op.rtpPct >= 99.8).sort((a, b) => b.rtpPct - a.rtpPct);
       } else if (criterioSel === 'MAX_PROB') {
-        const conPagoUtil = ordenadas.filter(op => op.kOver >= 1.25);
-        ordenadas = (conPagoUtil.length > 0 ? conPagoUtil : ordenadas).sort((a, b) => (b.probPct - a.probPct) || (b.rtpPct - a.rtpPct));
+        ordenadas = poolRango.sort((a, b) => (b.probPct - a.probPct) || (b.rtpPct - a.rtpPct));
       } else if (criterioSel === 'BEST_GAIN') {
-        const altas = ordenadas.filter(op => op.kOver >= 1.72 && op.probPct >= 38);
-        const base = altas.length > 0 ? altas : ordenadas;
-        ordenadas = [...base].sort((a, b) => ((b.rtpPct * 1.6 + b.kOver * 4) - (a.rtpPct * 1.6 + a.kOver * 4)));
+        ordenadas = poolRango
+          .filter(op => op.kOver >= 1.72)
+          .sort((a, b) => ((b.rtpPct * 1.6 + b.kOver * 4) - (a.rtpPct * 1.6 + a.kOver * 4)));
       } else {
-        // BEST_RTP (Por defecto): Mejor Posición (Ganancia + Probabilidad Real en 2 dados 2..12 con media 7.0/tirada)
-        // Prioriza posiciones donde el promedio pedido por tirada sea alcanzable (Prob >= 48% y Cuota >= 1.35x) y maximiza ganancia esperada (RTP)!
-        const zonaOptima = ordenadas.filter(op => op.probPct >= 48.0 && op.kOver >= 1.35 && op.kOver <= 2.40);
-        const zonaMedia = ordenadas.filter(op => op.probPct >= 40.0 && op.kOver >= 1.28);
-        const base = zonaOptima.length > 0 ? zonaOptima : (zonaMedia.length > 0 ? zonaMedia : ordenadas);
+        // BEST_RTP (Por defecto): Mejor Posición ESTRICTA — si BC no ofrece ninguna línea dentro del rango calculado, devuelve null (NO JUGAR)
+        const zonaOptima = pool.filter(op => op.probPct >= 48.0 && op.promReqPorTirada <= 7.05 && op.kOver >= 1.35 && op.kOver <= 2.40);
         const scorePos = (op) =>
           op.rtpPct +
           (op.esMasEv ? 8.0 : 0) +
           (op.promReqPorTirada <= 7.0 ? 2.2 : 0) +
           Math.min(2.4, Math.max(0, (op.kOver - 1.35) * 2.2));
-        ordenadas = [...base].sort((a, b) => scorePos(b) - scorePos(a));
+        ordenadas = [...zonaOptima].sort((a, b) => scorePos(b) - scorePos(a));
       }
 
       // La tabla comparativa siempre muestra todas las del ámbito ordenadas por RTP para ver todas las escaleras
       const tablaComparativa = [...pool].sort((a, b) => (b.rtpPct - a.rtpPct) || (b.probPct - a.probPct));
+      const mejorOver = ordenadas[0] || null;
+      let motivoFueraRango = '';
+      if (!mejorOver) {
+        if (pool.length === 0) {
+          motivoFueraRango = 'BC no tiene líneas de Over abiertas en este momento (o fueron bloqueadas por el filtro).';
+        } else {
+          const lineasStr = tablaComparativa.slice(0, 6).map(x => `${x.cortoLabel} (${x.probPct.toFixed(0)}%, ${x.kOver.toFixed(2)}x)`).join(' · ');
+          motivoFueraRango = `Ninguna línea ofrecida por BC entra en el rango favorable calculado (≥48% prob. real y media ≤7.05 pts/tirada). Líneas actuales en BC: ${lineasStr}`;
+        }
+      }
 
       return {
         ...p,
         candidatasFiltradas: tablaComparativa,
-        mejorOver: ordenadas[0] || null
+        mejorOver,
+        fueraDeRango: !mejorOver,
+        motivoFueraRango,
+        rangoMinIdeal
       };
     }
 
@@ -12200,8 +12213,16 @@
       let bloqueMejor = '';
       if (!m) {
         bloqueMejor = `
-          <div class="p-4 rounded-xl bg-gray-900/90 border border-gray-800 text-xs text-gray-300 text-center">
-            No hay líneas de <b>Over</b> abiertas que cumplan el filtro actual (BC puede estar rotando cuotas entre rondas). En 3 segundos se actualiza automáticamente.
+          <div class="p-4 rounded-2xl bg-red-950/55 border-2 border-red-500/70 text-center space-y-1.5">
+            <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-red-500/25 border border-red-400/60 text-red-200 text-[11px] font-black uppercase">
+              ⛔ Fuera de rango — No jugar
+            </div>
+            <p class="text-xs text-red-100 font-semibold leading-relaxed">
+              ${escHtml(p.motivoFueraRango || 'El número de Over calculado no está disponible en la lista que ofrece BC.GAME.')}
+            </p>
+            <p class="text-[11px] text-gray-300">
+              Protección activa: si BC no ofrece la línea exacta o mueve el rango en vivo, <b>no se apuesta</b>.
+            </p>
           </div>
         `;
       } else {

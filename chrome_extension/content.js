@@ -168,7 +168,7 @@
       document.body.appendChild(banner);
     }
     banner.style.background = colorBg;
-    banner.innerHTML = `<span>⚡ <b>BC Strategy v3.6.0:</b> ${texto}</span>`;
+    banner.innerHTML = `<span>⚡ <b>BC Strategy v3.6.1:</b> ${texto}</span>`;
   }
 
   // En world: "MAIN", _valueTracker de React 18 existe directamente en el input!
@@ -828,26 +828,13 @@
         }
       }
 
-      // Fallback estrictamente más seguro (Over en línea menor o igual a la solicitada con cuota válida)
-      const seguras = filas.filter(f => f.lineaNum <= targetL && f.kOver >= minKReq);
-      if (seguras.length > 0) {
-        seguras.sort((a, b) => b.lineaNum - a.lineaNum);
-        const m = seguras[0];
-        return {
-          btn: m.pOver,
-          lineaElegida: `${etiquetaMkt} ${m.lineaNum}`,
-          kElegida: m.kOver,
-          motivo: "",
-          lineasVistas
-        };
-      }
-
+      // Regla estricta: NO jugar otra línea si la calculada NO aparece en la lista que ofrece BC!
       if (filas.length > 0 && !ultimoMotivo) {
-        ultimoMotivo = `BC movió las líneas de ${etiquetaMkt} en vivo a ${filas.map(f => f.lineaNum).join(" / ")} (pedida ≤ ${targetL})`;
+        ultimoMotivo = `FUERA DE RANGO (NO JUGAR): BC no ofrece ${etiquetaMkt} ${targetL} (solo tiene: ${filas.map(f => f.lineaNum).join(" / ")})`;
       }
     }
 
-    return { btn: null, motivo: ultimoMotivo || "mercado Saloon Dice cerrado o cambiando de ronda", lineasVistas };
+    return { btn: null, motivo: ultimoMotivo || `FUERA DE RANGO: BC no tiene abierta la línea ${etiquetaMkt} ${targetL}`, lineasVistas };
   }
 
   function buscarBotonExactoBC(cfg) {

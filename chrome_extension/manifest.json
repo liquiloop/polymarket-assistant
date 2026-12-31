@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "PolyEdge & BC Strategy v3.6.0 — Saloon Dice R4 + Combos Polymarket + Auditor IA + Francotirador +EV",
-  "version": "3.6.0",
+  "name": "PolyEdge & BC Strategy v3.6.1 — Saloon Dice R4 Estricto + Combos Polymarket + Francotirador +EV",
+  "version": "3.6.1",
   "description": "Saloon Dice Post-Ronda 4 (2 Dados 2-12) + Combos Nativos Polymarket + Auditor Auto-Aprendiz + Francotirador +EV + Racing 76%.",
   "permissions": ["tabs", "storage"],
   "background": {

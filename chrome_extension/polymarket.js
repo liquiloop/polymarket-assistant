@@ -166,7 +166,7 @@
       document.body.appendChild(banner);
     }
     banner.style.background = colorBg;
-    banner.innerHTML = `<span>🧠 <b>PolyEdge v3.6.0:</b> ${texto}</span>`;
+    banner.innerHTML = `<span>🧠 <b>PolyEdge v3.6.1:</b> ${texto}</span>`;
   }
 
   function esElementoVisiblePoly(el) {
