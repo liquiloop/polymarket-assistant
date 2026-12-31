@@ -11600,6 +11600,55 @@
       }
       opcionesHandicap.sort((a, b) => b.rtpPct - a.rtpPct);
 
+      // Escáner de Round Total: Combinado (mid=1000411, 4d6 o 2d6 si uno ya tiró), Red (mid=1000412, 2d6), Green (mid=1000413, 2d6)
+      const opcionesRoundTotal = [];
+      let mejorRtEv = null;
+      if (esVivo && !finalizado) {
+        const defsRT = [
+          { mid: '1000411', tag: 'Total', nBase: 4, kind: 'BOTH' },
+          { mid: '1000412', tag: '🔴 Red', nBase: 2, kind: 'RED' },
+          { mid: '1000413', tag: '🟢 Green', nBase: 2, kind: 'GREEN' }
+        ];
+        for (const drt of defsRT) {
+          const mObj = mkts[drt.mid] || {};
+          for (const [spec, outs] of Object.entries(mObj)) {
+            const mSpec = spec.match(/roundnr=(\d+)\|total=(\d+(?:\.\d+)?)/);
+            if (!mSpec) continue;
+            const rNum = parseInt(mSpec[1], 10);
+            const lin = parseFloat(mSpec[2]);
+            const rObj = rondas.find(x => x.num === rNum);
+            let nDiceRt = drt.nBase;
+            let basePtsRt = 0;
+            if (rObj) {
+              if (drt.kind === 'BOTH') {
+                if (rObj.redDone && rObj.greenDone) continue;
+                if (rObj.redDone) { nDiceRt = 2; basePtsRt = rObj.red; }
+                else if (rObj.greenDone) { nDiceRt = 2; basePtsRt = rObj.green; }
+              } else if (drt.kind === 'RED' && rObj.redDone) continue;
+              else if (drt.kind === 'GREEN' && rObj.greenDone) continue;
+            }
+            const cO = sdCalcularProbOverExacta(nDiceRt, basePtsRt, lin);
+            const pO = cO.prob;
+            const pU = 1 - pO;
+            const kO = (outs['12'] && !outs['12'].b) ? parseFloat(outs['12'].k || 0) : 0;
+            const kU = (outs['13'] && !outs['13'].b) ? parseFloat(outs['13'].k || 0) : 0;
+            if (kO > 1.02 && pO > 0.01) {
+              const rtp = pO * kO * 100;
+              const obj = { rNum, label: `R${rNum} ${drt.tag} O ${lin}`, k: kO, probPct: pO * 100, justa: 1 / pO, rtpPct: rtp, evPct: rtp - 100, esMasEv: rtp >= 100.0 };
+              opcionesRoundTotal.push(obj);
+              if (!mejorRtEv || obj.rtpPct > mejorRtEv.rtpPct) mejorRtEv = obj;
+            }
+            if (kU > 1.02 && pU > 0.01) {
+              const rtp = pU * kU * 100;
+              const obj = { rNum, label: `R${rNum} ${drt.tag} U ${lin}`, k: kU, probPct: pU * 100, justa: 1 / pU, rtpPct: rtp, evPct: rtp - 100, esMasEv: rtp >= 100.0 };
+              opcionesRoundTotal.push(obj);
+              if (!mejorRtEv || obj.rtpPct > mejorRtEv.rtpPct) mejorRtEv = obj;
+            }
+          }
+        }
+      }
+      opcionesRoundTotal.sort((a, b) => b.rtpPct - a.rtpPct);
+
       // Auditoría de equidad de las rondas cerradas en esta mesa (solo estadística, no predictivo)
       let rw = 0, gw = 0, tw = 0;
       for (const rr of rondas) {
@@ -11700,6 +11749,8 @@
         opcionesOver,
         opcionesHandicap,
         mejorHcpEv,
+        opcionesRoundTotal,
+        mejorRtEv,
         auditHandicap,
         urlBc
       };
@@ -12452,6 +12503,23 @@
         </div>
       `;
 
+      const rtTop = p.mejorRtEv || (p.opcionesRoundTotal || [])[0] || null;
+      const bloqueRoundTotal = `
+        <div class="p-3.5 rounded-xl border ${rtTop && rtTop.esMasEv ? 'bg-emerald-950/60 border-emerald-400' : 'bg-gray-950/80 border-gray-800'} space-y-1.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-black ${rtTop && rtTop.esMasEv ? 'text-emerald-300' : 'text-gray-200'}">
+              ${rtTop && rtTop.esMasEv ? '🚨 Round Total +EV REAL detectado' : '🎯 Escáner Round Total (4d6 / 2d6)'}
+            </span>
+            ${rtTop ? `<span class="font-mono font-black ${rtTop.rtpPct >= 100 ? 'text-emerald-300' : 'text-amber-300'}">${escHtml(rtTop.label)} @ ${rtTop.k.toFixed(2)}x · RTP ${rtTop.rtpPct.toFixed(1)}%</span>` : `<span class="text-gray-400">Sin líneas abiertas</span>`}
+          </div>
+          <div class="text-[11px] text-gray-300">
+            ${rtTop && rtTop.esMasEv
+              ? `BC paga sobre la cuota justa (<b>${rtTop.justa.toFixed(2)}x</b> · Prob. Real <b>${rtTop.probPct.toFixed(1)}%</b>). Ventaja: <b>+${rtTop.evPct.toFixed(1)}%</b>. <a href="${p.urlBc}" target="_blank" class="text-emerald-300 font-black underline ml-1">Abrir en BC ↗</a>`
+              : `⛔ <b>Sin ventaja matemática — No jugar Round Total ahora.</b> Solo vale si BC paga <b>&gt; 1.80x</b> en Total O13.5/U14.5 (55.6%) o <b>&gt; 1.71x</b> en Ind. O6.5/U7.5 (58.3%).`}
+          </div>
+        </div>
+      `;
+
       return `
         <div class="glass-card rounded-2xl p-5 border-2 ${p.enVentanaExactaR4 ? 'border-emerald-400 shadow-[0_0_28px_rgba(16,185,129,0.22)]' : 'border-rose-500/60 shadow-[0_0_24px_rgba(244,63,94,0.15)]'} space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -12476,6 +12544,7 @@
           ${sdRenderizarTabla10Rondas(p.rondas, p.hPts, p.aPts)}
           ${bloqueMejor}
           ${bloqueHandicap}
+          ${bloqueRoundTotal}
           ${tablaCompleta}
         </div>
       `;
